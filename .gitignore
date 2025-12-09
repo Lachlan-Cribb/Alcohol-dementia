@@ -1,0 +1,8 @@
+archive/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.pdf
+*.png
+*.synctex.gz
