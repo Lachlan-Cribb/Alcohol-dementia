@@ -41,6 +41,12 @@ tar_source()
 # Analysis pipeline
 
 list(
+  # merge datasets
   tar_target(joined, make_dataset()),
-  tar_target(df_events, add_event_indicators(joined))
+  # add event indicators
+  tar_target(df_events, add_event_indicators(joined)),
+  # add computed alcohol variables
+  tar_target(df_alc, total_weekly_alcohol(df_events)),
+  # apply eligibility criteria
+  tar_target(df_elig, apply_eligibility(df_alc))
 )

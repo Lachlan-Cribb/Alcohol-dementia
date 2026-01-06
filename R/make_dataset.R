@@ -24,7 +24,7 @@ make_dataset <- function() {
   alc <- alc[,
     .SD,
     .SDcols = patterns(
-      "shared_monash_id|SmkStatus|SmokeNo|AlcDrinker|AlcDays|AlcNo|AlcWknd"
+      "shared_monash_id|SmkStatus$|BL_Alc$|BL_SmHis|AlcDrinker|AlcDays|AlcNo|AlcWknd"
     )
   ][, .SD, .SDcols = !patterns("^C_|^AV11|^AV12|^AV13")]
 
@@ -32,7 +32,7 @@ make_dataset <- function() {
 
   medhist <- fread(file.path(data_dir, "SectionB1_MedicalHistory_XT06_v1.csv"))
 
-  medhist <- medhist[, list(shared_monash_id, Pt_Cr, DAB, DPR, HBP)]
+  medhist <- medhist[, list(shared_monash_id, Pt_Cr, DAB)]
 
   ### Physical exams
 
@@ -101,7 +101,7 @@ make_dataset <- function() {
     .SDcols = patterns(
       "shared_monash_id|^AV.*_DSR$|^AV.*_Conduct$|^AV.*_Possible$"
     )
-  ][, .SD, .SDcols = !patterns("AV12|AV13|Reassess|Path")]
+  ][, .SD, .SDcols = !patterns("AV13|Reassess|Path")]
 
   ### Outcomes ###
 

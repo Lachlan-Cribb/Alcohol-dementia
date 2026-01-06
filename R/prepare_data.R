@@ -1,70 +1,140 @@
 # Add event indicators to data
-add_event_indicators <- function(data) {
-    data <- annual_indicators_for_events(data, "Dementia")
-    data <- annual_indicators_for_events(data, "Cancer")
-    data <- annual_indicators_for_events(data, "CVD_protocol")
-    data <- annual_indicators_for_events(data, "Death")
-    data
+add_event_indicators <- function(data, outcome = "Dementia", K_plus_one = 11) {
+  data <- annual_indicators_for_events(data, "Dementia", K_plus_one)
+  data <- annual_indicators_for_events(data, "Cancer", K_plus_one)
+  data <- annual_indicators_for_events(data, "CVD_protocol", K_plus_one)
+  data <- annual_indicators_for_events(data, "Death", K_plus_one)
+  data <- add_censor_competing(data, outcome, K_plus_one)
+  data
 }
 
 # Convert days to event to annual event indicator
-annual_indicators_for_events <- function(data, event) {
-    for (i in 1:11) {
-        # definitions
-        var <- paste0("AV", i, "_", event)
-        limit <- 365 * i
-        event_dsr <- paste0(event, "_DSR")
-        visit_dsr <- paste0("AV", i, "_DSR")
-        next_visit <- ifelse(i < 11, i + 1, i)
-        next_visit_dsr <- paste0("AV", next_visit, "_DSR")
-        # conditions
-        has_event <- data[[event]] == 1
-        event_within_limit <- data[[event_dsr]] < limit
-        event_before_next_visit <- is.na(data[[next_visit_dsr]]) |
-            data[[event_dsr]] < data[[next_visit_dsr]]
+annual_indicators_for_events <- function(data, event, K_plus_one) {
+  for (i in 1:K_plus_one) {
+    # definitions
+    var <- paste0("AV", i, "_", event)
+    limit <- 365 * i
+    event_dsr <- paste0(event, "_DSR")
+    visit_dsr <- paste0("AV", i, "_DSR")
+    next_visit_dsr <- paste0("AV", i + 1, "_DSR")
+    event_before_next_visit <- is.na(data[[next_visit_dsr]]) |
+      data[[event_dsr]] < data[[next_visit_dsr]]
 
-        # create indicator
-        data[[var]] <- fcase(
-            has_event & event_within_limit & event_before_next_visit ,
-                                                                   1 ,
-            !has_event & event_within_limit                          ,
-            NA                                                       ,
-            default = 0
-        )
-    }
-    data
+    # create indicator
+    data[[var]] <- fcase(
+      data[[event]] == 1 & data[[event_dsr]] < limit & event_before_next_visit,
+      1,
+      !data[[event]] == 1 & data[[event_dsr]] < limit,
+      NA,
+      default = 0
+    )
+  }
+
+  #  events are abosrbing - once true, always true
+  for (i in 2:K_plus_one) {
+    var <- paste0("AV", i, "_", event)
+    var_prev <- paste0("AV", i - 1, "_", event)
+    data[[var]] <- ifelse(data[[var_prev]] == 1, 1, data[[var]])
+  }
+
+  data
 }
 
-total_weekly_alcohol <- function(data) {
-    data[,
-        BL_num := fcase(
-            BL_AlcNo == 1 ,
-             1.5          ,
-            BL_AlcNo == 2 ,
-             3.5          ,
-            BL_AlcNo == 3 ,
-             6.5          ,
-            BL_AlcNo == 4 ,
-            10.5          ,
-            BL_AlcNo == 5 ,
-            16.5          ,
-            BL_AlcNo == 6 ,
-            24
-        )
-    ]
+# add censoring and competing event indicators to data
+add_censor_competing <- function(data, outcome, K_plus_one) {
+  for (i in 1:K_plus_one) {
+    var_cens <- paste0("AV", i, "_C")
+    var_compete <- paste0("AV", i, "_", "Compete")
+    var_death <- paste0("AV", i, "_", "Death")
+    var_event <- paste0("AV", i, "_", outcome)
 
-    data[,
-        BL_days := fcase(
-            BL_AlcDays == 1 ,
-            0.5             ,
-            BL_AlcDays == 2 ,
-            1.5             ,
-            BL_AlcDays == 3 ,
-            3.5             ,
-            BL_AlcDays == 4 ,
-            5.5             ,
-            BL_AlcDays == 5 ,
-            7
-        )
-    ]
+    # Competing event indicators
+    data[[var_compete]] <- fcase(
+      (data[[var_event]] == 0 | is.na(data[[var_event]])) &
+        data[[var_death]] == 1,
+      1,
+      default = 0
+    )
+
+    # censoring indicators
+    data[[var_cens]] <- fcase(
+      is.na(data[[var_event]]) &
+        (is.na(data[[var_death]]) | data[[var_death]] == 0),
+      1,
+      default = 0
+    )
+  }
+
+  # Censoring and competing event are absorbing.
+  # Set censoring and competing to missing after event occurs.
+  for (i in 2:K_plus_one) {
+    var_cens <- paste0("AV", i, "_C")
+    var_cens_prev <- paste0("AV", i - 1, "_C")
+    var_compete <- paste0("AV", i, "_", "Compete")
+    var_compete_prev <- paste0("AV", i - 1, "_", "Compete")
+    var_event_prev <- paste0("AV", i - 1, "_", outcome)
+
+    data[[var_cens]] <- fcase(
+      data[[var_cens_prev]] == 1,
+      1,
+      data[[var_event_prev]] == 1 | data[[var_compete_prev]] == 1,
+      NA,
+      default = data[[var_cens]]
+    )
+
+    data[[var_compete]] <- fcase(
+      data[[var_compete_prev]] == 1,
+      1,
+      data[[var_event_prev]] == 1 | data[[var_cens_prev]] == 1,
+      NA,
+      default = data[[var_compete]]
+    )
+  }
+
+  data
+}
+
+# Compute total weekly alcohol intake
+total_weekly_alcohol <- function(data, threshold = 21, K = 6) {
+  for (i in c("BL", paste0("AV", 1:K))) {
+    new_quantity_var <- paste0(i, "_Alc_Quantity")
+    old_quantity_var <- paste0(i, "_AlcNo")
+    new_freq_var <- paste0(i, "_Alc_Freq")
+    old_freq_var <- paste0(i, "_AlcDays")
+    total_var <- paste0(i, "_Alc_Total")
+
+    # Quantity per standard drinking day
+    data[[new_quantity_var]] <- fcase(
+      data[[old_quantity_var]] == 1,
+      1.5,
+      data[[old_quantity_var]] == 2,
+      3.5,
+      data[[old_quantity_var]] == 3,
+      6.5,
+      data[[old_quantity_var]] == 4,
+      10.5,
+      data[[old_quantity_var]] == 5,
+      16.5,
+      data[[old_quantity_var]] == 6,
+      24
+    )
+
+    # Frequency of drinking per week
+    data[[new_freq_var]] <- fcase(
+      data[[old_freq_var]] == 1,
+      0.5,
+      data[[old_freq_var]] == 2,
+      1.5,
+      data[[old_freq_var]] == 3,
+      3.5,
+      data[[old_freq_var]] == 4,
+      5.5,
+      data[[old_freq_var]] == 5,
+      7
+    )
+
+    data[[total_var]] <- data[[new_quantity_var]] * data[[new_freq_var]]
+  }
+
+  data
 }
