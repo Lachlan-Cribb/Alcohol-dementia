@@ -12,20 +12,36 @@
       in
       {
         devShells.default = pkgs.mkShell {
-          buildInputs = [
-            pkgs.bashInteractive
-          ];
+          env.R_LIBS_USER = "./.Rlib";
           packages =
             with pkgs;
             [
+              R
+              quarto
+              air-formatter
               texliveFull
-            ];
+            ]
+            ++ (with rPackages; [
+              quarto
+              languageserver
+              dotenv
+              here
+              targets
+              tarchetypes
+              crew
+              data_table
+              ggplot2
+              qs2
+              lmtp
+              dagitty
+              dosearch
+            ]);
         };
       }
     );
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     systems.url = "github:nix-systems/default";
     flake-utils = {
       url = "github:numtide/flake-utils";

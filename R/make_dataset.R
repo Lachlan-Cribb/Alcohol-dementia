@@ -1,0 +1,155 @@
+make_dataset <- function() {
+  ### General demographics
+
+  demo <- fread(file.path(data_dir, "SectionA1_GenDemo_XT06_v1.csv"))
+
+  demo <- demo[, list(
+    shared_monash_id,
+    AgeAtRand,
+    Gender,
+    Country,
+    Ethnicity,
+    Racial,
+    Edu
+  )]
+
+  # Collapse racial categories
+
+  demo[, Racial := ifelse(demo$Racial == 1, 0, 1)]
+
+  ### Alcohol and smoking
+
+  alc <- fread(file.path(data_dir, "SectionA2_AlcSmHis_XT06_v1.csv"))
+
+  alc <- alc[,
+    .SD,
+    .SDcols = patterns(
+      "shared_monash_id|SmkStatus|SmokeNo|AlcDrinker|AlcDays|AlcNo|AlcWknd"
+    )
+  ][, .SD, .SDcols = !patterns("^C_|^AV11|^AV12|^AV13")]
+
+  ### Medical history
+
+  medhist <- fread(file.path(data_dir, "SectionB1_MedicalHistory_XT06_v1.csv"))
+
+  medhist <- medhist[, list(shared_monash_id, Pt_Cr, DAB, DPR, HBP)]
+
+  ### Physical exams
+
+  phys <- fread(file.path(data_dir, "SectionB2_PhysicalExam_XT06_v1.csv"))
+
+  phys <- phys[, .SD, .SDcols = patterns("shared_monash_id|SBP_Mean|_BMI")][,
+    .SD,
+    .SDcols = !patterns("^C_|^AV11|^AV12|^AV13")
+  ]
+
+  ### Cancer screening (negative treatment control)
+
+  screen <- fread(file.path(data_dir, "SectionB3_CancerScreening_XT06_v1.csv"))
+
+  screen <- screen[, list(shared_monash_id, AV1_Skn_Phy)]
+
+  ### 3MS ###
+
+  ms <- fread(file.path(data_dir, "SectionC1_3MS_XT06_v1.csv"))
+
+  # transform phone 3MS to be on same scale with regular 3MS
+
+  ms_transformed <-
+    lapply(
+      c("BL", paste0("AV", 1:10)),
+      transform_ms,
+      data = ms
+    ) |>
+    as.data.table() |>
+    setnames(paste0(c("BL", paste0("AV", 1:10)), "_3MS"))
+
+  ms <- cbind(ms, ms_transformed)
+
+  ms <- ms[, .SD, .SDcols = patterns("shared_monash_id|^BL_3MS$|^AV.*_3MS$")]
+
+  ### Other cognitive outcomes ###
+
+  cog <- fread(file.path(data_dir, "SectionC2_OtherCogs_XT06_v1.csv"))
+
+  cog <- cog[,
+    .SD,
+    .SDcols = patterns(
+      "shared_monash_id|^BL_HVLT4|^AV.*_HVLT4$|^BL_COWAT|^AV.*_COWAT$|^BL_SDMT|^AV.*_SDMT$"
+    )
+  ][, .SD, .SDcols = !patterns("AV11|AV12|AV13")]
+
+  ### Physical function (FRAILTY TO DO)
+
+  physfun <- fread(file.path(data_dir, "SectionD1_PhysFunction_XT06_v1.csv"))
+
+  ### CESD ###
+
+  cesd <- fread(file.path(data_dir, "SectionE2_CESD_XT06_v1.csv"))
+
+  cesd <- cesd[,
+    .SD,
+    .SDcols = patterns("shared_monash_id|^BL_CesdOverall|^AV.*_CesdOverall")
+  ][, .SD, .SDcols = !patterns("AV11|AV12|AV13|Reassess")]
+
+  ### Visits ###
+
+  visits <- fread(file.path(data_dir, "SectionH1_Visits_XT06_v1.csv"))
+
+  visits <- visits[,
+    .SD,
+    .SDcols = patterns(
+      "shared_monash_id|^AV.*_DSR$|^AV.*_Conduct$|^AV.*_Possible$"
+    )
+  ][, .SD, .SDcols = !patterns("AV12|AV13|Reassess|Path")]
+
+  ### Outcomes ###
+
+  outcomes <- fread(file.path(
+    data_dir,
+    "SectionF3_SecondaryEndpoints_XT06_v1.csv"
+  ))
+
+  outcomes <- outcomes[, list(
+    shared_monash_id,
+    Death,
+    Death_DSR,
+    Dementia,
+    Dementia_DSR,
+    Cancer,
+    Cancer_DSR
+  )]
+
+  ### CVD ###
+
+  cvd <- fread(file.path(data_dir, "SectionF5_DerivedEndpoints_XT06_v1.csv"))
+
+  cvd <- cvd[, list(shared_monash_id, CVD_protocol, CVD_protocol_DSR)]
+
+  ### Derived variables - TO DO - IRSAD ###
+
+  ### Merge data ###
+
+  joined <- list(
+    demo,
+    alc,
+    medhist,
+    phys,
+    screen,
+    ms,
+    cog,
+    cesd,
+    visits,
+    outcomes,
+    cvd
+  )
+
+  joined <- Reduce(
+    function(x, y) {
+      merge(x, y, by = "shared_monash_id", all = TRUE)
+    },
+    joined
+  )
+
+  joined
+}

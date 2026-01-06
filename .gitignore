@@ -6,3 +6,6 @@ archive/
 *.pdf
 *.png
 *.synctex.gz
+.env
+*.db
+.direnv/
