@@ -10,7 +10,7 @@ baseline_covariates <- c(
   "BL_SBP_Mean",
   "BL_BMI",
   "BL_COWAT",
-  "BL_3MS",
+  "BL_MMSE",
   "BL_HVLT4",
   "BL_SDMT",
   "BL_CesdOveral"
@@ -20,7 +20,7 @@ time_varying_covariates <- c(
   "SmkStatus",
   "SBP_Mean",
   "BMI",
-  "3MS",
+  "MMSE",
   "COWAT",
   "HVLT4",
   "SDMT",

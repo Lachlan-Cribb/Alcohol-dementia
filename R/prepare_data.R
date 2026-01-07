@@ -1,5 +1,5 @@
-add_cogimp_outcome <- function(data, max_follow_up) {
-  get_cind <- function(cog_var) {
+add_cogimp_outcome <- function(data, max_follow_up = 11) {
+  get_cind <- function(cog_var, max_follow_up) {
     # Baseline standard deviation of cog var
     var_sd <- sd(data[[paste0("BL_", cog_var)]], na.rm = T)
     # Pivot data to long format
@@ -25,16 +25,37 @@ add_cogimp_outcome <- function(data, max_follow_up) {
 
     # meets criteria?
     long[, BL := first(value), by = "shared_monash_id"]
-    long[, cind := ifelse(value < BL - 1.5 * var_sd, 1, 0)]
+    long[, cind := ifelse(value < (BL - (1.5 * var_sd)), 1, 0)]
+    long[, visit := sub(cog_var, "", visit)]
+    long[, `:=`(value = NULL, BL = NULL, visit_num = NULL)]
+    setnames(long, "cind", paste0(cog_var, "_Cind"))
 
-    # back to wide format
-    wide <- dcast(long, shared_monash_id ~ visit, value.var = "cind")
-    # rename columns
-    prefix <- c("BL_", paste0("AV", 1:max_follow_up, "_"))
-    setnames(wide, names(wide)[-1], paste0(prefix, cog_var, "_Cind"))
+    long
 
-    wide
+    # # back to wide format
+    # wide <- dcast(long, shared_monash_id ~ visit, value.var = "cind")
+    # # rename columns
+    # prefix <- c("BL_", paste0("AV", 1:max_follow_up, "_"))
+    # setnames(wide, names(wide)[-1], paste0(prefix, cog_var, "_Cind"))
+
+    # wide
   }
+
+  long <- Reduce(
+    function(x, y) merge(x, y, by = c("shared_monash_id", "visit"), all = TRUE),
+    lapply(c("MMSE", "SDMT", "COWAT", "HVLT4"), get_cind, max_follow_up)
+  )
+
+  long[,
+    Cind := ifelse(
+      rowSums(.SD, na.rm = TRUE) * NA^(rowSums(!is.na(.SD)) == 0) > 0,
+      1,
+      0
+    ),
+    .SDcols = patterns("_Cind")
+  ]
+
+  # If any future CIND is not present, CIND criteria are not met
 }
 
 # Add event indicators to data
@@ -182,7 +203,7 @@ total_weekly_alcohol <- function(
     )
 
     data[[total_var]] <- data[[new_quantity_var]] * data[[new_freq_var]]
-    datap[[alc_binary]] <- ifelse(data[[total_var]] <= 21, 1, 0)
+    data[[alc_binary]] <- ifelse(data[[total_var]] <= threshold, 1, 0)
   }
 
   data

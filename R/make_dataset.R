@@ -28,8 +28,8 @@ make_dataset <- function() {
     )
   ][, .SD, .SDcols = !patterns("^C_|^AV11|^AV12|^AV13")]
 
-  alc[, BL_SmHisCurrent = ifelse(BL_SmHis == 1, 1, 0)]
-  alc[, BL_SmHisFormer = ifelse(BL_SmHis == 2, 1, 0)]
+  alc[, BL_SmHisCurrent := ifelse(BL_SmHis == 1, 1, 0)]
+  alc[, BL_SmHisFormer := ifelse(BL_SmHis == 2, 1, 0)]
 
   ### Medical history
 
@@ -56,11 +56,11 @@ make_dataset <- function() {
 
   screen <- screen[, list(shared_monash_id, AV1_Skn_Phy)]
 
-  ### 3MS ###
+  ### MMSE ###
 
   ms <- fread(file.path(data_dir, "SectionC1_3MS_XT06_v1.csv"))
 
-  # transform phone 3MS to be on same scale with regular 3MS
+  # transform phone MMSE to be on same scale with regular MMSE
 
   ms_transformed <-
     lapply(
@@ -69,11 +69,11 @@ make_dataset <- function() {
       data = ms
     ) |>
     as.data.table() |>
-    setnames(paste0(c("BL", paste0("AV", 1:11)), "_3MS"))
+    setnames(paste0(c("BL", paste0("AV", 1:11)), "_MMSE"))
 
   ms <- cbind(ms, ms_transformed)
 
-  ms <- ms[, .SD, .SDcols = patterns("shared_monash_id|^BL_3MS$|^AV.*_3MS$")]
+  ms <- ms[, .SD, .SDcols = patterns("shared_monash_id|^BL_MMSE$|^AV.*_MMSE$")]
 
   ### Other cognitive outcomes ###
 
