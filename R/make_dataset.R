@@ -28,11 +28,18 @@ make_dataset <- function() {
     )
   ][, .SD, .SDcols = !patterns("^C_|^AV11|^AV12|^AV13")]
 
+  alc[, BL_SmHisCurrent = ifelse(BL_SmHis == 1, 1, 0)]
+  alc[, BL_SmHisFormer = ifelse(BL_SmHis == 2, 1, 0)]
+
   ### Medical history
 
   medhist <- fread(file.path(data_dir, "SectionB1_MedicalHistory_XT06_v1.csv"))
 
   medhist <- medhist[, list(shared_monash_id, Pt_Cr, DAB)]
+  medhist[, `:=`(
+    Pt_Cr = ifelse(Pt_Cr == -1, NA, Pt_Cr),
+    DAB = ifelse(DAB == -1, NA, DAB)
+  )]
 
   ### Physical exams
 
@@ -57,12 +64,12 @@ make_dataset <- function() {
 
   ms_transformed <-
     lapply(
-      c("BL", paste0("AV", 1:10)),
+      c("BL", paste0("AV", 1:11)),
       transform_ms,
       data = ms
     ) |>
     as.data.table() |>
-    setnames(paste0(c("BL", paste0("AV", 1:10)), "_3MS"))
+    setnames(paste0(c("BL", paste0("AV", 1:11)), "_3MS"))
 
   ms <- cbind(ms, ms_transformed)
 
@@ -77,7 +84,7 @@ make_dataset <- function() {
     .SDcols = patterns(
       "shared_monash_id|^BL_HVLT4|^AV.*_HVLT4$|^BL_COWAT|^AV.*_COWAT$|^BL_SDMT|^AV.*_SDMT$"
     )
-  ][, .SD, .SDcols = !patterns("AV11|AV12|AV13")]
+  ][, .SD, .SDcols = !patterns("AV12|AV13")]
 
   ### Physical function (FRAILTY TO DO)
 

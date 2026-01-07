@@ -1,16 +1,59 @@
+add_cogimp_outcome <- function(data, max_follow_up) {
+  get_cind <- function(cog_var) {
+    # Baseline standard deviation of cog var
+    var_sd <- sd(data[[paste0("BL_", cog_var)]], na.rm = T)
+    # Pivot data to long format
+    cols <- grep(cog_var, names(data), value = TRUE)
+
+    long <- melt(
+      data[, .SD, .SDcols = c("shared_monash_id", cols)],
+      measure.vars = cols,
+      id.vars = "shared_monash_id",
+      variable.name = "visit",
+      value.name = "value"
+    )
+
+    # extract visit number for ordering
+    long[,
+      visit_num := ifelse(
+        grepl("BL_", visit),
+        0,
+        as.numeric(gsub("\\D", "", visit))
+      )
+    ]
+    setorder(long, shared_monash_id, visit_num)
+
+    # meets criteria?
+    long[, BL := first(value), by = "shared_monash_id"]
+    long[, cind := ifelse(value < BL - 1.5 * var_sd, 1, 0)]
+
+    # back to wide format
+    wide <- dcast(long, shared_monash_id ~ visit, value.var = "cind")
+    # rename columns
+    prefix <- c("BL_", paste0("AV", 1:max_follow_up, "_"))
+    setnames(wide, names(wide)[-1], paste0(prefix, cog_var, "_Cind"))
+
+    wide
+  }
+}
+
 # Add event indicators to data
-add_event_indicators <- function(data, outcome = "Dementia", K_plus_one = 11) {
-  data <- annual_indicators_for_events(data, "Dementia", K_plus_one)
-  data <- annual_indicators_for_events(data, "Cancer", K_plus_one)
-  data <- annual_indicators_for_events(data, "CVD_protocol", K_plus_one)
-  data <- annual_indicators_for_events(data, "Death", K_plus_one)
-  data <- add_censor_competing(data, outcome, K_plus_one)
+add_event_indicators <- function(
+  data,
+  outcome = "Dementia",
+  max_follow_up = 11
+) {
+  data <- annual_indicators_for_events(data, "Dementia", max_follow_up)
+  data <- annual_indicators_for_events(data, "Cancer", max_follow_up)
+  data <- annual_indicators_for_events(data, "CVD_protocol", max_follow_up)
+  data <- annual_indicators_for_events(data, "Death", max_follow_up)
+  data <- add_censor_competing(data, outcome, max_follow_up)
   data
 }
 
 # Convert days to event to annual event indicator
-annual_indicators_for_events <- function(data, event, K_plus_one) {
-  for (i in 1:K_plus_one) {
+annual_indicators_for_events <- function(data, event, max_follow_up) {
+  for (i in 1:max_follow_up) {
     # definitions
     var <- paste0("AV", i, "_", event)
     limit <- 365 * i
@@ -31,7 +74,7 @@ annual_indicators_for_events <- function(data, event, K_plus_one) {
   }
 
   #  events are abosrbing - once true, always true
-  for (i in 2:K_plus_one) {
+  for (i in 2:max_follow_up) {
     var <- paste0("AV", i, "_", event)
     var_prev <- paste0("AV", i - 1, "_", event)
     data[[var]] <- ifelse(data[[var_prev]] == 1, 1, data[[var]])
@@ -41,8 +84,8 @@ annual_indicators_for_events <- function(data, event, K_plus_one) {
 }
 
 # add censoring and competing event indicators to data
-add_censor_competing <- function(data, outcome, K_plus_one) {
-  for (i in 1:K_plus_one) {
+add_censor_competing <- function(data, outcome, max_follow_up) {
+  for (i in 1:max_follow_up) {
     var_cens <- paste0("AV", i, "_C")
     var_compete <- paste0("AV", i, "_", "Compete")
     var_death <- paste0("AV", i, "_", "Death")
@@ -67,7 +110,7 @@ add_censor_competing <- function(data, outcome, K_plus_one) {
 
   # Censoring and competing event are absorbing.
   # Set censoring and competing to missing after event occurs.
-  for (i in 2:K_plus_one) {
+  for (i in 2:max_follow_up) {
     var_cens <- paste0("AV", i, "_C")
     var_cens_prev <- paste0("AV", i - 1, "_C")
     var_compete <- paste0("AV", i, "_", "Compete")
@@ -95,13 +138,18 @@ add_censor_competing <- function(data, outcome, K_plus_one) {
 }
 
 # Compute total weekly alcohol intake
-total_weekly_alcohol <- function(data, threshold = 21, K = 6) {
-  for (i in c("BL", paste0("AV", 1:K))) {
+total_weekly_alcohol <- function(
+  data,
+  threshold = 21,
+  final_exposure_time = 6
+) {
+  for (i in c("BL", paste0("AV", 1:final_exposure_time))) {
     new_quantity_var <- paste0(i, "_Alc_Quantity")
     old_quantity_var <- paste0(i, "_AlcNo")
     new_freq_var <- paste0(i, "_Alc_Freq")
     old_freq_var <- paste0(i, "_AlcDays")
     total_var <- paste0(i, "_Alc_Total")
+    alc_binary <- paste0(i, "_Alc_Binary")
 
     # Quantity per standard drinking day
     data[[new_quantity_var]] <- fcase(
@@ -134,6 +182,7 @@ total_weekly_alcohol <- function(data, threshold = 21, K = 6) {
     )
 
     data[[total_var]] <- data[[new_quantity_var]] * data[[new_freq_var]]
+    datap[[alc_binary]] <- ifelse(data[[total_var]] <= 21, 1, 0)
   }
 
   data

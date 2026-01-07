@@ -35,6 +35,8 @@
               lmtp
               dagitty
               dosearch
+              mice
+              gfoRmulaICE
             ]);
         };
       }
