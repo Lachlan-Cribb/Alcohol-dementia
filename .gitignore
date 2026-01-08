@@ -10,3 +10,6 @@ archive/
 *.db
 .direnv/
 .vscode/
+meta/
+workspaces/
+_targets/
