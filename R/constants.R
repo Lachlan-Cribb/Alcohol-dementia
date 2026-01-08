@@ -1,3 +1,8 @@
+exposures <- c(
+  "Alc_21",
+  "Alc_14"
+)
+
 baseline_covariates <- c(
   "AgeAtRand",
   "Gender",
@@ -13,7 +18,7 @@ baseline_covariates <- c(
   "BL_MMSE",
   "BL_HVLT4",
   "BL_SDMT",
-  "BL_CesdOveral"
+  "BL_CesdOverall"
 )
 
 time_varying_covariates <- c(

@@ -15,7 +15,7 @@ make_dataset <- function() {
 
   # Collapse racial categories
 
-  demo[, Racial := ifelse(demo$Racial == 1, 0, 1)]
+  demo[, Racial := fifelse(demo$Racial == 1, 0, 1)]
 
   ### Alcohol and smoking
 
@@ -28,8 +28,8 @@ make_dataset <- function() {
     )
   ][, .SD, .SDcols = !patterns("^C_|^AV11|^AV12|^AV13")]
 
-  alc[, BL_SmHisCurrent := ifelse(BL_SmHis == 1, 1, 0)]
-  alc[, BL_SmHisFormer := ifelse(BL_SmHis == 2, 1, 0)]
+  alc[, BL_SmHisCurrent := ffifelse(BL_SmHis == 1, 1, 0)]
+  alc[, BL_SmHisFormer := ffifelse(BL_SmHis == 2, 1, 0)]
 
   ### Medical history
 
@@ -37,8 +37,8 @@ make_dataset <- function() {
 
   medhist <- medhist[, list(shared_monash_id, Pt_Cr, DAB)]
   medhist[, `:=`(
-    Pt_Cr = ifelse(Pt_Cr == -1, NA, Pt_Cr),
-    DAB = ifelse(DAB == -1, NA, DAB)
+    Pt_Cr = fifelse(Pt_Cr == -1, NA_integer_, Pt_Cr),
+    DAB = fifelse(DAB == -1, NA_integer_, DAB)
   )]
 
   ### Physical exams

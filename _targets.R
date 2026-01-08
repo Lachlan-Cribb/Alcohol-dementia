@@ -28,7 +28,9 @@ controller <- crew_controller_local(
 
 tar_option_set(
   packages = c(
-    "data.table"
+    "data.table",
+    "mice",
+    "gfoRmulaICE"
   ),
   format = "qs",
   controller = controller,
@@ -48,5 +50,31 @@ list(
   # add computed alcohol variables
   tar_target(df_alc, total_weekly_alcohol(df_events)),
   # apply eligibility criteria
-  tar_target(df_elig, apply_eligibility(df_alc))
+  tar_target(df_elig, apply_eligibility(df_alc)),
+  # impute intermittently missing covariates
+  tar_target(
+    df_imp,
+    impute_intermittent(
+      data = df_elig,
+      exposures = exposures,
+      bl_covs = baseline_covariates,
+      covs = time_varying_covariates,
+      m = 2,
+      iter = 2,
+      method = "cart"
+    ),
+    iteration = "list"
+  ),
+  # prepare long format data for gfoRmulaICE
+  tar_target(
+    df_long,
+    prepare_for_ice(
+      df_imp,
+      outcome = "Cind",
+      exposures = exposures,
+      bl_covs = baseline_covariates,
+      covs = time_varying_covariates
+    ),
+    pattern = map(df_imp)
+  )
 )
