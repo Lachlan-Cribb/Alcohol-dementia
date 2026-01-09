@@ -36,7 +36,7 @@
               dagitty
               dosearch
               mice
-              gfoRmulaICE
+              bayesplot
             ]);
         };
       }

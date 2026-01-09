@@ -30,7 +30,7 @@ tar_option_set(
   packages = c(
     "data.table",
     "mice",
-    "gfoRmulaICE"
+    "ggplot2"
   ),
   format = "qs",
   controller = controller,
