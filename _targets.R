@@ -60,7 +60,7 @@ list(
       bl_covs = baseline_covariates,
       covs = time_varying_covariates,
       m = 2,
-      iter = 2,
+      iter = 10,
       method = "cart"
     ),
     iteration = "list"
@@ -72,9 +72,22 @@ list(
       df_imp,
       outcome = "Cind",
       exposures = exposures,
+      exposure = "Alc_21",
       bl_covs = baseline_covariates,
       covs = time_varying_covariates
     ),
     pattern = map(df_imp)
+  ),
+  # ICE analysis
+  tar_target(
+    ice_risks,
+    run_ice(
+      df_long,
+      exposure = "Alc_21",
+      bl_covs = baseline_covariates,
+      covs = time_varying_covariates,
+      final_exposure_time = 6
+    ),
+    pattern = map(df_long)
   )
 )

@@ -28,8 +28,8 @@ make_dataset <- function() {
     )
   ][, .SD, .SDcols = !patterns("^C_|^AV11|^AV12|^AV13")]
 
-  alc[, BL_SmHisCurrent := ffifelse(BL_SmHis == 1, 1, 0)]
-  alc[, BL_SmHisFormer := ffifelse(BL_SmHis == 2, 1, 0)]
+  alc[, BL_SmHisCurrent := fifelse(BL_SmHis == 1, 1, 0)]
+  alc[, BL_SmHisFormer := fifelse(BL_SmHis == 2, 1, 0)]
 
   ### Medical history
 
