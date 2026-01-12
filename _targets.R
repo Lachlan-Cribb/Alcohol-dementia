@@ -50,7 +50,16 @@ list(
   # add computed alcohol variables
   tar_target(df_alc, total_weekly_alcohol(df_events)),
   # apply eligibility criteria
-  tar_target(df_elig, apply_eligibility(df_alc)),
+  tar_target(
+    df_elig,
+    apply_eligibility(df_alc, baseline_covariates, time_varying_covariates)
+  ),
+  # bootstrap
+  tar_rep(
+    df_boot,
+    df_elig[sample(seq_len(nrow(df_elig)), nrow(df_elig), replace = TRUE)],
+    batches = 10
+  ),
   # impute intermittently missing covariates
   tar_target(
     df_imp,
@@ -63,9 +72,10 @@ list(
       iter = 10,
       method = "cart"
     ),
+    pattern = map(df_boot),
     iteration = "list"
   ),
-  # prepare long format data for gfoRmulaICE
+  # long format data for ICE
   tar_target(
     df_long,
     prepare_for_ice(
@@ -78,15 +88,26 @@ list(
     ),
     pattern = map(df_imp)
   ),
-  # ICE analysis
+  # ICE
   tar_target(
-    ice_risks,
+    ice_risks_total,
     run_ice(
       df_long,
       exposure = "Alc_21",
       bl_covs = baseline_covariates,
       covs = time_varying_covariates,
-      final_exposure_time = 6
+      final_interv_time = 9
+    ),
+    pattern = map(df_long)
+  ),
+  tar_target(
+    ipw_risks_total,
+    run_ipw(
+      df_long,
+      baseline_covariates,
+      time_varying_covariates,
+      "Alc_21",
+      final_time = 9
     ),
     pattern = map(df_long)
   )

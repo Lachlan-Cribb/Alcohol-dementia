@@ -149,6 +149,7 @@ MI <- function(
     predictorMatrix = predmat,
     maxit = iter
   )
+  write.csv(mice_out$LoggedEvents, "logs/loggedevents.csv")
   mice_out <- complete(mice_out, "all")
   #dataset for merging
   data_merge <- data[,
