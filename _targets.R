@@ -30,7 +30,9 @@ tar_option_set(
   packages = c(
     "data.table",
     "mice",
-    "ggplot2"
+    "ggplot2",
+    "lmtp",
+    "SuperLearner"
   ),
   format = "qs",
   controller = controller,
@@ -54,12 +56,12 @@ list(
     df_elig,
     apply_eligibility(df_alc, baseline_covariates, time_varying_covariates)
   ),
-  # bootstrap
-  tar_rep(
-    df_boot,
-    df_elig[sample(seq_len(nrow(df_elig)), nrow(df_elig), replace = TRUE)],
-    batches = 10
-  ),
+  # # bootstrap
+  # tar_rep(
+  #   df_boot,
+  #   df_elig[sample(seq_len(nrow(df_elig)), nrow(df_elig), replace = TRUE)],
+  #   batches = 10
+  # ),
   # impute intermittently missing covariates
   tar_target(
     df_imp,
@@ -72,13 +74,12 @@ list(
       iter = 10,
       method = "cart"
     ),
-    pattern = map(df_boot),
     iteration = "list"
   ),
   # long format data for ICE
   tar_target(
     df_long,
-    prepare_for_ice(
+    wide_to_long(
       df_imp,
       outcome = "Cind",
       exposures = exposures,
@@ -96,18 +97,18 @@ list(
       exposure = "Alc_21",
       bl_covs = baseline_covariates,
       covs = time_varying_covariates,
-      final_interv_time = 9
+      final_interv_time = 10,
+      estimand = "total_effect"
     ),
     pattern = map(df_long)
   ),
   tar_target(
-    ipw_risks_total,
-    run_ipw(
+    ipw_natural_course,
+    get_ipw_natural_course(
       df_long,
       baseline_covariates,
       time_varying_covariates,
-      "Alc_21",
-      final_time = 9
+      final_time = 10
     ),
     pattern = map(df_long)
   )

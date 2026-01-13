@@ -18,8 +18,6 @@ wide_to_long <- function(
   tv_vars <- c(tv_vars, exposures, covs)
 
   # Create measure.vars list for melt - each element is a vector of columns
-  # for one time-varying variable across all time points
-  # Some variables may only have measurements up to AV10
   measure_vars <- lapply(tv_vars, \(var) {
     potential_cols <- paste0("AV", 1:max_follow_up, "_", var)
     existing_cols <- potential_cols[potential_cols %in% names(data)]
@@ -38,10 +36,10 @@ wide_to_long <- function(
     variable.name = "time"
   )
 
-  # Convert time to numeric (starting at zero)
-  long[, time := as.numeric(time) - 1]
-  # skip time == 1 (AV2; excluded)
-  long[, time := ifelse(time > 0, time + 1, time)]
+  long[, time := as.numeric(time)]
+
+  # skip time == 2 (AV2; no data)
+  long[, time := ifelse(time > 1, time + 1, time)]
 
   # shift censoring, competing event, and outcome forward in time (k+1)
   setorder(long, shared_monash_id, time)
@@ -58,8 +56,8 @@ wide_to_long <- function(
     by = shared_monash_id
   ]
 
-  # Remove time=10 (redundant) and time = 1 (no data)
-  long[time < 10 & !time == 1, ]
+  # Remove time=11 (redundant)
+  long <- long[time < 11, ]
 
   # Rename columns
   cens_col <- paste0(outcome, "_Cens")
@@ -68,49 +66,35 @@ wide_to_long <- function(
   setnames(
     long,
     c("shared_monash_id", exposure, outcome, cens_col, compete_col),
-    c("id", "A", "Y", "C", "D"),
-    skip_absent = TRUE
+    c("id", "A", "Y", "C", "D")
   )
 
-  # indicator for being at risk at k+1
-  long[, R := ifelse(Y == 0 & D == 0, 1, 0)]
-
-  # Remove rows with missing data in any variable except outcome
+  # Remove rows with missing data in uncensored observations
   covs <- c("A", covs)
-  long <- long[complete.cases(long[, ..covs]), ]
+  to_remove <- long$C == 0 & !complete.cases(long[, ..covs])
+  long <- long[!to_remove]
 
   # sort data for lead/lag
   setorder(long, id, time)
 
   # Create lags
-  tv_vars <- c(covs, "A", "C", "D", "Y", "R")
+  tv_vars <- c(covs, "A", "C", "D", "Y")
   time_points <- length(unique(long$time)) - 1
   for (t in 1:time_points) {
     for (var in tv_vars) {
-      if (var == "R") {
-        fill <- 1
-      } else {
-        fill <- 0
-      }
       lag_t <- paste0("lag", t, "_", var)
-      long[, (lag_t) := shift(get(var), t, fill = fill), by = id]
+      long[, (lag_t) := shift(get(var), t, fill = 0), by = id]
     }
   }
-  if (estimand == "total_effect") {
-    # For total effect, set outcome to 0 if death has occurred
-    long[, Y := ifelse(D == 1, 0, Y)]
-  } else {
-    # if estimand is direct effect, treat death as censoring
-    long[, C := ifelse(D == 1, 1, C)]
-    long[, Y := ifelse(C == 1, NA, Y)]
-  }
 
-  # Remove rows after outcome, censoring, or competing event occurs
-  long[, any_event := cumsum(pmax(Y, C, D, na.rm = TRUE)), by = id]
-  long <- long[
-    any_event == 0 | (any_event == 1 & (Y == 1 | C == 1 | D == 1)),
-  ]
-  long[, any_event := NULL]
+  # create indicator for being at risk
+  long[, N := ifelse(lag1_Y == 0 & lag1_D == 0, 1, 0)]
+
+  # lags for at risk
+  for (t in 1:time_points) {
+    lag_t <- paste0("lag", t, "_N")
+    long[, (lag_t) := shift(N, t, fill = 1), by = id]
+  }
 
   long
 }

@@ -33,7 +33,6 @@
               ggplot2
               qs2
               lmtp
-              dagitty
               dosearch
               mice
               bayesplot
@@ -43,7 +42,7 @@
     );
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     systems.url = "github:nix-systems/default";
     flake-utils = {
       url = "github:numtide/flake-utils";

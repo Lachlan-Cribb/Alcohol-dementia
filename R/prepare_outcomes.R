@@ -182,7 +182,7 @@ add_censor_competing <- function(data, outcome, max_follow_up) {
       (var_compete) := fcase(
         get(var_compete_prev) == 1,
         1,
-        get(var_event_prev) == 1 | get(var_cens_prev) == 1,
+        get(var_event_prev) == 1 | get(var_cens) == 1,
         NA,
         default = get(var_compete)
       )
