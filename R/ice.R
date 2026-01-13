@@ -4,93 +4,102 @@ run_ice <- function(
   exposure,
   bl_covs,
   covs,
+  total_time_points = 9,
   final_interv_time,
-  verbose = TRUE
+  estimand = c("total_effect", "direct_effect")
 ) {
-  result <- list()
-  models <- list()
-  times <- sort(unique(data$time))
+  if (estimand == "total_effect") {
+    # For total effect, set outcome to 0 if death has occurred
+    data[, Y := fifelse(D == 1 & !is.na(D), 0, Y)]
+  } else {
+    # if estimand is direct effect, treat death as censoring
+    data[, C := fifelse(D == 1 & !is.na(D), 1, C)]
+    data[, Y := fifelse(C == 1 & !is.na(C), NA, Y)]
+  }
 
-  for (j in times) {
-    risk_var0 <- paste0("risk0_", j)
-    risk_var1 <- paste0("risk1_", j)
-    model_var <- paste0("model_", j)
-    if (j == 0) {
-      form <- outcome_form("Y", bl_covs, covs, final_time = 9, 0)
-      model <- glm(form, data = data, family = binomial())
-      risk0 <- mean(get_haz(data, model, 0, 0, final_interv_time))
-      risk1 <- mean(get_haz(data, model, 1, 0, final_interv_time))
-    } else {
-      risks <- get_risk(data, bl_covs, covs, j, final_interv_time)
-      risk0 <- risks$risk0
-      risk1 <- risks$risk1
-      model <- risks$model
+  # Initial outcome fit
+  form <- outcome_form(
+    "time",
+    "Y",
+    bl_covs,
+    covs,
+    total_time_points = total_time_points,
+    lag_time = 0
+  )
+  model <- glm(form, data = data[C == 0 & N == 1, ], family = binomial())
+  print(summary(model))
+
+  # Initial predictions
+  data[, Y0 := get_pred(data, model, 0, final_interv_time)]
+  data[, Y1 := get_pred(data, model, 1, final_interv_time)]
+
+  # Loop through time points
+  times <- seq_along(unique(data$time))
+  for (l in times) {
+    if (l < total_time_points) {
+      # correct for absence of time == 2
+      data$s <- ifelse(
+        data$time > 1 & data$time <= l + 2,
+        data$time - l - 1,
+        data$time - l
+      )
+
+      form0 <- outcome_form("s", "Y0", bl_covs, covs, total_time_points, l)
+      form1 <- outcome_form("s", "Y1", bl_covs, covs, total_time_points, l)
+
+      # Multiply pseudo-outcome by indicator for being at risk at s+1
+      N_s <- paste0("lag", l, "_N")
+      C_s <- paste0("lag", l, "_C")
+      Y_s <- paste0("lag", l, "_Y")
+      D_s <- paste0("lag", l, "_D")
+
+      data[
+        s > 0,
+        `:=`(
+          Y0 = ifelse(get(D_s) == 1, 0, Y0),
+          Y1 = ifelse(get(D_s) == 1, 0, Y1)
+        )
+      ]
+      data[
+        s > 0,
+        `:=`(
+          Y0 = ifelse(get(Y_s) == 1, 1, Y0),
+          Y1 = ifelse(get(Y_s) == 1, 1, Y1)
+        )
+      ]
+
+      model0 <- glm(
+        form0,
+        data = data[s > 0 & get(N_s) == 1 & get(C_s) == 0, ],
+        family = quasibinomial()
+      )
+      model1 <- glm(
+        form1,
+        data = data[s > 0 & get(N_s) == 1 & get(C_s) == 0, ],
+        family = quasibinomial()
+      )
+      data[s > 0, Y0 := get_pred(data[s > 0, ], model0, 0, final_interv_time)]
+      data[s > 0, Y1 := get_pred(data[s > 0, ], model1, 1, final_interv_time)]
     }
-    result[[risk_var0]] <- risk0
-    result[[risk_var1]] <- risk1
-    models[[model_var]] <- model
   }
-  if (verbose) {
-    print(lapply(models, summary))
-  }
-  risk <- data.table(variable = names(result), risk = unlist(result))
-  risk[, time := as.integer(sub(".*_", "", variable))]
-  risk[, strategy := gsub("risk|_.*", "", variable)]
-  risk[, variable := NULL]
-  risk[, exposure := exposure]
-  risk
+  result <- data[, list(risk0 = mean(Y0), risk1 = mean(Y1)), by = time]
+  result <- melt(result, id.vars = "time", value.name = "risk")
+  result[, strategy := sub("risk", "", variable)]
+  result[, variable := NULL]
+  setorder(result, time)
+  result[, .(time, strategy, risk)]
 }
 
-get_risk <- function(data, bl_covs, covs, j, final_interv_time) {
-  form <- outcome_form("Y", bl_covs, covs, final_time = 9, 0)
-  model <- glm(form, data = data, family = binomial())
-  data[, haz0 := get_haz(data, model, 0, j, final_interv_time)]
-  data[, haz1 := get_haz(data, model, 1, j, final_interv_time)]
-
-  # Loop backwards in time
-  l <- 1
-  while (l < j) {
-    data$s <- data$time - l
-
-    form0 <- outcome_form("haz0", bl_covs, covs, final_time = 9, l)
-    form1 <- outcome_form("haz1", bl_covs, covs, final_time = 9, l)
-
-    # Multiply outcome by indicator for being at risk at s+1
-    lag_R <- paste0("lag", l, "_R")
-    data[, `:=`(haz0 = haz0 * get(lag_R), haz1 = haz1 * get(lag_R))]
-
-    model0 <- glm(form0, data = data[s > 0, ], family = quasibinomial())
-    model1 <- glm(form1, data = data[s > 0], family = quasibinomial())
-    data[s > 0, haz0 := get_haz(data[s > 0, ], model0, 0, j, final_interv_time)]
-    data[s > 0, haz1 := get_haz(data[s > 0, ], model1, 1, j, final_interv_time)]
-    l <- l + 1
-  }
-
-  risk0 <- mean(data[s == 1, haz0])
-  risk1 <- mean(data[s == 1, haz1])
-  list(risk0 = risk0, risk1 = risk1, model = model)
-}
-
-get_haz <- function(
+get_pred <- function(
   data,
   model,
   intervention,
-  time_point,
   final_interv_time
 ) {
   newdata <- copy(data)
-  haz_var <- paste0("haz", intervention)
   intervene_cols <- grep("^A$|_A$", names(newdata), value = TRUE)
-  if (time_point > final_interv_time) {
-    non_intervene <- 1:((time_point - 1) - final_interv_time)
-    intervene_cols <- intervene_cols[-non_intervene]
-  }
   if (intervention == 1) {
-    newdata[, (intervene_cols) := 1]
+    newdata[time <= final_interv_time, (intervene_cols) := 1]
   }
-  if (time_point > 0) {
-    predict(model, newdata = newdata, type = "response")
-  } else {
-    predict(model, newdata = newdata[time == time_point], type = "response")
-  }
+  predict(model, newdata = newdata, type = "response")
 }
