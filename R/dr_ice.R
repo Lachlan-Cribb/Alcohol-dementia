@@ -1,64 +1,96 @@
 dr_ice <- function(data, exposure, outcome, bl_covs, covs) {
-  # shift censoring, outcome, and competing event back one
-  for (k in 2:11) {
-    Y_var <- paste0("AV", k, "_", outcome)
-    Y_var_prev <- paste0("AV", k - 1, "_", outcome)
-    D_var <- paste0("AV", k, "_", outcome, "_Compete")
-    D_var_prev <- paste0("AV", k - 1, "_", outcome, "_Compete")
-    C_var <- paste0("AV", k, "_", outcome, "_Cens")
-    C_var_prev <- paste0("AV", k - 1, "_", outcome, "_Cens")
-    data[, (Y_var_prev) := get(Y_var)]
-    data[, (D_var_prev) := get(D_var)]
-    data[, (C_var_prev) := get(C_var)]
-  }
-
-  # set AV2
-
-  # for total effect, set Y to 0 after event occurs
-  for (k in 1:10) {
-    Y_var <- paste0("AV", k, "_", outcome)
-    D_var <- paste0("AV", k, "_", outcome, "_Compete")
-    data[, (Y_var) := ifelse(get(D_var) == 1, 0, get(Y_var))]
-  }
+  # For total effect, set outcome to 0 if death has occurred
+  data[, Y := fifelse(D == 1 & !is.na(D), 0, Y)]
 
   # reverse censoring (C = 1 is uncensored)
-  for (k in 1:10) {
-    C_var <- paste0("AV", k, "_", outcome, "_Cens")
-    data[, (C_var) := 1 - get(C_var)]
+  data[, C := 1 - C]
+
+  # back to wide format
+  tv_vars <- c("A", "Y", "C", "D", covs)
+
+  # dcast each time-varying variable separately and merge
+  id_formula <- paste(c("id", bl_covs), collapse = " + ")
+
+  wide <- NULL
+  for (var in tv_vars) {
+    var_wide <- dcast(
+      data,
+      as.formula(paste(id_formula, "~ time")),
+      value.var = var
+    )
+    # Rename time columns to AV{k}_{varname} format
+    time_cols <- setdiff(names(var_wide), c("id", bl_covs))
+    new_names <- paste0("AV", time_cols, "_", var)
+    setnames(var_wide, time_cols, new_names)
+
+    if (is.null(wide)) {
+      wide <- var_wide
+    } else {
+      wide <- merge(wide, var_wide, by = c("id", bl_covs))
+    }
   }
+  data <- wide
 
   # arguments
-  trt <- paste0("AV", c(3:10), "_", exposure)
-  outcomes <- paste0("AV", c(3:10), "_", outcome)
-  cens <- paste0("AV", c(3:10), "_", outcome, "_Cens")
-  compete <- paste0("AV", c(3:10), "_", outcome, "_Compete")
+  trt <- paste0("AV", c(3:10), "_A")
+  outcomes <- paste0("AV", c(3:10), "_Y")
+  cens <- paste0("AV", c(3:10), "_C")
+  compete <- paste0("AV", c(3:10), "_D")
   time_vary <- lapply(c(3:10), \(k) {
     paste0("AV", k, "_", covs)
   })
 
-  # Remove uncensored observations with missing data
-  tv_vars <- unlist(time_vary)
-  time_flags <- matrix(FALSE, nrow = nrow(data), ncol = length(cens))
+  data <- data[AV1_C == 1 & AV1_Y == 0 & AV1_D == 0, ]
+
+  # Remove rows with missing treatment/covariate data before censoring
   times <- c(3:10)
+  outcome_cols <- paste0("AV", times, "_Y")
+  compete_cols <- paste0("AV", times, "_D")
+  cens_cols <- paste0("AV", times, "_C")
+  check_vars <- c("A", covs)
+
+  rows_to_keep <- rep(TRUE, nrow(data))
   for (i in seq_along(times)) {
     k <- times[i]
-    cens_var <- cens[i]
-    outcome_var <- outcomes[i]
-    vars_at_k <- c(
-      trt[i],
-      outcome_var,
-      tv_vars[grep(paste0("AV", k, "_"), tv_vars)]
-    )
-    uncensored <- !is.na(data[[cens_var]]) & data[[cens_var]] == 1
+
+    # is_at_risk: no prior outcome or competing event
+    if (i == 1) {
+      at_risk <- rep(TRUE, nrow(data))
+    } else {
+      prior_Y_cols <- outcome_cols[1:(i - 1)]
+      prior_D_cols <- compete_cols[1:(i - 1)]
+      prior_Y <- rowSums(as.matrix(data[, ..prior_Y_cols]) == 1, na.rm = TRUE)
+      prior_D <- rowSums(as.matrix(data[, ..prior_D_cols]) == 1, na.rm = TRUE)
+      at_risk <- prior_Y == 0 & prior_D == 0
+    }
+
+    # observed at time - 1: not censored at prior times
+    if (i == 1) {
+      observed <- rep(TRUE, nrow(data))
+    } else {
+      prior_C_cols <- cens_cols[1:(i - 1)]
+      observed <- rowSums(
+        as.matrix(data[, ..prior_C_cols]) == 1,
+        na.rm = FALSE
+      ) ==
+        (i - 1)
+    }
+
+    # Combined condition
+    needs_data <- observed & at_risk
+
+    # Check for missing in treatment and covariates at time k
+    vars_at_k <- paste0("AV", k, "_", check_vars)
     has_missing <- !complete.cases(data[, ..vars_at_k])
-    time_flags[, i] <- uncensored & has_missing
+
+    rows_to_keep <- rows_to_keep & !(needs_data & has_missing)
   }
-  data <- data[rowSums(time_flags) == 0, ]
+  data <- data[rows_to_keep]
 
   # LMTP
   data <- as.data.frame(data)
 
-  out <- lmtp_sdr(
+  out <- lmtp_survival(
     data,
     trt = trt,
     outcome = outcomes,
@@ -66,14 +98,14 @@ dr_ice <- function(data, exposure, outcome, bl_covs, covs) {
     time_vary = time_vary,
     cens = cens,
     compete = compete,
-    shift = static_binary_on,
+    estimator = "lmtp_sdr",
+    shift = NULL,
     k = Inf,
     mtp = FALSE,
-    outcome_type = "survival",
-    id = "shared_monash_id",
-    learners_outcome = "SL.mean",
-    learners_trt = "SL.mean",
-    folds = 2
+    id = "id",
+    learners_outcome = c("SL.glm", "SL.mean", "SL.glmnet"),
+    learners_trt = c("SL.glm", "SL.mean", "SL.glmnet"),
+    folds = 1
   )
   out
 }
