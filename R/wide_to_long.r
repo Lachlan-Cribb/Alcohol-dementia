@@ -69,32 +69,5 @@ wide_to_long <- function(
     c("id", "A", "Y", "C", "D")
   )
 
-  # Remove rows with missing data in uncensored observations
-  covs <- c("A", covs)
-  to_remove <- long$C == 0 & !complete.cases(long[, ..covs])
-  long <- long[!to_remove]
-
-  # sort data for lead/lag
-  setorder(long, id, time)
-
-  # Create lags
-  tv_vars <- c(covs, "A", "C", "D", "Y")
-  time_points <- length(unique(long$time)) - 1
-  for (t in 1:time_points) {
-    for (var in tv_vars) {
-      lag_t <- paste0("lag", t, "_", var)
-      long[, (lag_t) := shift(get(var), t, fill = 0), by = id]
-    }
-  }
-
-  # create indicator for being at risk
-  long[, N := ifelse(lag1_Y == 0 & lag1_D == 0, 1, 0)]
-
-  # lags for at risk
-  for (t in 1:time_points) {
-    lag_t <- paste0("lag", t, "_N")
-    long[, (lag_t) := shift(N, t, fill = 1), by = id]
-  }
-
   long
 }

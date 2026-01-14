@@ -107,8 +107,7 @@ list(
     get_ipw_natural_course(
       df_long,
       baseline_covariates,
-      time_varying_covariates,
-      final_time = 10
+      time_varying_covariates
     ),
     pattern = map(df_long)
   )

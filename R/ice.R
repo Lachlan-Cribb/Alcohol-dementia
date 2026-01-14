@@ -17,6 +17,14 @@ run_ice <- function(
     data[, Y := fifelse(C == 1 & !is.na(C), NA, Y)]
   }
 
+  # add lags to data
+  data <- create_lags(data, covs)
+
+  # Remove rows with missing data and C==0 (uncensored)
+  covs <- c("A", covs)
+  to_remove <- data$C == 0 & !complete.cases(data[, ..covs])
+  data <- data[!to_remove]
+
   # Initial outcome fit
   form <- outcome_form(
     "time",
@@ -37,45 +45,67 @@ run_ice <- function(
   times <- seq_along(unique(data$time))
   for (l in times) {
     if (l < total_time_points) {
-      # correct for absence of time == 2
+      # correct s for absence of time == 2
       data$s <- ifelse(
         data$time > 1 & data$time <= l + 2,
         data$time - l - 1,
         data$time - l
       )
 
-      form0 <- outcome_form("s", "Y0", bl_covs, covs, total_time_points, l)
-      form1 <- outcome_form("s", "Y1", bl_covs, covs, total_time_points, l)
+      # create model formula
+      if (l == total_time_points - 1) {
+        form0 <- outcome_form(
+          "s",
+          "Y0",
+          bl_covs,
+          covs,
+          total_time_points,
+          l,
+          drop_time = TRUE
+        )
+        form1 <- outcome_form(
+          "s",
+          "Y1",
+          bl_covs,
+          covs,
+          total_time_points,
+          l,
+          drop_time = TRUE
+        )
+      } else {
+        form0 <- outcome_form("s", "Y0", bl_covs, covs, total_time_points, l)
+        form1 <- outcome_form("s", "Y1", bl_covs, covs, total_time_points, l)
+      }
 
-      # Multiply pseudo-outcome by indicator for being at risk at s+1
+      # Set pseudo-outcome to zero if death at s+1 and to 1 if outcome at s+1
       N_s <- paste0("lag", l, "_N")
-      C_s <- paste0("lag", l, "_C")
-      Y_s <- paste0("lag", l, "_Y")
-      D_s <- paste0("lag", l, "_D")
+      C_s_plus_1 <- paste0("lag", l, "_C")
+      Y_s_plus_1 <- paste0("lag", l, "_Y")
+      D_s_plus_1 <- paste0("lag", l, "_D")
 
       data[
         s > 0,
         `:=`(
-          Y0 = ifelse(get(D_s) == 1, 0, Y0),
-          Y1 = ifelse(get(D_s) == 1, 0, Y1)
+          Y0 = ifelse(get(D_s_plus_1) == 1, 0, Y0),
+          Y1 = ifelse(get(D_s_plus_1) == 1, 0, Y1)
         )
       ]
       data[
         s > 0,
         `:=`(
-          Y0 = ifelse(get(Y_s) == 1, 1, Y0),
-          Y1 = ifelse(get(Y_s) == 1, 1, Y1)
+          Y0 = ifelse(get(Y_s_plus_1) == 1, 1, Y0),
+          Y1 = ifelse(get(Y_s_plus_1) == 1, 1, Y1)
         )
       ]
 
       model0 <- glm(
         form0,
-        data = data[s > 0 & get(N_s) == 1 & get(C_s) == 0, ],
+        data = data[s > 0 & get(N_s) == 1 & get(C_s_plus_1) == 0, ],
         family = quasibinomial()
       )
       model1 <- glm(
         form1,
-        data = data[s > 0 & get(N_s) == 1 & get(C_s) == 0, ],
+        data = data[s > 0 & get(N_s) == 1 & get(C_s_plus_1) == 0, ],
         family = quasibinomial()
       )
       data[s > 0, Y0 := get_pred(data[s > 0, ], model0, 0, final_interv_time)]

@@ -5,7 +5,7 @@ plot_risks <- function(risks) {
   ]
   plot <- ggplot(risks, aes(x = time, y = risk * 100, colour = strategy)) +
     geom_line() +
-    ylim(c(0, 35)) +
+    ylim(c(0, 50)) +
     scale_x_continuous(limits = c(0, 10), breaks = c(0, 2, 4, 6, 8, 10)) +
     labs(
       x = "Time (years)",

@@ -4,19 +4,28 @@ outcome_form <- function(
   bl_covs,
   covs,
   total_time_points,
-  lag_time
+  lag_time,
+  drop_time = FALSE
 ) {
-  formula <- as.formula(paste0(
-    outcome,
-    "~ ",
-    time_var,
-    "+ I(",
-    time_var,
-    "^2) + I(",
-    time_var,
-    "^3) +",
-    paste0(bl_covs, collapse = " + ")
-  ))
+  if (!drop_time) {
+    formula <- as.formula(paste0(
+      outcome,
+      " ~ ",
+      time_var,
+      " + I(",
+      time_var,
+      "^2) + I(",
+      time_var,
+      "^3) + ",
+      paste0(bl_covs, collapse = " + ")
+    ))
+  } else {
+    formula <- as.formula(paste0(
+      outcome,
+      " ~ + ",
+      paste0(bl_covs, collapse = " + ")
+    ))
+  }
   lags <- get_lags(covs, lag_time, total_time_points, markov = 2)
   update(formula, paste0("~ . + ", lags))
 }
