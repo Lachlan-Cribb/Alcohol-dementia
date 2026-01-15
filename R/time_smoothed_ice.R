@@ -4,10 +4,12 @@ run_ice <- function(
   exposure,
   bl_covs,
   covs,
-  total_time_points = 9,
+  final_time = 10,
   final_interv_time,
-  estimand = c("total_effect", "direct_effect")
+  estimand = "total_effect"
 ) {
+  data <- data[time <= final_time, ]
+  total_time_points <- length(unique(data$time))
   if (estimand == "total_effect") {
     # For total effect, set outcome to 0 if death has occurred
     data[, Y := fifelse(D == 1 & !is.na(D), 0, Y)]
@@ -17,12 +19,20 @@ run_ice <- function(
     data[, Y := fifelse(C == 1 & !is.na(C), NA, Y)]
   }
 
+  # reverse censoring and outcome (for consistency with lmtp approach)
+  data[, `:=`(C = 1 - C, Y = 1 - Y)]
+
+  # create indicator for being at risk
+  data[, N := ifelse(shift(Y, fill = 1) == 1 & shift(D, fill = 0) == 0, 1, 0)]
+
   # add lags to data
   data <- create_lags(data, covs)
 
-  # Remove rows with missing data and C==0 (uncensored)
+  # Remove rows from obs at risk and with missing trt or cov data
   covs <- c("A", covs)
-  to_remove <- data$C == 0 & !complete.cases(data[, ..covs])
+  observed <- data$lag1_C == 1
+  at_risk <- data$N == 1
+  to_remove <- (observed & at_risk) & !complete.cases(data[, ..covs])
   data <- data[!to_remove]
 
   # Initial outcome fit
@@ -34,7 +44,7 @@ run_ice <- function(
     total_time_points = total_time_points,
     lag_time = 0
   )
-  model <- glm(form, data = data[C == 0 & N == 1, ], family = binomial())
+  model <- glm(form, data = data[C == 1 & N == 1, ], family = binomial())
   print(summary(model))
 
   # Initial predictions
@@ -42,8 +52,16 @@ run_ice <- function(
   data[, Y1 := get_pred(data, model, 1, final_interv_time)]
 
   # Loop through time points
+  data$s <- data$time
   times <- seq_along(unique(data$time))
+  risk <- list()
   for (l in times) {
+    # risk summary
+    risk[[l]] <- data.table(
+      Y0 = mean(data[s == 1, Y0]),
+      Y1 = mean(data[s == 1, Y1])
+    )
+    # loop backwards through time points
     if (l < total_time_points) {
       # correct s for absence of time == 2
       data$s <- ifelse(
@@ -77,45 +95,41 @@ run_ice <- function(
         form1 <- outcome_form("s", "Y1", bl_covs, covs, total_time_points, l)
       }
 
-      # Set pseudo-outcome to zero if death at s+1 and to 1 if outcome at s+1
-      N_s <- paste0("lag", l, "_N")
-      C_s_plus_1 <- paste0("lag", l, "_C")
-      Y_s_plus_1 <- paste0("lag", l, "_Y")
-      D_s_plus_1 <- paste0("lag", l, "_D")
+      # Set pseudo-outcome to zero if previous event and to 1 if previous death
+      if (l == 1) {
+        data[, N_s1 := N]
+      } else {
+        data[, N_s1 := get(paste0("lag", l - 1, "_N"))]
+      }
+      data[, `:=`(
+        N_s = get(paste0("lag", l, "_N")),
+        C_s1 = get(paste0("lag", l, "_C")),
+        Y_s1 = get(paste0("lag", l, "_Y")),
+        D_s1 = get(paste0("lag", l, "_D"))
+      )]
 
-      data[
-        s > 0,
-        `:=`(
-          Y0 = ifelse(get(D_s_plus_1) == 1, 0, Y0),
-          Y1 = ifelse(get(D_s_plus_1) == 1, 0, Y1)
-        )
-      ]
-      data[
-        s > 0,
-        `:=`(
-          Y0 = ifelse(get(Y_s_plus_1) == 1, 1, Y0),
-          Y1 = ifelse(get(Y_s_plus_1) == 1, 1, Y1)
-        )
-      ]
+      data[s > 0, `:=`(Y0 = N_s1 * Y0 + D_s1, Y1 = N_s1 * Y1 + D_s1)]
 
       model0 <- glm(
         form0,
-        data = data[s > 0 & get(N_s) == 1 & get(C_s_plus_1) == 0, ],
+        data = data[s > 0 & N_s == 1 & C_s1 == 1, ],
         family = quasibinomial()
       )
       model1 <- glm(
         form1,
-        data = data[s > 0 & get(N_s) == 1 & get(C_s_plus_1) == 0, ],
+        data = data[s > 0 & N_s == 1 & C_s1 == 1, ],
         family = quasibinomial()
       )
       data[s > 0, Y0 := get_pred(data[s > 0, ], model0, 0, final_interv_time)]
       data[s > 0, Y1 := get_pred(data[s > 0, ], model1, 1, final_interv_time)]
     }
   }
-  result <- data[, list(risk0 = mean(Y0), risk1 = mean(Y1)), by = time]
+  result <- rbindlist(risk)
+  result[, time := seq_len(.N)]
   result <- melt(result, id.vars = "time", value.name = "risk")
-  result[, strategy := sub("risk", "", variable)]
+  result[, strategy := sub("Y", "", variable)]
   result[, variable := NULL]
+  result[, risk := 1 - risk]
   setorder(result, time)
   result[, .(time, strategy, risk)]
 }
