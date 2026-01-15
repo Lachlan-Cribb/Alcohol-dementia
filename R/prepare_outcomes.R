@@ -1,4 +1,10 @@
-# Add event indicators to data
+add_outcome_indicators <- function(data, outcome = "Cind", max_follow_up = 11) {
+  data <- add_cogdecline_outcome(data, max_follow_up)
+  data <- add_censor_competing(data, "Cind", max_follow_up)
+  data <- add_censor_competing(data, "Dementia", max_follow_up)
+  data
+}
+
 add_event_indicators <- function(
   data,
   outcome = "Cind",
@@ -8,9 +14,6 @@ add_event_indicators <- function(
   data <- annual_indicators_for_events(data, "Cancer", max_follow_up)
   data <- annual_indicators_for_events(data, "CVD_protocol", max_follow_up)
   data <- annual_indicators_for_events(data, "Death", max_follow_up)
-  data <- add_cogdecline_outcome(data, max_follow_up)
-  data <- add_censor_competing(data, "Cind", max_follow_up)
-  data <- add_censor_competing(data, "Dementia", max_follow_up)
   data
 }
 
@@ -56,15 +59,15 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
   # Create overall Decline variable
 
   long[,
-    Decline_sum := fifelse(
-      rowSums(!is.na(.SD)) == 0,
-      NA_real_,
-      rowSums(.SD, na.rm = TRUE)
+    Decline := fcase(
+      rowSums(.SD) == 0 & rowSums(is.na(.SD)) == 0,
+      0L,
+      rowSums(.SD, na.rm = TRUE) > 0,
+      1L,
+      default = NA_integer_
     ),
     .SDcols = patterns("_Decline")
   ]
-  long[, Decline := fifelse(Decline_sum > 0, 1, 0)]
-  long[, Decline_sum := NULL]
 
   # If any future Decline is not present, Decline criteria are not met
 
@@ -78,40 +81,74 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
   ]
 
   long[,
-    Decline := fifelse(Decline == 1 & cum_non_Decline == sum_non_Decline, 1, 0)
+    Decline := fcase(
+      is.na(Decline),
+      NA_integer_,
+      Decline == 1 & cum_non_Decline == sum_non_Decline,
+      1L,
+      default = 0L
+    )
   ]
 
   # Back to wide format
   wide <- dcast(long, shared_monash_id ~ visit_num, value.var = "Decline")
-  prefices <- c("BL", paste0("AV", 1:max_follow_up))
+  prefices <- c("BL", paste0("AV", c(1, 3:max_follow_up)))
   setnames(wide, c("shared_monash_id", paste0(prefices, "_Decline")))
   wide[, BL_Decline := NULL]
 
   # merge created Decline variables back into original data
   data <- merge(data, wide, by = "shared_monash_id")
 
-  # Decline is composite of cognitive decline and dementia
-  for (k in paste0("AV", 1:max_follow_up, "_")) {
-    decline_var <- paste0(k, "Decline")
-    dem_var <- paste0(k, "Dementia")
-    cind_var <- paste0(k, "Cind")
+  # Cind is composite of cognitive decline and dementia
+  for (k in c(1, 3:max_follow_up)) {
+    k_prev <- ifelse(k == 3, 1, k - 1)
+    prefix <- paste0("AV", k, "_")
+    prefix_prev <- paste0("AV", k_prev, "_")
+    decline_var <- paste0(prefix, "Decline")
+    decline_var_prev <- paste0(prefix_prev, "Decline")
+    dem_var <- paste0(prefix, "Dementia")
+    cind_var <- paste0(prefix, "Cind")
+    # must have been at risk for decline (uncensored)
+    if (k > 1) {
+      data[,
+        (cind_var) := fcase(
+          !is.na(get(decline_var_prev)) &
+            (get(decline_var) == 1 | get(dem_var) == 1),
+          1L,
+          default = get(decline_var)
+        )
+      ]
+    } else {
+      data[,
+        (cind_var) := fcase(
+          get(decline_var) == 1 | get(dem_var) == 1,
+          1L,
+          default = get(decline_var)
+        )
+      ]
+    }
+  }
+
+  # After Cind or Decline first occurs, set all subsequent to 1
+  for (k in 3:max_follow_up) {
+    k_prev <- ifelse(k == 3, 1, k - 1)
+    cind_var <- paste0("AV", k, "_Cind")
+    prev_cind_var <- paste0("AV", k_prev, "_Cind")
+    decline_var <- paste0("AV", k, "_Decline")
+    prev_decline_var <- paste0("AV", k_prev, "_Decline")
     data[,
-      (cind_var) := ifelse(
-        get(decline_var) == 1 | get(dem_var) == 1,
-        1,
-        get(decline_var)
+      (cind_var) := fcase(
+        get(prev_cind_var) == 1,
+        1L,
+        default = get(cind_var)
       )
     ]
-  }
-  # After Cind or Decline first occurs, set all subsequent to 1
-  for (k in 2:max_follow_up) {
-    cind_var <- paste0("AV", k, "_Cind")
-    prev_cind_var <- paste0("AV", k - 1, "_Cind")
-    decline_var <- paste0("AV", k, "_Decline")
-    prev_decline_var <- paste0("AV", k - 1, "_Decline")
-    data[, (cind_var) := fifelse(get(prev_cind_var) == 1, 1, get(cind_var))]
     data[,
-      (decline_var) := fifelse(get(prev_decline_var) == 1, 1, get(decline_var))
+      (decline_var) := fcase(
+        get(prev_decline_var) == 1,
+        1L,
+        default = get(decline_var)
+      )
     ]
   }
 
@@ -146,7 +183,13 @@ annual_indicators_for_events <- function(data, event, max_follow_up) {
   for (k in 2:max_follow_up) {
     var <- paste0("AV", k, "_", event)
     var_prev <- paste0("AV", k - 1, "_", event)
-    data[, (var) := fifelse(get(var_prev) == 1, 1, get(var))]
+    data[,
+      (var) := fcase(
+        get(var_prev) == 1,
+        1,
+        default = get(var)
+      )
+    ]
   }
 
   data
@@ -154,7 +197,7 @@ annual_indicators_for_events <- function(data, event, max_follow_up) {
 
 # add censoring and competing event indicators to data
 add_censor_competing <- function(data, outcome, max_follow_up) {
-  for (k in 1:max_follow_up) {
+  for (k in c(1, 3:max_follow_up)) {
     var_cens <- paste0("AV", k, "_", outcome, "_Cens")
     var_compete <- paste0("AV", k, "_", outcome, "_Compete")
     var_death <- paste0("AV", k, "_", "Death")
@@ -182,12 +225,13 @@ add_censor_competing <- function(data, outcome, max_follow_up) {
 
   # Censoring and competing event are absorbing.
   # Set censoring and competing to missing after event occurs.
-  for (k in 2:max_follow_up) {
+  for (k in 3:max_follow_up) {
+    k_prev <- ifelse(k == 3, 1, k - 1)
     var_cens <- paste0("AV", k, "_", outcome, "_Cens")
-    var_cens_prev <- paste0("AV", k - 1, "_", outcome, "_Cens")
+    var_cens_prev <- paste0("AV", k_prev, "_", outcome, "_Cens")
     var_compete <- paste0("AV", k, "_", outcome, "_Compete")
-    var_compete_prev <- paste0("AV", k - 1, "_", outcome, "_Compete")
-    var_event_prev <- paste0("AV", k - 1, "_", outcome)
+    var_compete_prev <- paste0("AV", k_prev, "_", outcome, "_Compete")
+    var_event_prev <- paste0("AV", k_prev, "_", outcome)
 
     data[,
       (var_cens) := fcase(

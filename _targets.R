@@ -47,14 +47,19 @@ tar_source()
 list(
   # merge datasets
   tar_target(joined, make_dataset()),
-  # add event indicators
+  # add annual indicators for dementia, cvd, cancer
   tar_target(df_events, add_event_indicators(joined)),
   # add computed alcohol variables
   tar_target(df_alc, total_weekly_alcohol(df_events)),
-  # apply eligibility criteria
+  # apply alchohol eligibility criteria
   tar_target(
     df_elig,
-    apply_eligibility(df_alc, baseline_covariates, time_varying_covariates)
+    df_alc[BL_Alc_Total >= 21 & BL_Alc == 1 & !is.na(AV1_Alc_Total), ]
+  ),
+  # Exclude annual visit 2 (no cognition data)
+  tar_target(
+    df_no_av2,
+    df_elig[, .SD, .SDcols = !patterns("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4")]
   ),
   # # bootstrap
   # tar_rep(
@@ -66,7 +71,7 @@ list(
   tar_target(
     df_imp,
     impute_intermittent(
-      data = df_elig,
+      data = df_no_av2,
       exposures = exposures,
       bl_covs = baseline_covariates,
       covs = time_varying_covariates,
@@ -76,18 +81,32 @@ list(
     ),
     iteration = "list"
   ),
+  # add annual outcome indicators
+  tar_target(
+    df_outcomes,
+    add_outcome_indicators(df_imp),
+    pattern = map(df_imp)
+  ),
+  # remove participants with prevalent events at baseline
+  tar_target(
+    df_event_free,
+    df_outcomes[
+      AV1_Death == 0 & AV1_Dementia == 0 & AV1_Cind == 0 & AV1_Cind_Cens == 0,
+    ],
+    pattern = map(df_outcomes)
+  ),
   # long format data for ICE
   tar_target(
     df_long,
     wide_to_long(
-      df_imp,
+      df_event_free,
       outcome = "Cind",
       exposures = exposures,
       exposure = "Alc_21",
       bl_covs = baseline_covariates,
       covs = time_varying_covariates
     ),
-    pattern = map(df_imp)
+    pattern = map(df_event_free)
   ),
   # ICE
   tar_target(

@@ -1,5 +1,4 @@
 # Impute missing values for intermittently missing covariates
-
 impute_intermittent <- function(
   data,
   exposures,
@@ -10,7 +9,8 @@ impute_intermittent <- function(
   method = "cart"
 ) {
   # Get indices for where to impute
-  data_impute_indices <- identify_intermittent_missing(data, covs)
+  check_covs <- c(exposures, covs)
+  data_impute_indices <- identify_intermittent_missing(data, check_covs)
   # Do multiple imputation
   imp_list <- MI(data_impute_indices, exposures, bl_covs, covs, m, iter, method)
   # Replace intermittently missing values with imputation
@@ -104,14 +104,13 @@ MI <- function(
       paste0(paste0(bl_covs, "$"), collapse = "|"),
       paste0(paste0(covs, "$"), collapse = "|"),
       "_Dementia$",
-      "_Cind$",
       "shared_monash_id",
       sep = "|"
     ),
     names(data),
     value = TRUE
   )
-  # exclude redundant event vars, AV2 and AV11 cog vars, and AV10 smoking (sparse)
+  # exclude redundant event vars, AV11 cog vars, and AV10 smoking (sparse)
   to_include <- to_include[
     -grep(
       "DSR|^Cancer$|^CVD_protocol$|AV11_Cancer|AV11_CVD_protocol",
@@ -119,16 +118,11 @@ MI <- function(
     )
   ]
   to_include <- to_include[
-    -grep("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4", to_include)
-  ]
-  to_include <- to_include[
     -grep("AV11_SDMT|AV11_COWAT|AV11_MMSE|AV11_HVLT4", to_include)
   ]
+  # exclude early dementia vars (very few events)
   to_include <- to_include[
-    -grep(
-      "AV1_Dementia|AV1_Cind|AV2_Dementia|AV2_Cind|AV3_Dementia|AV3_Cind",
-      to_include
-    )
+    -grep("AV1_Dementia|AV2_Dementia|AV3_Dementia", to_include)
   ]
   to_include <- to_include[-grep("AV10_SmkStatus", to_include)]
 
