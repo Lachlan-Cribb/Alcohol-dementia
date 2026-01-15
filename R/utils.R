@@ -14,8 +14,8 @@ create_lags <- function(data, covs) {
   # sort data for lead/lag
   setorder(data, id, time)
 
-  # Create lags
-  tv_vars <- c(covs, "A", "C", "D", "Y")
+  # Lags for trt, covariates, death
+  tv_vars <- c(covs, "A", "D")
   time_points <- length(unique(data$time)) - 1
   for (t in 1:time_points) {
     for (var in tv_vars) {
@@ -24,13 +24,12 @@ create_lags <- function(data, covs) {
     }
   }
 
-  # create indicator for being at risk
-  data[, N := ifelse(lag1_Y == 0 & lag1_D == 0, 1, 0)]
-
-  # lags for at risk
+  # lags for at C, N, and Y
   for (t in 1:time_points) {
-    lag_t <- paste0("lag", t, "_N")
-    data[, (lag_t) := shift(N, t, fill = 1), by = id]
+    for (var in c("C", "N", "Y")) {
+      lag_t <- paste0("lag", t, "_", var)
+      data[, (lag_t) := shift(get(var), t, fill = 1), by = id]
+    }
   }
 
   data
