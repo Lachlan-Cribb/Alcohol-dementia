@@ -32,7 +32,10 @@ tar_option_set(
     "mice",
     "ggplot2",
     "lmtp",
-    "SuperLearner"
+    "SuperLearner",
+    "glmnet",
+    "earth",
+    "polspline"
   ),
   format = "qs",
   controller = controller,
@@ -95,20 +98,30 @@ list(
     ],
     pattern = map(df_outcomes)
   ),
+  # remove participants with missing baseline covariate data
+  tar_target(
+    df_complete,
+    remove_missing_bl(
+      df_event_free,
+      baseline_covariates,
+      time_varying_covariates
+    ),
+    pattern = map(df_event_free)
+  ),
   # long format data for ICE
   tar_target(
     df_long,
     wide_to_long(
-      df_event_free,
+      df_complete,
       outcome = "Cind",
       exposures = exposures,
       exposure = "Alc_21",
       bl_covs = baseline_covariates,
       covs = time_varying_covariates
     ),
-    pattern = map(df_event_free)
+    pattern = map(df_complete)
   ),
-  # ICE
+  # time smoothed ICE
   tar_target(
     ice_risks_total,
     run_ice(
@@ -121,6 +134,7 @@ list(
     ),
     pattern = map(df_long)
   ),
+  #IPW
   tar_target(
     ipw_natural_course,
     get_ipw_natural_course(
@@ -129,5 +143,20 @@ list(
       time_varying_covariates
     ),
     pattern = map(df_long)
+  ),
+  tar_target(strategies, c("none", "intervention")),
+  # DR ICE
+  tar_target(
+    dr_ice_risks,
+    dr_ice(
+      df_long,
+      "Alc_21",
+      "Cind",
+      baseline_covariates,
+      time_varying_covariates,
+      strategy = strategies
+    ),
+    pattern = cross(df_long, strategies),
+    iteration = "list"
   )
 )

@@ -36,6 +36,10 @@
               dosearch
               mice
               bayesplot
+              glmnet
+              earth
+              polspline
+              gam
             ]);
         };
       }

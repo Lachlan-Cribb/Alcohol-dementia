@@ -60,11 +60,11 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
 
   long[,
     Decline := fcase(
-      rowSums(.SD) == 0 & rowSums(is.na(.SD)) == 0,
-      0L,
+      rowSums(!is.na(.SD)) == 0,
+      NA_integer_,
       rowSums(.SD, na.rm = TRUE) > 0,
       1L,
-      default = NA_integer_
+      default = 0L
     ),
     .SDcols = patterns("_Decline")
   ]

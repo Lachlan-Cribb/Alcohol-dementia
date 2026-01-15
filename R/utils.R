@@ -35,3 +35,8 @@ create_lags <- function(data, covs) {
 
   data
 }
+
+remove_missing_bl <- function(data, bl_covs, covs) {
+  bl_covs <- c(bl_covs, paste0("AV1_", covs))
+  data[rowSums(is.na(data[, ..bl_covs])) == 0, ]
+}

@@ -1,4 +1,4 @@
-dr_ice <- function(data, exposure, outcome, bl_covs, covs) {
+dr_ice <- function(data, exposure, outcome, bl_covs, covs, strategy) {
   # For total effect, set outcome to 0 if death has occurred
   data[, Y := fifelse(D == 1 & !is.na(D), 0, Y)]
 
@@ -7,105 +7,108 @@ dr_ice <- function(data, exposure, outcome, bl_covs, covs) {
 
   # back to wide format
   tv_vars <- c("A", "Y", "C", "D", covs)
-
-  # dcast each time-varying variable separately and merge
   id_formula <- paste(c("id", bl_covs), collapse = " + ")
-
-  wide <- NULL
-  for (var in tv_vars) {
-    var_wide <- dcast(
-      data,
-      as.formula(paste(id_formula, "~ time")),
-      value.var = var
-    )
-    # Rename time columns to AV{k}_{varname} format
-    time_cols <- setdiff(names(var_wide), c("id", bl_covs))
-    new_names <- paste0("AV", time_cols, "_", var)
-    setnames(var_wide, time_cols, new_names)
-
-    if (is.null(wide)) {
-      wide <- var_wide
-    } else {
-      wide <- merge(wide, var_wide, by = c("id", bl_covs))
-    }
-  }
-  data <- wide
+  data <- dcast(
+    data,
+    as.formula(paste(id_formula, "~ time")),
+    value.var = tv_vars
+  )
 
   # arguments
-  trt <- paste0("AV", c(3:10), "_A")
-  outcomes <- paste0("AV", c(3:10), "_Y")
-  cens <- paste0("AV", c(3:10), "_C")
-  compete <- paste0("AV", c(3:10), "_D")
-  time_vary <- lapply(c(3:10), \(k) {
-    paste0("AV", k, "_", covs)
-  })
+  trt <- paste0("A_", c(1, 3:10))
+  outcomes <- paste0("Y_", c(1, 3:10))
+  cens <- paste0("C_", c(1, 3:10))
+  compete <- paste0("D_", c(1, 3:10))
+  time_vary <- lapply(c(1, 3:10), \(k) paste0(covs, "_", k))
+  if (strategy == "none") {
+    intervention <- NULL
+  } else {
+    intervention <- static_binary_on
+  }
 
-  data <- data[AV1_C == 1 & AV1_Y == 0 & AV1_D == 0, ]
+  # LMTP - looping over time, removing uncensored observations with missing
+  # exposure or covariate data at each point
+  out <- list()
+  result <- list()
+  for (i in 1:9) {
+    final_time <- c(1, 3:10)[i]
+    subset <- drop_missing(data, i, covs, outcomes, compete, cens)
+    subset <- as.data.frame(subset)
+    # first time point, outcome binomial
+    print(paste0("estimating time point: ", i))
+    if (i == 1) {
+      out[[i]] <- lmtp_sdr(
+        subset,
+        trt = trt[i],
+        outcome = outcomes[i],
+        baseline = bl_covs,
+        time_vary = time_vary[i],
+        cens = cens[i],
+        outcome_type = "binomial",
+        shift = intervention,
+        k = Inf,
+        mtp = FALSE,
+        id = "id",
+        learners_outcome = learners,
+        learners_trt = learners,
+        folds = 1,
+        control = lmtp_control(.trim = 0.975)
+      )
+    } else {
+      out[[i]] <- lmtp_sdr(
+        subset,
+        trt = trt[1:i],
+        outcome = outcomes[1:i],
+        baseline = bl_covs,
+        time_vary = time_vary[1:i],
+        cens = cens[1:i],
+        compete = compete[1:i],
+        outcome_type = "survival",
+        shift = intervention,
+        k = Inf,
+        mtp = FALSE,
+        id = "id",
+        learners_outcome = learners,
+        learners_trt = learners,
+        folds = 1,
+        control = lmtp_control(.trim = 0.975)
+      )
+    }
+    result[[i]] <- tidy(out[[i]])
+  }
+  result <- rbindlist(result, idcol = "time")
+  result[, `:=`(exposure = exposure, outcome = outcome, strategy = strategy)]
+  result[, estimate := ifelse(time == 1, 1 - estimate, estimate)]
+  list(risks = result, out = out)
+}
 
+## Remove rows with missing trt/covariates before censoring
+drop_missing <- function(data, time, covs, outcomes, compete, cens) {
   # Remove rows with missing treatment/covariate data before censoring
-  times <- c(3:10)
-  outcome_cols <- paste0("AV", times, "_Y")
-  compete_cols <- paste0("AV", times, "_D")
-  cens_cols <- paste0("AV", times, "_C")
+  times <- c(1, 3:10)[1:time]
   check_vars <- c("A", covs)
 
   rows_to_keep <- rep(TRUE, nrow(data))
   for (i in seq_along(times)) {
     k <- times[i]
-
     # is_at_risk: no prior outcome or competing event
     if (i == 1) {
       at_risk <- rep(TRUE, nrow(data))
-    } else {
-      prior_Y_cols <- outcome_cols[1:(i - 1)]
-      prior_D_cols <- compete_cols[1:(i - 1)]
-      prior_Y <- rowSums(as.matrix(data[, ..prior_Y_cols]) == 1, na.rm = TRUE)
-      prior_D <- rowSums(as.matrix(data[, ..prior_D_cols]) == 1, na.rm = TRUE)
-      at_risk <- prior_Y == 0 & prior_D == 0
-    }
-
-    # observed at time - 1: not censored at prior times
-    if (i == 1) {
       observed <- rep(TRUE, nrow(data))
     } else {
-      prior_C_cols <- cens_cols[1:(i - 1)]
-      observed <- rowSums(
-        as.matrix(data[, ..prior_C_cols]) == 1,
-        na.rm = FALSE
-      ) ==
-        (i - 1)
+      prior_Y <- outcomes[i - 1]
+      prior_D <- compete[i - 1]
+      prior_C <- cens[i - 1]
+      at_risk <- data[[prior_Y]] == 0 & data[[prior_D]] == 0
+      observed <- data[[prior_C]] == 1
     }
-
-    # Combined condition
     needs_data <- observed & at_risk
 
     # Check for missing in treatment and covariates at time k
-    vars_at_k <- paste0("AV", k, "_", check_vars)
+    vars_at_k <- paste0(check_vars, "_", k)
     has_missing <- !complete.cases(data[, ..vars_at_k])
 
     rows_to_keep <- rows_to_keep & !(needs_data & has_missing)
   }
-  data <- data[rows_to_keep]
-
-  # LMTP
-  data <- as.data.frame(data)
-
-  out <- lmtp_survival(
-    data,
-    trt = trt,
-    outcome = outcomes,
-    baseline = bl_covs,
-    time_vary = time_vary,
-    cens = cens,
-    compete = compete,
-    estimator = "lmtp_sdr",
-    shift = NULL,
-    k = Inf,
-    mtp = FALSE,
-    id = "id",
-    learners_outcome = c("SL.glm", "SL.mean", "SL.glmnet"),
-    learners_trt = c("SL.glm", "SL.mean", "SL.glmnet"),
-    folds = 1
-  )
-  out
+  data[rows_to_keep]
 }
