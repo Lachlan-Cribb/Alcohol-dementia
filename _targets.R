@@ -35,7 +35,8 @@ tar_option_set(
     "SuperLearner",
     "glmnet",
     "earth",
-    "polspline"
+    "polspline",
+    "survival"
   ),
   format = "qs",
   controller = controller,
