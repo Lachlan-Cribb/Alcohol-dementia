@@ -12,7 +12,7 @@ get_ipw_natural_course <- function(
   data <- data[is.na(any_event) | any_event < 2, ]
   data[, any_event := NULL]
 
-  # reverse censoring and outcome (for consistency with lmtp approach)
+  # reverse censoring and outcome (for consistency with ice approach)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
 
   # create indicator for being at risk
@@ -21,7 +21,7 @@ get_ipw_natural_course <- function(
   # add lags to data
   data <- create_lags(data, covs)
 
-  # Remove rows from obs at risk and with missing trt or cov data
+  # Remove rows from observations at risk and with missing trt or cov data
   covs <- c("A", covs)
   observed <- data$lag1_C == 1
   at_risk <- data$N == 1
@@ -33,14 +33,24 @@ get_ipw_natural_course <- function(
   data <- weights$data
 
   # weighted Aalen-Johansen
-  setorder(data, id, time)
-  surv_data <- data[, .SD[.N], by = id]
-  surv_data[, event := as.factor(fcase(Y == 0, 1L, D == 1, 2L, default = 0L))]
-  out <- survfit(Surv(time, event) ~ 1, data = surv_data, weights = ipw)
-
-  # output
-  result <- data.table(time = out$time, risk = out$pstate[, 2])
-  result[, list(time, risk)]
+  setorder(data, time)
+  result <- data[,
+    list(
+      h1 = sum((1 - Y) * N * ipw, na.rm = TRUE) /
+        sum(N * ipw, na.rm = TRUE),
+      h2 = sum(D * N * ipw, na.rm = TRUE) /
+        sum(N * ipw, na.rm = TRUE)
+    ),
+    by = time
+  ]
+  result[,
+    risk := cumsum(
+      h1 *
+        (1 - h2) *
+        cumprod((1 - shift(h1, fill = 0)) * (1 - shift(h2, fill = 0)))
+    )
+  ]
+  result[, .(time, risk)]
 }
 
 estimate_weights <- function(data, bl_covs, covs, total_time_points) {
@@ -52,7 +62,7 @@ estimate_weights <- function(data, bl_covs, covs, total_time_points) {
   # Compute weights
   setorder(data, id, time)
   data[, numer := cumprod(C), by = id]
-  data[, denom := cumprod(shift(prob_C, 1, fill = 1)), by = id]
+  data[, denom := cumprod(prob_C), by = id]
   data[, ipw := numer / denom]
 
   list(data = data, model = C_model)
