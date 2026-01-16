@@ -5,6 +5,10 @@ dr_ice <- function(data, exposure, outcome, bl_covs, covs, strategy) {
   # reverse censoring (C = 1 is uncensored)
   data[, C := 1 - C]
 
+  # standardise continuous covariates (for some superlearner algorithms)
+  all_covs <- c(bl_covs, covs)
+  data[, (all_covs) := lapply(.SD, my_scale), .SDcols = all_covs]
+
   # back to wide format
   tv_vars <- c("A", "Y", "C", "D", covs)
   id_formula <- paste(c("id", bl_covs), collapse = " + ")

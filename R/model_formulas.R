@@ -42,12 +42,12 @@ treatment_form <- function(
     " ~ time + I(time^2) + I(time^3) +",
     paste0(bl_covs, collapse = " + ")
   ))
-  lags <- get_lags(covs, lag_time, total_time_points, markov = 2)
+  lags <- get_lags(covs, lag_time, total_time_points, markov = 0)
   update(formula, paste0("~ . + ", lags))
 }
 
 get_lags <- function(covs, lag_time, total_time_points, markov) {
-  markov_vars <- c("CVD_protocol", "Cancer")
+  markov_vars <- c("CVD_years", "Cancer_years")
   tv_vars <- c("A", covs)
   lag_list <- lapply(tv_vars, \(var) {
     # limit lags for markov variables

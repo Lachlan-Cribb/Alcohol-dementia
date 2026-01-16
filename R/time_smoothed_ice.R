@@ -28,6 +28,14 @@ run_ice <- function(
   # add lags to data
   data <- create_lags(data, covs)
 
+  # replace CVD and cancer with years with CVD and cancer
+  # implies outcome only depends on cumsum(CVD), cumsum(cancer)
+  setorder(data, id, time)
+  data[, Cancer_years := cumsum(Cancer), by = "id"]
+  data[, CVD_years := cumsum(CVD_protocol), by = "id"]
+  covs <- covs[-grep("CVD|Cancer", covs)]
+  covs <- c(covs, c("Cancer_years", "CVD_years"))
+
   # Remove rows from obs at risk and with missing trt or cov data
   covs <- c("A", covs)
   observed <- data$lag1_C == 1

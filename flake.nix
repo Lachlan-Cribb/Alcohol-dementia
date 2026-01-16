@@ -40,6 +40,7 @@
               earth
               polspline
               gam
+              arm
             ]);
         };
       }

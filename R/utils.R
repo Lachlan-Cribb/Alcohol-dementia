@@ -35,6 +35,10 @@ create_lags <- function(data, covs) {
   data
 }
 
+my_scale <- function(x) {
+  (x - mean(x, na.rm = T)) / sd(x, na.rm = T)
+}
+
 remove_missing_bl <- function(data, bl_covs, covs) {
   bl_covs <- c(bl_covs, paste0("AV1_", covs))
   data[rowSums(is.na(data[, ..bl_covs])) == 0, ]
