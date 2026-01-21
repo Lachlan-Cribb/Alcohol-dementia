@@ -1,70 +1,15 @@
 learners <- c(
   "SL.mean",
-  "SL.glm",
-  "SL.bayesglm",
-  "SL.mgcv",
-  "SL.earth",
-  "SL.polymars"
+  "SL.glm"
 )
 
-SL.mgcv <- function(
-  Y,
-  X,
-  newX,
-  family,
-  obsWeights,
-  deg.gam = 5,
-  cts.num = 5,
-  ...
-) {
-  cts.x <- apply(X, 2, function(x) (length(unique(x)) > cts.num))
+## Ridge
 
-  # Build smooth terms with appropriate k for each variable
-  if (any(cts.x)) {
-    smooth_terms <- sapply(colnames(X)[cts.x], function(v) {
-      n_unique <- length(unique(X[[v]]))
-      k <- min(deg.gam, n_unique - 1)
-      if (k < 5) {
-        # Too few unique values for a smooth, treat as linear
-        v
-      } else {
-        paste0("s(", v, ", k=", k, ")")
-      }
-    })
-  } else {
-    smooth_terms <- NULL
-  }
-
-  linear_terms <- if (any(!cts.x)) colnames(X)[!cts.x] else NULL
-
-  all_terms <- c(smooth_terms, linear_terms)
-  gam.model <- as.formula(paste("Y ~", paste(all_terms, collapse = " + ")))
-
-  fit.gam <- mgcv::gam(
-    gam.model,
-    data = X,
-    family = family,
-    weights = obsWeights,
-    method = "REML"
-  )
-  pred <- mgcv::predict.gam(fit.gam, newdata = newX, type = "response")
-  fit <- list(object = fit.gam)
-  out <- list(pred = pred, fit = fit)
-  class(out$fit) <- c("SL.mgcv")
-  return(out)
-}
-
-predict.SL.mgcv <- function(object, newdata, ...) {
-  pred <- mgcv::predict.gam(
-    object = object$object,
-    newdata = newdata,
-    type = "response"
-  )
-}
+SL.glmnet0 <- function(..., alpha = 0) SL.glmnet(..., alpha = alpha)
 
 ## Bayesglm
 
-SL.bayesglm <- function(Y, X, newX, family, obsWeights, ...) {
+SL.priors <- function(Y, X, newX, family, obsWeights, ...) {
   fit.glm <- arm::bayesglm(
     Y ~ .,
     data = X,
@@ -81,4 +26,112 @@ SL.bayesglm <- function(Y, X, newX, family, obsWeights, ...) {
   out <- list(pred = pred, fit = fit)
   class(out$fit) <- c("SL.bayesglm")
   out
+}
+
+## GAM (mgcv)
+
+SL.mgcv = function(
+  Y,
+  X,
+  newX,
+  family,
+  obsWeights = NULL,
+  id = NULL,
+  degree = -1,
+  continuous_values = 5,
+  smooth_fn = "s",
+  exclude_spline = NULL,
+  method = "REML",
+  select = TRUE,
+  gamma = 1,
+  formula_rhs = NULL,
+  ...
+) {
+  #SuperLearner:::.SL.require("mgcv")
+
+  reload_gam = FALSE
+
+  # Check for GAM package's namespace and unload to ensure proper formula handling.
+  # This is not ideal because it adds extra unnecessary computation, and may
+  # not be 100% reversible.
+  if (F && isNamespaceLoaded("gam") && "package:gam" %in% search()) {
+    #gam_ns = getNamespace("gam")
+    reload_gam = TRUE
+    # Unload gam namespace to avoid any function name conflicts.
+    unloadNamespace("gam")
+  }
+
+  if (is.null(formula_rhs)) {
+    # Identify covariates that are considered continuous based on # of unique values.
+    possible_vars = setdiff(colnames(X), exclude_spline)
+    spline_vars = names(which(apply(X[, possible_vars, drop = FALSE], 2, function(x) {
+      length(unique(x)) >= continuous_values
+    })))
+
+    standard_vars = setdiff(colnames(X), spline_vars)
+
+    formula_spline = NULL
+    if (length(spline_vars) > 0) {
+      # Formulas don't allow specifying the package of a function :/
+      formula_spline = paste(
+        paste0(
+          #"mgcv::",
+          smooth_fn,
+          "(",
+          spline_vars,
+          ", k = ",
+          degree,
+          ")"
+        ),
+        collapse = " + "
+      )
+    }
+
+    formula_std = NULL
+    # Check if we have any non-continuous vars.
+    if (length(standard_vars) > 0) {
+      formula_std = paste(standard_vars, collapse = " + ")
+    }
+
+    formula_rhs = paste(c(formula_spline, formula_std), collapse = " + ")
+  }
+
+  # Combine with a + between formulas, which is skipped if one side is NULL.
+  # Specify outcome name to be _Y so that a covariate can be named "Y".
+  # NOTE: mgcv doesn't seem to support `_Y` in its formula interface :/
+  formula_str = paste("Y ~ ", formula_rhs)
+
+  exports = c("s", "te", "ti", "t2", "gam.control", "gam.fit")
+
+  # Copy these functions into this environment.
+  # This does seem to resolve potential conflicts with package:gam.
+  importIntoEnv(environment(), exports, asNamespace("mgcv"), exports)
+
+  formula = as.formula(formula_str)
+
+  # NOTE: this can generate an error if there are too few observations per
+  # covariate.
+  fit = mgcv::gam(
+    formula,
+    #data = cbind(`_Y` = Y, X),
+    data = X,
+    family = family,
+    weights = obsWeights,
+    method = method,
+    select = select,
+    gamma = gamma
+  )
+
+  pred = mgcv::predict.gam(fit, newdata = newX, type = "response")
+  fit = list(object = fit)
+  out = list(pred = pred, fit = fit)
+  class(out$fit) = c("SL.mgcv")
+
+  out
+}
+
+predict.SL.mgcv = function(object, newdata, ...) {
+  # SuperLearner:::.SL.require('mgcv')
+  pred = mgcv::predict.gam(object = object$object, newdata = newdata, type = "response")
+  pred
 }

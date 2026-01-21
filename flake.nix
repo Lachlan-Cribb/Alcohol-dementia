@@ -41,6 +41,8 @@
               polspline
               gam
               arm
+              gfoRmula
+              visNetwork
             ]);
         };
       }

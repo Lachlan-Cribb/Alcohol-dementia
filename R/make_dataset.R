@@ -3,15 +3,29 @@ make_dataset <- function() {
 
   demo <- fread(file.path(data_dir, "SectionA1_GenDemo_XT06_v1.csv"))
 
-  demo <- demo[, list(
-    shared_monash_id,
-    AgeAtRand,
-    Gender,
-    Country,
-    Ethnicity,
-    Racial,
-    Edu
-  )]
+  # living status
+  prefices <- c("BL_", paste0("AV", 1:10, "_"))
+
+  demo[,
+    paste0(prefices, "Live_Alone") := lapply(.SD, \(.x) fifelse(.x == 1, 1, 0)),
+    .SDcols = paste0(prefices, "Live")
+  ]
+
+  demo[,
+    paste0(prefices, "Live_Others") := lapply(.SD, \(.x) {
+      fifelse(.x == 2, 1, 0)
+    }),
+    .SDcols = paste0(prefices, "Live")
+  ]
+
+  # with other demos
+
+  demo <- demo[,
+    .SD,
+    .SDcols = patterns(
+      "shared_monash_id|Live_Alone|Live_Others|AgeAtRand|Gender|Country|Ethnicity|Racial|Edu"
+    )
+  ]
 
   # Collapse racial categories
 

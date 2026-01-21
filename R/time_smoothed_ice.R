@@ -1,16 +1,31 @@
 # ICE g-formula
-run_ice <- function(
+smoothed_ice <- function(
   data,
   exposure,
-  bl_covs,
-  covs,
-  final_time = 10,
-  final_interv_time,
-  estimand = "total_effect"
+  cens,
+  compete,
+  outcome,
+  baseline_covs,
+  time_varying_covs,
+  at_risk_conditional = FALSE,
+  skip_AV2 = TRUE,
+  total_effect = TRUE,
+  cumsum_vars = NULL
 ) {
-  data <- data[time <= final_time, ]
-  total_time_points <- length(unique(data$time))
-  if (estimand == "total_effect") {
+  # data to long format
+  data <- wide_to_long(
+    data = data,
+    exposure = exposure,
+    cens = cens,
+    compete = compete,
+    outcome = outcome,
+    baseline_covs = baseline_covs,
+    time_varying_covs = time_varying_covs,
+    at_risk_conditional = at_risk_conditional,
+    skip_AV2 = skip_AV2
+  )
+  max_time <- length(unique(data$time))
+  if (total_effect) {
     # For total effect, set outcome to 0 if death has occurred
     data[, Y := fifelse(D == 1 & !is.na(D), 0, Y)]
   } else {
@@ -19,45 +34,40 @@ run_ice <- function(
     data[, Y := fifelse(C == 1 & !is.na(C), NA, Y)]
   }
 
-  # reverse censoring and outcome (for consistency with lmtp approach)
+  # reverse censoring and outcome (for consistency with Diaz paper)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
 
   # create indicator for being at risk
-  data[, N := ifelse(shift(Y, fill = 1) == 1 & shift(D, fill = 0) == 0, 1, 0)]
+  data[, N := ifelse(shift(Y, fill = 1) == 1 & shift(D, fill = 0) == 0, 1, 0), by = id]
 
   # add lags to data
-  data <- create_lags(data, covs)
+  data <- create_lags(data, time_varying_covs)
 
-  # replace CVD and cancer with years with CVD and cancer
-  # implies outcome only depends on cumsum(CVD), cumsum(cancer)
+  # Add in cumsum vars for variables without lags
+  # implies outcome only depends on cumsum(x)
   setorder(data, id, time)
-  data[, Cancer_years := cumsum(Cancer), by = "id"]
-  data[, CVD_years := cumsum(CVD_protocol), by = "id"]
-  covs <- covs[-grep("CVD|Cancer", covs)]
-  covs <- c(covs, c("Cancer_years", "CVD_years"))
-
-  # Remove rows from obs at risk and with missing trt or cov data
-  covs <- c("A", covs)
-  observed <- data$lag1_C == 1
-  at_risk <- data$N == 1
-  to_remove <- (observed & at_risk) & !complete.cases(data[, ..covs])
-  data <- data[!to_remove]
+  if (!is.null(cumsum_vars)) {
+    new_cumsum_vars <- paste0(cumsum_vars, "_cumsum")
+    for (i in seq_len(length(cumsum_vars))) {
+      data[, (new_cumsum_vars[i]) := cumsum(get(cumsum_vars[i])), by = id]
+    }
+    # drop original variables and add cumsum variables into cov list
+    cumsum_pattern <- paste0(cumsum_vars, "$", collapse = "|")
+    time_varying_covs <- time_varying_covs[-grep(cumsum_pattern, time_varying_covs)]
+    time_varying_covs <- c(time_varying_covs, new_cumsum_vars)
+  } else {
+    new_cumsum_vars <- NULL
+  }
 
   # Initial outcome fit
-  form <- outcome_form(
-    "time",
-    "Y",
-    bl_covs,
-    covs,
-    total_time_points = total_time_points,
-    lag_time = 0
-  )
+  time_varying_covs <- c(time_varying_covs, "A")
+  form <- outcome_form("time", "Y", baseline_covs, time_varying_covs, max_time)
   model <- glm(form, data = data[C == 1 & N == 1, ], family = binomial())
   print(summary(model))
 
   # Initial predictions
-  data[, Y0 := get_pred(data, model, 0, final_interv_time)]
-  data[, Y1 := get_pred(data, model, 1, final_interv_time)]
+  data[, Y0 := get_pred(data, model, 0)]
+  data[, Y1 := get_pred(data, model, 1)]
 
   # Loop through time points
   data$s <- data$time
@@ -70,37 +80,63 @@ run_ice <- function(
       Y1 = mean(data[s == 1, Y1])
     )
     # loop backwards through time points
-    if (l < total_time_points) {
+    if (l < max_time) {
       # correct s for absence of time == 2
-      data$s <- ifelse(
-        data$time > 1 & data$time <= l + 2,
-        data$time - l - 1,
-        data$time - l
-      )
+      if (skip_AV2) {
+        data$s <- ifelse(
+          data$time > 1 & data$time <= l + 2,
+          data$time - l - 1,
+          data$time - l
+        )
+      } else {
+        data$s <- data$time - l
+      }
 
       # create model formula
-      if (l == total_time_points - 1) {
+      if (l == max_time - 1) {
         form0 <- outcome_form(
           "s",
           "Y0",
-          bl_covs,
-          covs,
-          total_time_points,
+          baseline_covs,
+          time_varying_covs,
+          max_time,
           l,
-          drop_time = TRUE
+          drop_time = TRUE,
+          markov = 0,
+          markov_vars = new_cumsum_vars
         )
         form1 <- outcome_form(
           "s",
           "Y1",
-          bl_covs,
-          covs,
-          total_time_points,
+          baseline_covs,
+          time_varying_covs,
+          max_time,
           l,
-          drop_time = TRUE
+          drop_time = TRUE,
+          markov = 0,
+          markov_vars = new_cumsum_vars
         )
       } else {
-        form0 <- outcome_form("s", "Y0", bl_covs, covs, total_time_points, l)
-        form1 <- outcome_form("s", "Y1", bl_covs, covs, total_time_points, l)
+        form0 <- outcome_form(
+          "s",
+          "Y0",
+          baseline_covs,
+          time_varying_covs,
+          max_time,
+          l,
+          markov = 0,
+          markov_vars = new_cumsum_vars
+        )
+        form1 <- outcome_form(
+          "s",
+          "Y1",
+          baseline_covs,
+          time_varying_covs,
+          max_time,
+          l,
+          markov = 0,
+          markov_vars = new_cumsum_vars
+        )
       }
 
       # Set pseudo-outcome to zero if previous event and to 1 if previous death
@@ -128,8 +164,8 @@ run_ice <- function(
         data = data[s > 0 & N_s == 1 & C_s1 == 1, ],
         family = quasibinomial()
       )
-      data[s > 0, Y0 := get_pred(data[s > 0, ], model0, 0, final_interv_time)]
-      data[s > 0, Y1 := get_pred(data[s > 0, ], model1, 1, final_interv_time)]
+      data[s > 0, Y0 := get_pred(data[s > 0, ], model0, 0)]
+      data[s > 0, Y1 := get_pred(data[s > 0, ], model1, 1)]
     }
   }
   result <- rbindlist(risk)
@@ -145,13 +181,12 @@ run_ice <- function(
 get_pred <- function(
   data,
   model,
-  intervention,
-  final_interv_time
+  intervention
 ) {
   newdata <- copy(data)
   intervene_cols <- grep("^A$|_A$", names(newdata), value = TRUE)
   if (intervention == 1) {
-    newdata[time <= final_interv_time, (intervene_cols) := 1]
+    newdata[, (intervene_cols) := 1]
   }
   predict(model, newdata = newdata, type = "response")
 }

@@ -1,16 +1,28 @@
-get_ipw_natural_course <- function(
+ipw <- function(
   data,
-  bl_covs,
-  covs,
-  final_time = 10
+  exposure,
+  cens,
+  compete,
+  outcome,
+  baseline_covs,
+  time_varying_covs,
+  at_risk_conditional = TRUE,
+  skip_AV2 = TRUE,
+  total_effect = TRUE
 ) {
-  data <- data[time <= final_time]
-  total_time_points <- length(unique(data$time))
-  # Remove rows after outcome or censoring occur (subjects are kept in risk set
-  # after competing event)
-  data[, any_event := cumsum(pmax(Y, D, C, na.rm = TRUE)), by = id]
-  data <- data[is.na(any_event) | any_event < 2, ]
-  data[, any_event := NULL]
+  # data to long format
+  data <- wide_to_long(
+    data = data,
+    exposure = exposure,
+    cens = cens,
+    compete = compete,
+    outcome = outcome,
+    baseline_covs = baseline_covs,
+    time_varying_covs = time_varying_covs,
+    at_risk_conditional = at_risk_conditional,
+    skip_AV2 = skip_AV2
+  )
+  max_time <- length(unique(data$time))
 
   # reverse censoring and outcome (for consistency with ice approach)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
@@ -19,17 +31,10 @@ get_ipw_natural_course <- function(
   data[, N := ifelse(shift(Y, fill = 1) == 1 & shift(D, fill = 0) == 0, 1, 0)]
 
   # add lags to data
-  data <- create_lags(data, covs)
-
-  # Remove rows from observations at risk and with missing trt or cov data
-  covs <- c("A", covs)
-  observed <- data$lag1_C == 1
-  at_risk <- data$N == 1
-  to_remove <- (observed & at_risk) & !complete.cases(data[, ..covs])
-  data <- data[!to_remove]
+  data <- create_lags(data, time_varying_covs)
 
   # Estimate weights
-  weights <- estimate_weights(data, bl_covs, covs, total_time_points)
+  weights <- estimate_weights(data, baseline_covs, time_varying_covs, max_time)
   data <- weights$data
 
   # weighted Aalen-Johansen
@@ -53,9 +58,9 @@ get_ipw_natural_course <- function(
   result[, .(time, risk)]
 }
 
-estimate_weights <- function(data, bl_covs, covs, total_time_points) {
+estimate_weights <- function(data, baseline_covs, time_varying_covs, max_time) {
   # Denominator formula: P(C_k | k, Abar, Lbar)
-  C_form <- treatment_form("C", bl_covs, covs, total_time_points, lag_time = 0)
+  C_form <- outcome_form("time", "C", baseline_covs, time_varying_covs, max_time, lag_time = 0)
   C_model <- glm(C_form, data = data[lag1_D == 0, ], family = binomial())
   data[, prob_C := predict(C_model, newdata = data, type = "response")]
 

@@ -31,7 +31,6 @@ compare_methods <- function(ipw, ice, dr_ice1, dr_ice2) {
   dr_ice1[, strategy := "0"]
   dr_ice1[, risk := 1 - estimate]
   dr_ice1[, time := ifelse(time > 1, time + 1, time)]
-  dr_ice2 <- tar_read(dr_ice_risks)[[3]]$risks
   dr_ice2[, strategy := "0"]
   dr_ice2[, risk := 1 - estimate]
   dr_ice2[, time := ifelse(time > 1, time + 1, time)]

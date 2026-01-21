@@ -1,73 +1,84 @@
-# Prepare data for ice() function
+# Convert data to long (person period) format
 wide_to_long <- function(
   data,
-  outcome,
-  exposures,
   exposure,
-  bl_covs,
-  covs,
-  max_follow_up = 11,
-  estimand = "total_effect"
+  cens,
+  compete,
+  outcome,
+  baseline_covs,
+  time_varying_covs,
+  at_risk_conditional = FALSE,
+  skip_AV2 = TRUE
 ) {
-  # Remove AV2 columns
-  data <- data[, .SD, .SDcols = !patterns("AV2_")]
+  # rename id variable to id
+  setnames(data, "shared_monash_id", "id", skip_absent = TRUE)
+  # set exposure to "A"
+  exposure_vars <- grep(exposure, names(data), value = TRUE)
+  setnames(data, exposure_vars, gsub(exposure, "A", exposure_vars))
+
+  # set outcome names to Y
+  outcome_vars <- grep(paste0(outcome, "$"), names(data), value = TRUE)
+  setnames(data, outcome_vars, gsub(outcome, "Y", outcome_vars))
+
+  # set compete names to D
+  compete_vars <- grep(compete, names(data), value = TRUE)
+  setnames(data, compete_vars, gsub(compete, "D", compete_vars))
+
+  # set censoring names to C
+  cens_vars <- grep(cens, names(data), value = TRUE)
+  setnames(data, cens_vars, gsub(cens, "C", cens_vars))
+
+  # all time-varying variables
+  time_varying <- c(time_varying_covs, "A", "C", "D", "Y")
+
+  # remove AV2 if not present
+  if (is.null(data$AV2_Y)) {
+    data <- data[, .SD, .SDcols = !patterns("AV2_")]
+  }
 
   ## to long format
-  # list of time-varying variable patterns
-  tv_vars <- c(outcome, paste0(outcome, "_Cens"), paste0(outcome, "_Compete"))
-  tv_vars <- c(tv_vars, exposures, covs)
+  time_cols <- grep("^AV[0-9]+_Y", names(data), value = TRUE)
+  max_time <- max(as.integer(gsub("^AV([0-9]+)_.*", "\\1", time_cols)))
 
   # Create measure.vars list for melt - each element is a vector of columns
-  measure_vars <- lapply(tv_vars, \(var) {
-    potential_cols <- paste0("AV", 1:max_follow_up, "_", var)
+  measure_vars <- lapply(time_varying, \(var) {
+    potential_cols <- paste0("AV", 1:max_time, "_", var)
     existing_cols <- potential_cols[potential_cols %in% names(data)]
     existing_cols
   })
-  names(measure_vars) <- tv_vars
+  names(measure_vars) <- time_varying
 
   # Remove variables with no matching columns
   measure_vars <- Filter(\(cols) length(cols) > 0, measure_vars)
 
   # Melt to long format
-  long <- data.table::melt(
+  long <- melt(
     data,
-    id.vars = c("shared_monash_id", bl_covs),
+    id.vars = c("id", baseline_covs),
     measure.vars = measure_vars,
     variable.name = "time"
   )
 
-  long[, time := as.numeric(time)]
+  long[, time := as.integer(time)]
 
   # skip time == 2 (AV2; no data)
-  long[, time := ifelse(time > 1, time + 1, time)]
+  if (skip_AV2) {
+    long[, time := ifelse(time > 1, time + 1, time)]
+  }
 
   # shift censoring, competing event, and outcome forward in time (k+1)
-  setorder(long, shared_monash_id, time)
-  cens_var <- paste0(outcome, "_Cens")
-  compete_var <- paste0(outcome, "_Compete")
+  setorder(long, id, time)
+  long[, Y := shift(Y, type = "lead"), by = id]
+  long[, C := shift(C, type = "lead"), by = id]
+  long[, D := shift(D, type = "lead"), by = id]
 
-  long[, (outcome) := shift(get(outcome), type = "lead"), by = shared_monash_id]
-  long[,
-    (cens_var) := shift(get(cens_var), type = "lead"),
-    by = shared_monash_id
-  ]
-  long[,
-    (compete_var) := shift(get(compete_var), type = "lead"),
-    by = shared_monash_id
-  ]
+  if (at_risk_conditional) {
+    # Remove rows after any event occurs
+    long[, any_event := cumsum(pmax(Y, D, C, na.rm = TRUE)), by = id]
+    long <- long[is.na(any_event) | any_event < 2, ]
+    long[, any_event := NULL]
+  }
 
-  # Remove time=11 (redundant)
-  long <- long[time < 11, ]
-
-  # Rename columns
-  cens_col <- paste0(outcome, "_Cens")
-  compete_col <- paste0(outcome, "_Compete")
-
-  setnames(
-    long,
-    c("shared_monash_id", exposure, outcome, cens_col, compete_col),
-    c("id", "A", "Y", "C", "D")
-  )
-
-  long
+  # Remove final time (redundant)
+  long[time < max_time, ]
 }
