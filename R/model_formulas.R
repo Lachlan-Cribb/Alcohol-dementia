@@ -44,36 +44,6 @@ outcome_form <- function(
   }
 }
 
-treatment_form <- function(
-  outcome,
-  baseline_covs,
-  time_varying_covs,
-  max_time,
-  lag_time,
-  markov = 0,
-  markov_vars = NULL
-) {
-  formula <- as.formula(paste0(
-    outcome,
-    " ~ time + I(time^2) + I(time^3) +",
-    paste0(baseline_covs, collapse = " + ")
-  ))
-  # Add current values of time-varying covariates
-  current_covs <- paste0(time_varying_covs, collapse = " + ")
-  lags <- get_lags(
-    time_varying_covs,
-    lag_time,
-    max_time,
-    markov = markov,
-    markov_vars = markov_vars
-  )
-  if (nchar(lags) > 0) {
-    update(formula, paste0("~ . + ", current_covs, " + ", lags))
-  } else {
-    update(formula, paste0("~ . + ", current_covs))
-  }
-}
-
 # function for generating covariate models (for NICE).
 # Assumes covariate argument provides covariates in temporal order
 covariate_form <- function(

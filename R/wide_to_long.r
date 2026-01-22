@@ -8,7 +8,8 @@ wide_to_long <- function(
   baseline_covs,
   time_varying_covs,
   at_risk_conditional = FALSE,
-  skip_AV2 = TRUE
+  skip_AV2 = TRUE,
+  shift_events_forward_one = TRUE
 ) {
   # rename id variable to id
   setnames(data, "shared_monash_id", "id", skip_absent = TRUE)
@@ -40,7 +41,7 @@ wide_to_long <- function(
   time_cols <- grep("^AV[0-9]+_Y", names(data), value = TRUE)
   max_time <- max(as.integer(gsub("^AV([0-9]+)_.*", "\\1", time_cols)))
 
-  # Create measure.vars list for melt - each element is a vector of columns
+  # Create measure.vars list for melt
   measure_vars <- lapply(time_varying, \(var) {
     potential_cols <- paste0("AV", 1:max_time, "_", var)
     existing_cols <- potential_cols[potential_cols %in% names(data)]
@@ -66,19 +67,24 @@ wide_to_long <- function(
     long[, time := ifelse(time > 1, time + 1, time)]
   }
 
-  # shift censoring, competing event, and outcome forward in time (k+1)
+  # shift censoring, competing event, and outcome forward in time
+  # so that they indicate event during the *next* interval
   setorder(long, id, time)
-  long[, Y := shift(Y, type = "lead"), by = id]
-  long[, C := shift(C, type = "lead"), by = id]
-  long[, D := shift(D, type = "lead"), by = id]
+  if (shift_events_forward_one) {
+    long[, Y := shift(Y, type = "lead"), by = id]
+    long[, C := shift(C, type = "lead"), by = id]
+    long[, D := shift(D, type = "lead"), by = id]
+    # Remove final time (redundant)
+    long <- long[time < max_time, ]
+  }
 
   if (at_risk_conditional) {
     # Remove rows after any event occurs
     long[, any_event := cumsum(pmax(Y, D, C, na.rm = TRUE)), by = id]
-    long <- long[is.na(any_event) | any_event < 2, ]
-    long[, any_event := NULL]
+    long[, prev_event := shift(any_event, fill = 0), by = id]
+    long <- long[prev_event == 0, ]
+    long[, `:=`(any_event = NULL, prev_event = NULL)]
   }
 
-  # Remove final time (redundant)
-  long[time < max_time, ]
+  long
 }
