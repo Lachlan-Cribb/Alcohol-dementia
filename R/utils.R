@@ -10,27 +10,27 @@ transform_ms <- function(visit, data) {
   )
 }
 
-create_lags <- function(data, covs) {
-  # sort data for lead/lag
+create_lags <- function(data, vars_fill_0, vars_fill_1) {
   setorder(data, id, time)
 
-  # Lags for trt, covariates, death
-  tv_vars <- c(covs, "A", "D")
   time_points <- length(unique(data$time)) - 1
-  for (t in 1:time_points) {
-    for (var in tv_vars) {
-      lag_t <- paste0("lag", t, "_", var)
-      data[, (lag_t) := shift(get(var), t, fill = 0), by = id]
-    }
-  }
+  lags <- seq_len(time_points)
 
-  # lags for at C, N, and Y
-  for (t in 1:time_points) {
-    for (var in c("C", "N", "Y")) {
-      lag_t <- paste0("lag", t, "_", var)
-      data[, (lag_t) := shift(get(var), t, fill = 1), by = id]
-    }
-  }
+  # Generate lags for fill=0 vars
+  lag_names_0 <- as.vector(outer(paste0("lag", lags, "_"), vars_fill_0, paste0))
+  data[,
+    (lag_names_0) := unlist(lapply(.SD, shift, n = lags, fill = 0), recursive = FALSE),
+    by = id,
+    .SDcols = vars_fill_0
+  ]
+
+  # Generate all lags for fill=1 vars
+  lag_names_1 <- as.vector(outer(paste0("lag", lags, "_"), vars_fill_1, paste0))
+  data[,
+    (lag_names_1) := unlist(lapply(.SD, shift, n = lags, fill = 1), recursive = FALSE),
+    by = id,
+    .SDcols = vars_fill_1
+  ]
 
   data
 }
