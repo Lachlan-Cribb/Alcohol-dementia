@@ -43,6 +43,7 @@
               arm
               gfoRmula
               visNetwork
+              rms
             ]);
         };
       }
