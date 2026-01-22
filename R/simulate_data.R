@@ -3,7 +3,7 @@ sim_data <- function(n, max_time = 8, seed = NULL) {
     set.seed(seed)
   }
 
-  # Baseline covariate L0 for all individuals
+  # Baseline covariate L0
   L0 <- runif(n)
 
   # Initialize storage matrices (n x max_time)
@@ -30,25 +30,27 @@ sim_data <- function(n, max_time = 8, seed = NULL) {
       break
     }
 
-    # L1 (Gaussian)
-    L1_t <- 0.25 * L0[idx] + 0.7 * L1_prev[idx] - 0.1 * A_prev[idx] + rnorm(n_risk)
+    # L1 (normal)
+    L1_t <- 0.15 * L0[idx] + 0.4 * L1_prev[idx] - 0.03 * A_prev[idx] + rnorm(n_risk)
     L1_mat[idx, t] <- L1_t
 
     # L2 (binary)
     prob_L2 <- plogis(
-      -0.25 + 0.8 * L2_prev[idx] - 0.075 * A_prev[idx] - 0.15 * L0[idx] - 0.1 * L1_t
+      -0.25 + 0.45 * L2_prev[idx] - 0.025 * A_prev[idx] - 0.15 * L0[idx] - 0.075 * L1_t
     )
     L2_t <- rbinom(n_risk, 1, prob_L2)
     L2_mat[idx, t] <- L2_t
 
     # Treatment A
-    prob_A <- plogis(-0.15 + 0.3 * L0[idx] - 0.25 * L1_t + 0.2 * L2_t + 0.5 * A_prev[idx])
+    prob_A <- plogis(
+      -0.15 - 0.03 * t + 0.18 * L0[idx] - 0.12 * L1_t + 0.15 * L2_t + 0.3 * A_prev[idx]
+    )
     A_t <- rbinom(n_risk, 1, prob_A)
     A_mat[idx, t] <- A_t
     A_cumsum[idx] <- A_cumsum[idx] + A_t
 
     # Censoring C
-    prob_C <- plogis(-3.5 + 0.2 * L0[idx] + 0.1 * L1_t - 0.15 * L2_t - 0.2 * A_t + 0.25 * t)
+    prob_C <- plogis(-3.5 + 0.2 * L0[idx] + 0.1 * L1_t + 0.15 * L2_t - 0.2 * A_t + 0.25 * t)
     C_t <- rbinom(n_risk, 1, prob_C)
     C_mat[idx, t] <- C_t
 
@@ -59,7 +61,7 @@ sim_data <- function(n, max_time = 8, seed = NULL) {
       prob_D <- plogis(
         -4 -
           0.1 * A_t[uncens] -
-          0.1 * A_cumsum[idx_uncens] +
+          0.035 * A_cumsum[idx_uncens] +
           0.3 * L0[idx_uncens] +
           0.15 * L1_t[uncens] +
           0.2 * L2_t[uncens] +
@@ -75,11 +77,11 @@ sim_data <- function(n, max_time = 8, seed = NULL) {
       if (length(idx_no_compete) > 0) {
         prob_Y <- plogis(
           -3.25 -
-            0.3 * A_t[uncens][no_compete] -
-            0.2 * A_cumsum[idx_no_compete] +
-            0.6 * L0[idx_no_compete] +
+            0.15 * A_t[uncens][no_compete] -
+            0.035 * A_cumsum[idx_no_compete] +
+            0.4 * L0[idx_no_compete] +
             0.25 * L1_t[uncens][no_compete] +
-            0.4 * L2_t[uncens][no_compete] +
+            0.3 * L2_t[uncens][no_compete] +
             0.05 * t +
             0.01 * t * t
         )
@@ -114,10 +116,7 @@ sim_data <- function(n, max_time = 8, seed = NULL) {
     Y = as.vector(t(Y_mat))
   )
 
-  # Remove NA rows (after absorbing event)
-  long <- long[!is.na(C)]
-
-  # Convert to wide format (same as original)
+  # Convert to wide format
   time_varying <- c("L1", "L2", "A", "C", "D", "Y")
   wide <- dcast(long, id + L0 ~ time, value.var = time_varying, sep = "_")
 
