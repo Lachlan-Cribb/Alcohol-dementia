@@ -9,7 +9,8 @@ nice <- function(
   covtypes,
   at_risk_conditional = TRUE,
   skip_AV2 = TRUE,
-  total_effect = TRUE
+  total_effect = TRUE,
+  shift_events_forward_one = TRUE
 ) {
   # dataset to long (person period) format
   data <- wide_to_long(
@@ -21,7 +22,8 @@ nice <- function(
     baseline_covs = baseline_covs,
     time_varying_covs = time_varying_covs,
     at_risk_conditional = at_risk_conditional,
-    skip_AV2 = skip_AV2
+    skip_AV2 = skip_AV2,
+    shift_events_forward_one = shift_events_forward_one
   )
 
   max_time <- max(data$time)
@@ -30,22 +32,17 @@ nice <- function(
   data[, time := time - 1]
 
   # models
-  time_varying_covs <- c(time_varying_covs, "A")
-  covmodels <- covariate_form("time", baseline_covs, time_varying_covs, max_time)
-  ymodel <- outcome_form("time", "Y", baseline_covs, time_varying_covs, max_time)
-  dmodel <- outcome_form("time", "D", baseline_covs, time_varying_covs, max_time)
-  cmodel <- outcome_form("time", "C", baseline_covs, time_varying_covs, max_time)
+  all_time_varying_covs <- c(time_varying_covs, "A")
+  covmodels <- covariate_form("time", baseline_covs, all_time_varying_covs, max_time)
+  ymodel <- outcome_form("time", "Y", baseline_covs, all_time_varying_covs, max_time)
+  dmodel <- outcome_form("time", "D", baseline_covs, all_time_varying_covs, max_time)
+  cmodel <- outcome_form("time", "C", baseline_covs, all_time_varying_covs, max_time)
 
   # covariate arguments
   covparams <- list(covmodels = covmodels)
-  covtypes <- c(covtypes, "binary") # A is binary (at end to match covnames)
+  all_covtypes <- c(covtypes, "binary") # A is binary (at end to match covnames)
 
   # other args
-  if (total_effect) {
-    compevent_cens <- TRUE
-  } else {
-    compevent_cens <- FALSE
-  }
   if (nrow(data) > 20000) {
     nsimul <- nrow(data)
   } else {
@@ -53,16 +50,15 @@ nice <- function(
   }
 
   # estimate
-
-  estimates <- gformula(
-    data,
+  gformula_args <- list(
+    obs_data = data,
     id = "id",
     time_name = "time",
     time_points = max_time,
-    covnames = time_varying_covs,
-    covtypes = covtypes,
+    covnames = all_time_varying_covs,
+    covtypes = all_covtypes,
     covparams = covparams,
-    histvars = list(time_varying_covs),
+    histvars = list(all_time_varying_covs),
     histories = c(lagged),
     basecovs = baseline_covs,
     outcome_name = "Y",
@@ -79,6 +75,7 @@ nice <- function(
     intervention1.A = list(static, rep(1, max_time)),
     seed = 1234
   )
+  estimates <- do.call(gformula, gformula_args)
 
   # return tidy results
   data.table(
