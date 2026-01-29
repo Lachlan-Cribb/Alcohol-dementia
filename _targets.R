@@ -54,7 +54,7 @@ tar_source()
 list(
   ### SIMULATED DATA TESTING
   # simulated data
-  tar_target(sim_df, sim_data(5000, seed = 1234)),
+  tar_target(sim_df, sim_data(n = 5000, times = 8)),
   # Each estimator on simulated data
   # non-iterative conditional expectation g-formula
   tar_target(
