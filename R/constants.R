@@ -31,5 +31,7 @@ time_varying_covariates <- c(
   "SDMT",
   "CesdOverall",
   "Cancer",
-  "CVD_protocol"
+  "CVD_protocol",
+  "Live_Alone",
+  "Live_Others"
 )
