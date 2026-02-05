@@ -1,35 +1,11 @@
 # Convert data to long (person period) format
 wide_to_long <- function(
   data,
-  exposure,
-  cens,
-  compete,
-  outcome,
   baseline_covs,
   time_varying_covs,
-  at_risk_conditional = FALSE,
   skip_AV2 = TRUE,
   shift_events_forward_one = TRUE
 ) {
-  # rename id variable to id
-  setnames(data, "shared_monash_id", "id", skip_absent = TRUE)
-
-  # set exposure to "A"
-  exposure_vars <- grep(exposure, names(data), value = TRUE)
-  setnames(data, exposure_vars, gsub(exposure, "A", exposure_vars))
-
-  # set outcome names to Y
-  outcome_vars <- grep(paste0(outcome, "$"), names(data), value = TRUE)
-  setnames(data, outcome_vars, gsub(outcome, "Y", outcome_vars))
-
-  # set compete names to D
-  compete_vars <- grep(compete, names(data), value = TRUE)
-  setnames(data, compete_vars, gsub(compete, "D", compete_vars))
-
-  # set censoring names to C
-  cens_vars <- grep(cens, names(data), value = TRUE)
-  setnames(data, cens_vars, gsub(cens, "C", cens_vars))
-
   # All time-varying variables (base names)
   # Assumes names are A, C, D, Y plus the provided covariates
   time_varying <- c(time_varying_covs, "A", "C", "D", "Y")
