@@ -256,3 +256,53 @@ add_censor_competing <- function(data, outcome, max_follow_up) {
 
   data
 }
+
+prepare_for_est <- function(
+  data,
+  exposure,
+  cens,
+  compete,
+  outcome,
+  baseline_covs,
+  time_varying_covs
+) {
+  # rename id variable to id
+  setnames(data, "shared_monash_id", "id", skip_absent = TRUE)
+
+  # set exposure to "A"
+  exposure_vars <- grep(exposure, names(data), value = TRUE)
+  setnames(data, exposure_vars, gsub(exposure, "A", exposure_vars))
+
+  # set outcome names to Y
+  outcome_vars <- grep(paste0(outcome, "$"), names(data), value = TRUE)
+  setnames(data, outcome_vars, gsub(outcome, "Y", outcome_vars))
+
+  # set compete names to D
+  compete_vars <- grep(compete, names(data), value = TRUE)
+  setnames(data, compete_vars, gsub(compete, "D", compete_vars))
+
+  # set censoring names to C
+  cens_vars <- grep(cens, names(data), value = TRUE)
+  setnames(data, cens_vars, gsub(cens, "C", cens_vars))
+
+  # rename AV*_X to X_*
+  setnames(data, names(data), sub("^AV([0-9]+)_(.+)$", "\\2_\\1", names(data)))
+
+  # drop unneeded variables
+  cens_vars <- grep("^C_[0-9]", names(data), value = TRUE)
+  to_keep <- paste(
+    "^id$|^A_|^D_|^Y_",
+    paste(cens_vars, collapse = "|"),
+    paste(baseline_covs, collapse = "|"),
+    paste(time_varying_covs, collapse = "|"),
+    sep = "|"
+  )
+  data <- data[, .SD, .SDcols = patterns(to_keep)]
+  data <- data[, .SD, .SDcols = !patterns("^Cancer$|^CVD_protocol$|_DSR")]
+
+  # order columns by time
+  suffix <- as.integer(sub(".*_([0-9]+)$", "\\1", names(data)))
+  suffix[!grepl("_[0-9]+$", names(data))] <- 0L # no suffix → 0
+  setcolorder(data, order(suffix))
+  data
+}

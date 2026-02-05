@@ -1,31 +1,24 @@
 nice <- function(
   data,
-  exposure,
-  cens,
-  compete,
-  outcome,
   baseline_covs,
   time_varying_covs,
   covtypes,
   markov_vars,
-  at_risk_conditional = TRUE,
   skip_AV2 = TRUE,
-  total_effect = TRUE,
   shift_events_forward_one = TRUE
 ) {
   # dataset to long (person period) format
   data <- wide_to_long(
     data = data,
-    exposure = exposure,
-    cens = cens,
-    compete = compete,
-    outcome = outcome,
     baseline_covs = baseline_covs,
     time_varying_covs = time_varying_covs,
-    at_risk_conditional = at_risk_conditional,
+    at_risk_conditional = TRUE,
     skip_AV2 = skip_AV2,
     shift_events_forward_one = shift_events_forward_one
   )
+
+  # start time at 0
+  data[, time := time - 1]
 
   max_time <- max(data$time)
 
@@ -92,7 +85,7 @@ nice <- function(
     ymodel = ymodel,
     compevent_name = "D",
     compevent_model = dmodel,
-    compevent_cens = !total_effect,
+    compevent_cens = FALSE,
     censor_name = "C",
     censor_model = cmodel,
     ref_int = 0,
