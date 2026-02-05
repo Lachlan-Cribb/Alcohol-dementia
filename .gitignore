@@ -13,6 +13,9 @@ archive/
 meta/
 workspaces/
 _targets/
+lmtp/
+*test.R
+*.csv
 _targets.yaml
 to_do.txt
 scratch.R
