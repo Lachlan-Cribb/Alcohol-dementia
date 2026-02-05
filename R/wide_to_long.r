@@ -3,6 +3,7 @@ wide_to_long <- function(
   data,
   baseline_covs,
   time_varying_covs,
+  at_risk_conditional,
   skip_AV2 = TRUE,
   shift_events_forward_one = TRUE
 ) {
@@ -10,15 +11,14 @@ wide_to_long <- function(
   # Assumes names are A, C, D, Y plus the provided covariates
   time_varying <- c(time_varying_covs, "A", "C", "D", "Y")
 
-  # Detect max time from outcome columns (Y.0, Y.1, ...)
-  # Pattern matches Y.0, Y.1, Y.10, etc.
-  time_cols <- grep("^Y\\.[0-9]+$", names(data), value = TRUE)
-  max_time <- max(as.integer(gsub("^Y\\.([0-9]+)$", "\\1", time_cols)))
+  # Detect max time from outcome columns (Y_0, Y_1, ...)
+  time_cols <- grep("^Y\\_[0-9]+$", names(data), value = TRUE)
+  max_time <- max(as.integer(gsub("^Y\\_([0-9]+)$", "\\1", time_cols)))
 
   # Create measure.vars list for melt
-  # Pattern: {var}.{time} (e.g., A.0, A.1, L1.0, L1.1)
+  # Pattern: {var}.{time} (e.g., A_0, A_1, L1_0, L1_1)
   measure_vars <- lapply(time_varying, function(var) {
-    potential_cols <- paste0(var, ".", 0:max_time)
+    potential_cols <- paste0(var, "_", 0:max_time)
     existing_cols <- potential_cols[potential_cols %in% names(data)]
     existing_cols
   })
@@ -35,13 +35,12 @@ wide_to_long <- function(
     variable.name = "time"
   )
 
-  # Convert time to 0-based integer
-  # melt creates a factor "1", "2", "3"... so as.integer gives 1-based index
-  long[, time := as.integer(time) - 1L]
+  # Convert time to integer
+  long[, time := as.integer(time)]
 
   # skip time == 2 (AV2; no data)
   if (skip_AV2) {
-    long[, time := ifelse(time > 0, time + 1, time)]
+    long <- long[time != 2]
   }
 
   # Shift censoring, competing event, and outcome forward in time
