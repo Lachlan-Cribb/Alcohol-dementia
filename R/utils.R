@@ -10,26 +10,18 @@ transform_ms <- function(visit, data) {
   )
 }
 
-create_lags <- function(data, vars_fill_0, vars_fill_1) {
+create_lags <- function(data, vars, fill) {
   setorder(data, id, time)
 
   time_points <- length(unique(data$time)) - 1
   lags <- seq_len(time_points)
 
-  # Generate lags for fill=0 vars
-  lag_names_0 <- as.vector(outer(paste0("lag", lags, "_"), vars_fill_0, paste0))
+  # Generate lags
+  lag_names_0 <- as.vector(outer(paste0("lag", lags, "_"), vars, paste0))
   data[,
-    (lag_names_0) := unlist(lapply(.SD, shift, n = lags, fill = 0), recursive = FALSE),
+    (lag_names_0) := unlist(lapply(.SD, shift, n = lags, fill = fill), recursive = FALSE),
     by = id,
-    .SDcols = vars_fill_0
-  ]
-
-  # Generate all lags for fill=1 vars
-  lag_names_1 <- as.vector(outer(paste0("lag", lags, "_"), vars_fill_1, paste0))
-  data[,
-    (lag_names_1) := unlist(lapply(.SD, shift, n = lags, fill = 1), recursive = FALSE),
-    by = id,
-    .SDcols = vars_fill_1
+    .SDcols = vars
   ]
 
   data

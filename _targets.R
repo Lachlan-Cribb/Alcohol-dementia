@@ -53,94 +53,107 @@ tar_source()
 
 list(
   ### SIMULATED DATA TESTING
-  # simulated data
-  tar_target(sim_df, sim_data(n = 5000, times = 8)),
-  # Each estimator on simulated data
+  ## Generated simulated data
+  # simulated data under always treat intervention
+  tar_target(
+    sim_df_always_treat,
+    sim_data(
+      n = 1000000,
+      dependencies = dependencies,
+      coefs = coefs,
+      intervention = "always_treat"
+    )
+  ),
+  tar_target(
+    sim_true_risk,
+    mean(sim_df_always_treat$Y.7, na.rm = TRUE)
+  ),
+  # simulated data under natural course
+  tar_rep(
+    sim_df,
+    sim_data(n = 25000, times = 8, dependencies = dependencies, coefs = coefs),
+    batches = 5,
+    reps = 1
+  ),
+  ## Run each estimator on simulated data
   # non-iterative conditional expectation g-formula
   tar_target(
-    nice_estimates,
+    nice_estimates_sim,
     nice(
       sim_df,
       exposure = "A",
       cens = "C",
       compete = "D",
       outcome = "Y",
-      baseline_covs = "L0",
-      time_varying_covs = c("L1", "L2"),
-      covtypes = c("normal", "binary"),
+      baseline_covs = c("W1", "W2", "W3"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
+      covtypes = c("normal", "absorbing", "absorbing", "normal", "normal"),
+      markov_vars = c("L2", "L3"),
       at_risk_conditional = TRUE,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE,
       total_effect = TRUE
-    )
+    ),
+    pattern = map(sim_df)
   ),
-  #  time smoothed ice
-  tar_target(
-    sim_smoothed_ice_estimates,
-    smoothed_ice(
-      sim_df,
-      exposure = "A",
-      cens = "C",
-      compete = "D",
-      outcome = "Y",
-      baseline_covs = "L0",
-      time_varying_covs = c("L1", "L2"),
-      at_risk_conditional = FALSE,
-      skip_AV2 = FALSE,
-      cumsum_vars = NULL
-    )
-  ),
-  # SDR ice
-  tar_target(
-    sim_sdr_estimates_natural,
-    sdr(
-      sim_df,
-      exposure = "A",
-      cens = "C",
-      compete = "D",
-      outcome = "Y",
-      baseline_covs = "L0",
-      time_varying_covs = c("L1", "L2"),
-      at_risk_conditional = FALSE,
-      skip_AV2 = FALSE,
-      strategy = "natural",
-      learners = learners
-    )
-  ),
-  tar_target(
-    sim_sdr_estimates_treated,
-    sdr(
-      sim_df,
-      exposure = "A",
-      cens = "C",
-      compete = "D",
-      outcome = "Y",
-      baseline_covs = "L0",
-      time_varying_covs = c("L1", "L2"),
-      at_risk_conditional = FALSE,
-      skip_AV2 = FALSE,
-      strategy = "treat",
-      learners = learners
-    )
-  ),
-  # time smoothed SDR ice
-  #tar_target(sim_smoothed_sdr_estimates, smoothed_sdr(sim)),
   # IPW
   tar_target(
-    sim_ipw_estimates,
+    ipw_estimates_sim,
     ipw(
       sim_df,
       exposure = "A",
       cens = "C",
       compete = "D",
       outcome = "Y",
-      baseline_covs = "L0",
-      time_varying_covs = c("L1", "L2"),
+      baseline_covs = c("W1", "W2", "W3"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
+      markov_vars = c("L2", "L3"),
       at_risk_conditional = TRUE,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
-    )
+    ),
+    pattern = map(sim_df)
+  ),
+  #  time smoothed ice
+  tar_target(
+    smoothed_ice_estimates_sim,
+    smoothed_ice(
+      sim_df,
+      exposure = "A",
+      cens = "C",
+      compete = "D",
+      outcome = "Y",
+      baseline_covs = c("W1", "W2", "W3"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
+      markov_vars = c("L2", "L3"),
+      at_risk_conditional = FALSE,
+      skip_AV2 = FALSE,
+      shift_events_forward_one = FALSE,
+      total_effect = TRUE
+    ),
+    pattern = map(sim_df)
+  ),
+  # SDR ice
+  tar_target(
+    sdr_estimates_sim,
+    sdr(
+      sim_df,
+      exposure = "A",
+      cens = "C",
+      compete = "D",
+      outcome = "Y",
+      baseline_covs = c("W1", "W2", "W3"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
+      at_risk_conditional = FALSE,
+      skip_AV2 = FALSE,
+      strategy = "always_treat",
+      learners = learners,
+      shift_events_forward_one = FALSE
+    ),
+    pattern = map(sim_df)
   )
+  # time smoothed SDR ice
+  #tar_target(sim_smoothed_sdr_estimates, smoothed_sdr(sim))
 
   ### REAL DATA
   # # merge datasets

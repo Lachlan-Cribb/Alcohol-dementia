@@ -7,6 +7,7 @@ nice <- function(
   baseline_covs,
   time_varying_covs,
   covtypes,
+  markov_vars,
   at_risk_conditional = TRUE,
   skip_AV2 = TRUE,
   total_effect = TRUE,
@@ -28,23 +29,48 @@ nice <- function(
 
   max_time <- max(data$time)
 
-  # start time at zero
-  data[, time := time - 1]
-
   # models
   all_time_varying_covs <- c(time_varying_covs, "A")
-  covmodels <- covariate_form("time", baseline_covs, all_time_varying_covs, max_time)
-  ymodel <- outcome_form("time", "Y", baseline_covs, all_time_varying_covs, max_time)
-  dmodel <- outcome_form("time", "D", baseline_covs, all_time_varying_covs, max_time)
-  cmodel <- outcome_form("time", "C", baseline_covs, all_time_varying_covs, max_time)
+  covmodels <- covariate_form(
+    "time",
+    baseline_covs,
+    all_time_varying_covs,
+    max_time,
+    markov_vars = markov_vars
+  )
+  ymodel <- outcome_form(
+    "time",
+    "Y",
+    baseline_covs,
+    all_time_varying_covs,
+    max_time,
+    markov_vars = markov_vars
+  )
+  dmodel <- outcome_form(
+    "time",
+    "D",
+    baseline_covs,
+    all_time_varying_covs,
+    max_time,
+    markov_vars = markov_vars
+  )
+  cmodel <- outcome_form(
+    "time",
+    "C",
+    baseline_covs,
+    all_time_varying_covs,
+    max_time,
+    markov_vars = markov_vars
+  )
 
   # covariate arguments
   covparams <- list(covmodels = covmodels)
   all_covtypes <- c(covtypes, "binary") # A is binary (at end to match covnames)
 
   # other args
-  if (nrow(data) > 20000) {
-    nsimul <- nrow(data)
+  unique_ids <- length(unique(data$id))
+  if (unique_ids > 20000) {
+    nsimul <- unique_ids
   } else {
     nsimul <- 20000
   }
@@ -54,7 +80,7 @@ nice <- function(
     obs_data = data,
     id = "id",
     time_name = "time",
-    time_points = max_time,
+    time_points = max_time + 1,
     covnames = all_time_varying_covs,
     covtypes = all_covtypes,
     covparams = covparams,
@@ -72,8 +98,9 @@ nice <- function(
     ref_int = 0,
     nsimul = nsimul,
     nsamples = 0,
-    intervention1.A = list(static, rep(1, max_time)),
-    seed = 1234
+    intervention1.A = list(static, rep(1, max_time + 1)),
+    seed = 1234,
+    model_fits = FALSE
   )
   estimates <- do.call(gformula, gformula_args)
 
