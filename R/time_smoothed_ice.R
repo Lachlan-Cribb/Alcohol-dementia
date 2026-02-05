@@ -1,14 +1,9 @@
 # ICE g-formula
 smoothed_ice <- function(
   data,
-  exposure,
-  cens,
-  compete,
-  outcome,
   baseline_covs,
   time_varying_covs,
   markov_vars,
-  at_risk_conditional = TRUE,
   skip_AV2 = TRUE,
   total_effect = TRUE,
   shift_events_forward_one = TRUE
@@ -16,25 +11,17 @@ smoothed_ice <- function(
   # dataset to long (person period) format
   data <- wide_to_long(
     data = data,
-    exposure = exposure,
-    cens = cens,
-    compete = compete,
-    outcome = outcome,
     baseline_covs = baseline_covs,
     time_varying_covs = time_varying_covs,
-    at_risk_conditional = at_risk_conditional,
+    at_risk_conditional = FALSE,
     skip_AV2 = skip_AV2,
     shift_events_forward_one = shift_events_forward_one
   )
-  # start time at 1
-  data[, time := time + 1]
   max_time <- length(unique(data$time))
 
   # If total effect, set outcome to 0 if death has occurred
   # If direct effect, treat death as censoring
-  if (total_effect) {
-    data[, Y := fifelse(D == 1 & !is.na(D), 0, Y)]
-  } else {
+  if (!total_effect) {
     data[, C := fifelse(D == 1 & !is.na(D), 1, C)]
     data[, Y := fifelse(C == 1 & !is.na(C), NA, Y)]
     data[, D := fifelse(C == 1 & !is.na(C), NA, D)]
@@ -43,30 +30,38 @@ smoothed_ice <- function(
   # reverse censoring and outcome (for consistency with Diaz paper)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
 
+  # set censoring to zero if earlier event
+  data[, C := fcase(D == 1 | Y == 0, 1, default = C)]
+
   # create indicator for being at risk
-  data[, N := ifelse(shift(Y, fill = 1) == 1 & shift(D, fill = 0) == 0, 1, 0), by = id]
+  data[, N := fifelse(shift(Y, fill = 1) == 1 & shift(D, fill = 0) == 0, 1, 0), by = id]
 
   # add lags to data
   data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
   data <- create_lags(data, c("N", "C", "Y"), fill = 1)
+  data[, `:=`(lag8_C = 1, lag8_Y = 1)]
 
-  # Initial outcome fit
-  all_time_varying_covs <- c(time_varying_covs, "A")
+  # Outcome fit
+  tv_covs <- c(time_varying_covs, "A")
   form <- outcome_form(
     "time",
     "Y",
     baseline_covs,
-    all_time_varying_covs,
+    tv_covs,
     max_time,
     markov_vars = markov_vars
   )
   # fit model for observations that are at risk and uncensored
-  at_risk <- data$C == 1 & data$N == 1 & data$D == 0
-  model <- glm(form, data = data[at_risk], family = binomial())
+  subset <- data$C == 1 & data$N == 1 & data$D == 0
+  model <- glm(form, data = data[subset], family = binomial())
 
-  # Initial predictions
-  data[, Y0 := get_pred(data, time = 0, model, intervention = "natural")]
-  data[, Y1 := get_pred(data, time = 0, model, intervention = 1)]
+  # predict for those uncensored at previous time and with no event
+  observed <- data$lag1_C == 1
+  data[observed, Y0 := get_pred(data[observed], time = 0, model, intervention = "natural")]
+  data[observed, Y1 := get_pred(data[observed], time = 0, model, intervention = 1)]
+  # set pseudo outcome to 0 if previoue event and to 1 if previous competing event
+  data[observed, Y0 := fcase(lag1_Y == 0, 0, D == 1, 1, default = Y0)]
+  data[observed, Y1 := fcase(lag1_Y == 0, 0, D == 1, 1, default = Y1)]
 
   # Loop through time points
   data$s <- data$time
@@ -91,86 +86,49 @@ smoothed_ice <- function(
         data$s <- data$time - l
       }
 
-      # create model formula
+      # model formulas
+      form0 <- outcome_form(
+        "s",
+        "Y0",
+        baseline_covs,
+        tv_covs,
+        max_time,
+        l,
+        markov = 0,
+        markov_vars = markov_vars
+      )
+      form1 <- update(form0, Y1 ~ .)
+
+      # drop time if final iteration
       if (l == max_time - 1) {
-        form0 <- outcome_form(
-          "s",
-          "Y0",
-          baseline_covs,
-          all_time_varying_covs,
-          max_time,
-          l,
-          drop_time = TRUE,
-          markov = 0,
-          markov_vars = markov_vars
-        )
-        form1 <- outcome_form(
-          "s",
-          "Y1",
-          baseline_covs,
-          all_time_varying_covs,
-          max_time,
-          l,
-          drop_time = TRUE,
-          markov = 0,
-          markov_vars = markov_vars
-        )
-      } else {
-        form0 <- outcome_form(
-          "s",
-          "Y0",
-          baseline_covs,
-          all_time_varying_covs,
-          max_time,
-          l,
-          markov = 0,
-          markov_vars = markov_vars
-        )
-        form1 <- outcome_form(
-          "s",
-          "Y1",
-          baseline_covs,
-          all_time_varying_covs,
-          max_time,
-          l,
-          markov = 0,
-          markov_vars = markov_vars
-        )
+        form0 <- update(form0, Y0 ~ . - s - I(s^2) - I(s^3))
+        form1 <- update(form1, Y0 ~ . - s - I(s^2) - I(s^3))
       }
 
       # Get lagged indicators for at-risk status and events
-      if (l == 1) {
-        data[, N_s1 := N]
-      } else {
-        data[, N_s1 := get(paste0("lag", l - 1, "_N"))]
-      }
       data[, `:=`(
         N_s = get(paste0("lag", l, "_N")),
+        C_s = get(paste0("lag", l + 1, "_C")),
         C_s1 = get(paste0("lag", l, "_C")),
-        Y_s1 = get(paste0("lag", l, "_Y")),
+        Y_s = get(paste0("lag", l + 1, "_Y")),
         D_s1 = get(paste0("lag", l, "_D"))
       )]
 
-      # Adjust pseudo-outcomes
-      # If not at risk due to death (D_s1=1): set to 1 (no event)
-      # If not at risk due to event (D_s1=0): set to 0 (had event)
-      data[s > 0, `:=`(Y0 = N_s1 * Y0 + D_s1, Y1 = N_s1 * Y1 + D_s1)]
+      # subset to those with s > 0
+      data <- data[s > 0]
 
       # Fit models
-      model0 <- glm(
-        form0,
-        data = data[s > 0 & N_s == 1 & C_s1 == 1, ],
-        family = quasibinomial()
-      )
-      model1 <- glm(
-        form1,
-        data = data[s > 0 & N_s == 1 & C_s1 == 1, ],
-        family = quasibinomial()
-      )
+      subset <- data$C_s1 == 1 & data$N_s == 1 & data$D_s1 == 0
+      model0 <- glm(form0, data = data[subset], family = quasibinomial())
+      model1 <- glm(form1, data = data[subset], family = quasibinomial())
 
-      # Make predictions
-      data[s > 0, Y0 := get_pred(data[s > 0, ], time = l, model0, "natural")]
-      data[s > 0, Y1 := get_pred(data[s > 0, ], time = l, model1, 1)]
+      # predict for those uncensored at previous time and with no event
+      observed <- data$C_s == 1
+      data[observed, Y0 := get_pred(data[observed], time = l, model0, intervention = "natural")]
+      data[observed, Y1 := get_pred(data[observed], time = l, model1, intervention = 1)]
+      # set pseudo outcome to 0 if previoue event and to 1 if previous competing event
+      data[observed, Y0 := fcase(Y_s == 0, 0, D_s1 == 1, 1, default = Y0)]
+      data[observed, Y1 := fcase(Y_s == 0, 0, D_s1 == 1, 1, default = Y1)]
     }
   }
   result <- rbindlist(risk)
@@ -190,11 +148,7 @@ get_pred <- function(
   intervention
 ) {
   newdata <- copy(data)
-  if (time > 0) {
-    intervene_cols <- paste0("lag", time, "_A")
-  } else {
-    intervene_cols <- "A"
-  }
+  intervene_cols <- grep("^A$|_A", names(data), value = TRUE)
   # Set treatment to 1 for "always treat" intervention
   if (!intervention == "natural") {
     newdata[, (intervene_cols) := intervention]
