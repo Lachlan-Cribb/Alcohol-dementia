@@ -172,5 +172,6 @@ make_dataset <- function() {
     joined
   )
 
-  joined
+  ## remove commentary code variables
+  joined[, .SD, .SDcols = !patterns("^C_")]
 }
