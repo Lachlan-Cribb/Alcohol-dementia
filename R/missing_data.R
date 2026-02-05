@@ -1,47 +1,162 @@
-MI <- function(
+# Impute missing values for covariates
+# - cog_covs: only impute INTERMITTENTLY missing (values with future observations)
+# - all other bl_covs/covs: impute ALL missing values
+impute <- function(
   data,
   exposures,
   bl_covs,
   covs,
-  m,
-  iter,
-  method
+  m = 2,
+  iter = 2,
+  method = "cart"
 ) {
-  # Variables to include in imputation
-  to_include <- grep(
-    paste(
-      paste0(exposures, collapse = "|"),
-      paste0(paste0(bl_covs, "$"), collapse = "|"),
-      paste0(paste0(covs, "$"), collapse = "|"),
-      "_Dementia$",
-      "shared_monash_id",
-      sep = "|"
-    ),
-    names(data),
-    value = TRUE
-  )
-  # exclude redundant event vars, AV11 cog vars, and AV10 smoking (sparse)
-  to_include <- to_include[
-    -grep(
-      "DSR|^Cancer$|^CVD_protocol$|AV11_Cancer|AV11_CVD_protocol",
-      to_include
-    )
-  ]
-  to_include <- to_include[-grep("AV11_SDMT|AV11_COWAT|AV11_MMSE|AV11_HVLT4", to_include)]
-  # exclude early dementia vars (very few events)
-  to_include <- to_include[-grep("AV1_Dementia|AV2_Dementia|AV3_Dementia", to_include)]
-  to_include <- to_include[-grep("AV10_SmkStatus", to_include)]
+  # Cognitive covariates require special handling (intermittent missing only)
+  cog_covs <- c("MMSE", "SDMT", "COWAT", "HVLT4")
 
-  # dataset for imputation
+  # Create indices marking which cog_cov cells are intermittently missing
+  data_with_indices <- identify_intermittent_missing(data, cog_covs)
+
+  # MI
+  imp_list <- MI(data_with_indices, exposures, bl_covs, covs, m, iter, method)
+
+  # Build patterns to identify imputed columns by type
+  cog_pattern <- paste0("(", paste(cog_covs, collapse = "|"), ")$")
+  bl_cov_pattern <- paste0("(", paste(bl_covs, collapse = "|"), ")$")
+  cov_pattern <- paste0("(", paste(covs, collapse = "|"), ")$")
+  all_cov_pattern <- paste(bl_cov_pattern, cov_pattern, sep = "|")
+
+  # Identify cog columns (have _Impute indices)
+  impute_index_cols <- grep("_Impute$", names(data_with_indices), value = TRUE)
+  cog_cols <- sub("_Impute$", "", impute_index_cols)
+
+  # Apply imputed values back to original data
+  imputed <- lapply(imp_list, \(imp_data) {
+    result <- copy(data_with_indices)
+
+    # Identify non-cog columns that were imputed
+    all_imputed_cols <- grep(all_cov_pattern, names(imp_data), value = TRUE)
+    non_cog_cols <- all_imputed_cols[!grepl(cog_pattern, all_imputed_cols)]
+
+    # For cog_covs: only fill INTERMITTENTLY missing (where _Impute == 1)
+    for (var in cog_cols) {
+      impute_idx <- paste0(var, "_Impute")
+      rows_to_fill <- result[[impute_idx]] == 1 & is.na(result[[var]])
+      result[rows_to_fill, (var) := imp_data[rows_to_fill, get(var)]]
+    }
+
+    # For non-cog variables: fill ALL missing values
+    for (var in non_cog_cols) {
+      rows_to_fill <- is.na(result[[var]])
+      result[rows_to_fill, (var) := imp_data[rows_to_fill, get(var)]]
+    }
+
+    # Remove _Impute index columns (no longer needed)
+    result[, .SD, .SDcols = !patterns("_Impute")]
+  })
+
+  if (length(imputed) == 1L) {
+    imputed[[1L]]
+  } else {
+    imputed
+  }
+}
+
+# Identify cells with INTERMITTENT missing values (missing with future observations)
+# Returns data with _Impute index columns: TRUE if cell should be imputed, FALSE otherwise
+identify_intermittent_missing <- function(data, covs) {
+  # Get all columns for all covariates
+  cov_cols <- unlist(lapply(covs, \(cov) {
+    grep(paste0("_", cov, "$"), names(data), value = TRUE)
+  }))
+
+  # Reshape cov vars to long format
+  long <- melt(
+    data[, .SD, .SDcols = c("shared_monash_id", cov_cols)],
+    measure.vars = cov_cols,
+    id.vars = "shared_monash_id",
+    variable.name = "var_visit",
+    value.name = "value"
+  )
+
+  # Extract visit number (BL = 0, AV1 = 1, etc.)
+  long[, visit_num := gsub("_.*|AV", "", var_visit)]
+  long[, visit_num := as.numeric(sub("BL", "0", visit_num))]
+
+  # Check if ANY cov is non-missing at each participant-visit
+  any_obs <- long[, .(any_obs = any(!is.na(value))), by = .(shared_monash_id, visit_num)]
+  setorder(any_obs, shared_monash_id, visit_num)
+
+  # Mark visits as intermittent if ANY future cog observation exists
+  # (reverse cumsum counts non-missing visits from the end)
+  any_obs[,
+    has_future_cog_obs := rev(cumsum(rev(any_obs))) > 0,
+    by = "shared_monash_id"
+  ]
+
+  # Build mapping from visit_num to column prefixes (BL, AV1, AV2, etc.)
+  visit_prefix_map <- unique(long[, .(
+    visit_num,
+    prefix = sub("_[^_]+$", "", var_visit)
+  )])
+  setkey(visit_prefix_map, visit_num)
+
+  # Reshape to wide: one column per visit
+  wide <- dcast(any_obs, shared_monash_id ~ visit_num, value.var = "has_future_cog_obs")
+  visit_cols <- setdiff(names(wide), "shared_monash_id")
+
+  # Create _Impute columns for each original cov column
+  # Each cov at each visit gets the same has_future_cog_obs flag
+  indices <- data.table(shared_monash_id = wide$shared_monash_id)
+
+  for (cov in covs) {
+    for (v in visit_cols) {
+      prefix <- visit_prefix_map[.(as.numeric(v)), prefix]
+      impute_col <- paste0(prefix, "_", cov, "_Impute")
+      indices[, (impute_col) := wide[[v]]]
+    }
+  }
+
+  # Merge indices back into original data
+  merge(data, indices, by = "shared_monash_id")
+}
+
+# Run multiple imputation using MICE
+# Returns list of m imputed datasets (or single dataset if m = 1)
+MI <- function(data, exposures, bl_covs, covs, m, iter, method) {
+  # Build inclusion pattern for imputation variables
+  inclusion_pattern <- paste(
+    paste0(exposures, collapse = "|"),
+    paste0("(", paste(bl_covs, collapse = "|"), ")$"),
+    paste0("(", paste(covs, collapse = "|"), ")$"),
+    "_Dementia$",
+    "shared_monash_id",
+    sep = "|"
+  )
+  to_include <- grep(inclusion_pattern, names(data), value = TRUE)
+
+  # Exclude problematic variables:
+  # - Redundant event variables (DSR, standalone Cancer/CVD)
+  # - AV11 cognitive vars (sparse at final visit)
+  # - AV10 smoking status (sparse)
+  # - Early dementia events (AV1-3, very few events)
+  exclusion_pattern <- paste(
+    "DSR|^Cancer$|^CVD_protocol$|AV11_Cancer|AV11_CVD_protocol",
+    "AV11_SDMT|AV11_COWAT|AV11_MMSE|AV11_HVLT4",
+    "AV1_Dementia|AV2_Dementia|AV3_Dementia",
+    "AV10_SmkStatus",
+    sep = "|"
+  )
+  to_include <- to_include[!grepl(exclusion_pattern, to_include)]
+
+  # Prepare imputation dataset
   data_imp <- data[, to_include, with = FALSE]
 
-  # MICE predictor matrix
+  # Build MICE predictor matrix
   predmat <- quickpred(data_imp, mincor = 0)
-  # ignore ID
   predmat["shared_monash_id", ] <- 0
   predmat[, "shared_monash_id"] <- 0
 
-  # fit MICE model
+  # Run MICE
   mice_out <- mice(
     data_imp,
     m = m,
@@ -49,9 +164,15 @@ MI <- function(
     predictorMatrix = predmat,
     maxit = iter
   )
-  print(mice_out$loggedEvents)
-  mice_out <- complete(mice_out, "all")
-  #dataset for merging
-  data_merge <- data[, !to_include[-grep("shared_monash_id", to_include)], with = FALSE]
-  lapply(mice_out, \(.x) merge(data_merge, .x, by = "shared_monash_id"))
+  print(mice_out$LoggedEvents)
+
+  # Extract completed datasets
+  completed <- complete(mice_out, "all")
+
+  # Merge imputed columns back with non-imputed columns
+  non_imputed_cols <- setdiff(names(data), to_include)
+  non_imputed_cols <- c("shared_monash_id", non_imputed_cols)
+  data_merge <- data[, non_imputed_cols, with = FALSE]
+
+  lapply(completed, \(imp) merge(data_merge, imp, by = "shared_monash_id"))
 }
