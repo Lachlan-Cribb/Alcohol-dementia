@@ -6,11 +6,12 @@ ipw <- function(
   outcome,
   baseline_covs,
   time_varying_covs,
+  markov_vars,
   at_risk_conditional = TRUE,
   skip_AV2 = TRUE,
   shift_events_forward_one = TRUE
 ) {
-  # data to long format
+  # dataset to long (person period) format
   data <- wide_to_long(
     data = data,
     exposure = exposure,
@@ -29,11 +30,19 @@ ipw <- function(
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
 
   # add lags to data
-  data <- create_lags(data, c(time_varying_covs, c("A", "D")), c("C", "Y"))
+  data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
+  data <- create_lags(data, c("C", "Y"), fill = 1)
 
   # Estimate weights
   C_covs <- c(time_varying_covs, "A")
-  weights <- estimate_weights(data, baseline_covs, time_varying_covs, C_covs, max_time)
+  weights <- estimate_weights(
+    data,
+    baseline_covs,
+    time_varying_covs,
+    C_covs,
+    max_time,
+    markov_vars = markov_vars
+  )
   data <- weights$data
 
   # Spline params for pooled logistic model
@@ -103,9 +112,17 @@ ipw <- function(
   result[, .(time, risk_0, risk_1)]
 }
 
-estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time) {
+estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, markov_vars) {
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
-  A_form <- outcome_form("time", "A", baseline_covs, A_covs, max_time, lag_time = 0)
+  A_form <- outcome_form(
+    "time",
+    "A",
+    baseline_covs,
+    A_covs,
+    max_time,
+    lag_time = 0,
+    markov_vars = markov_vars
+  )
   A_model <- glm(A_form, data = data, family = binomial())
   data[, prob_A := predict(A_model, newdata = data, type = "response")]
 
@@ -118,7 +135,15 @@ estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time) {
   data[, prob_A_marg := predict(A_marg_model, newdata = data, type = "response")]
 
   # Censoring model: P(C_k = 1 | k, Abar, Lbar)
-  C_form <- outcome_form("time", "C", baseline_covs, C_covs, max_time, lag_time = 0)
+  C_form <- outcome_form(
+    "time",
+    "C",
+    baseline_covs,
+    C_covs,
+    max_time,
+    lag_time = 0,
+    markov_vars = markov_vars
+  )
   C_model <- glm(C_form, data = data, family = binomial())
   data[, prob_C := predict(C_model, newdata = data, type = "response")]
 
