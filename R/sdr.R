@@ -1,53 +1,11 @@
 sdr <- function(
   data,
-  exposure,
-  cens,
-  compete,
-  outcome,
   baseline_covs,
   time_varying_covs,
   strategy,
-  at_risk_conditional = FALSE,
   skip_AV2 = TRUE,
-  learners,
   shift_events_forward_one = TRUE
 ) {
-  # dataset to long (person period) format
-  data <- wide_to_long(
-    data = data,
-    exposure = exposure,
-    cens = cens,
-    compete = compete,
-    outcome = outcome,
-    baseline_covs = baseline_covs,
-    time_varying_covs = time_varying_covs,
-    at_risk_conditional = at_risk_conditional,
-    skip_AV2 = skip_AV2,
-    shift_events_forward_one = shift_events_forward_one
-  )
-  # start time at 1
-  data[, time := time + 1]
-  max_time <- length(unique(data$time))
-  # For total effect, set outcome to 0 if death has occurred
-  data[, Y := fifelse(D == 1 & !is.na(D), 0, Y)]
-
-  # reverse censoring (C = 1 is uncensored)
-  data[, C := 1 - C]
-
-  # standardise continuous covariates (for superlearner algorithms)
-  all_covs <- c(baseline_covs, time_varying_covs)
-  data[, (all_covs) := lapply(.SD, my_scale), .SDcols = all_covs]
-
-  # back to wide format
-  tv_vars <- c("A", "Y", "C", "D", time_varying_covs)
-  id_formula <- paste(c("id", baseline_covs), collapse = " + ")
-  data <- dcast(
-    data,
-    as.formula(paste(id_formula, "~ time")),
-    value.var = tv_vars,
-    sep = "_"
-  )
-
   # arguments
   trt_vars <- grep("A_", names(data), value = TRUE)
   outcome_vars <- grep("Y_", names(data), value = TRUE)
@@ -60,6 +18,9 @@ sdr <- function(
   } else {
     intervention <- static_binary_on
   }
+
+  # reverse censoring (C = 1 is uncensored)
+  data[, (cens_vars) := lapply(.SD, \(x) 1 - x), .SDcols = cens_vars]
 
   data <- as.data.frame(data)
 
@@ -74,15 +35,11 @@ sdr <- function(
     compete = compete_vars,
     estimator = "lmtp_sdr",
     shift = intervention,
-    learners_outcome = c("glm", "glmnet"),
-    learners_trt = c("glm", "glmnet"),
-    k = 2,
     mtp = FALSE,
-    folds = 2,
-    control = lmtp_control(.trim = 0.975)
+    learners_outcome = c("SL.glm", "SL.glmnet", "SL.mean"),
+    learners_trt = c("SL.glm", "SL.glmnet", "SL.mean"),
+    control = lmtp_control(.discrete = FALSE)
   )
-
-  return(lmtp_out)
 
   data.table(
     time = tidy(lmtp_out)$time,

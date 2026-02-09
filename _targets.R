@@ -57,7 +57,7 @@ list(
   tar_target(
     sim_df_always_treat,
     sim_data(
-      n = 100000,
+      n = 1000000,
       times = 8,
       dependencies = dependencies,
       coefs = coefs,
@@ -73,7 +73,7 @@ list(
   tar_rep(
     sim_df,
     sim_data(n = 1000, times = 8, dependencies = dependencies, coefs = coefs),
-    batches = 250,
+    batches = 100,
     reps = 1
   ),
   ## Run each estimator on simulated data
@@ -127,14 +127,10 @@ list(
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
       skip_AV2 = FALSE,
       strategy = "always_treat",
-      learners = learners,
       shift_events_forward_one = FALSE
     ),
     pattern = map(sim_df)
   ),
-  # time smoothed SDR ice
-  #tar_target(sim_smoothed_sdr_estimates, smoothed_sdr(sim))
-
   ### REAL DATA ###
   # merge datasets
   tar_target(joined, make_dataset()),
