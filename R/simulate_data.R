@@ -1,358 +1,349 @@
 # ==============================================================================
-# Dependency structure for data generation
-# ==============================================================================
-
-dependencies <- list(
-  # ----- Time-varying covariates -----
-  # Each L depends on: baseline W, own lags (t-1, t-2, t-3), prior L's at t
-
-  L1 = c(
-    "t",
-    "W1",
-    "L1.{t-1}",
-    "L2.{t-1}",
-    "L3.{t-1}",
-    "A.{t-1}"
-  ),
-
-  L2 = c(
-    "t",
-    "W1",
-    "W2",
-    "L3.{t-1}",
-    "L5.{t-1}",
-    "A.{t-1}",
-    "L5.{t-2}"
-  ),
-
-  L3 = c(
-    "W1",
-    "W2",
-    "L1.{t}",
-    "L2.{t}"
-  ),
-
-  L4 = c(
-    "t",
-    "L2.{t-1}"
-  ),
-
-  L5 = c(
-    "t",
-    "W1",
-    "W2",
-    "L2.{t}",
-    "L5.{t-1}",
-    "L5.{t-2}"
-  ),
-
-  # ----- Treatment -----
-  # A depends on: baseline W, all L at t, L1 lags, A lags
-  A = c(
-    "W1",
-    "W2",
-    "W3",
-    "L1.{t}",
-    "L2.{t}",
-    "L3.{t}",
-    "L4.{t}",
-    "L5.{t}",
-    "L2.{t-1}",
-    "L5.{t-1}",
-    "A.{t-1}",
-    "A.{t-2}",
-    "L2.{t-3}",
-    "A.{t-3}"
-  ),
-
-  # ----- Events -----
-  # Events depend on: baseline W, all L at t, A at t and lags
-
-  C = c(
-    "t",
-    "L2.{t}",
-    "L1.{t-1}",
-    "L2.{t-1}",
-    "L5.{t-1}"
-  ),
-
-  D = c(
-    "t",
-    "W1",
-    "W2",
-    "L2.{t}",
-    "L3.{t}",
-    "L4.{t}",
-    "A.{t}"
-  ),
-
-  Y = c(
-    "t",
-    "W1",
-    "W2",
-    "L1.{t}",
-    "L2.{t}",
-    "L3.{t}",
-    "L4.{t}",
-    "L5.{t}",
-    "A.{t}",
-    "L1.{t-1}",
-    "A.{t-1}",
-    "A.{t-2}",
-    "L5.{t-3}"
-  )
-)
-
-# ==============================================================================
-# Coefficient definitions
-# ==============================================================================
-
-coefs <- list(
-  # L1: normal
-  L1 = c(0.1, -0.05, -0.1, 0.2, -0.05, -0.2, -0.05),
-
-  # L2: normal
-  L2 = c(-0.3, -0.1, -0.15, 0.15, -0.5, 0.1, -0.15, 0.05),
-
-  # L3: binary
-  L3 = c(-2.5, -0.05, -0.5, -0.1, -0.4),
-
-  # L4: binary
-  L4 = c(-3.5, 0.15, 0.05),
-
-  # L5: normal
-  L5 = c(-0.4, -0.1, -0.1, 0.1, 0.3, 0.1, 0.05),
-
-  # A: binary
-  A = c(-0.6, 0.05, 0.1, -0.2, 0.025, -0.05, 0.5, 0.15, -0.02, -0.05, -0.02, -0.02, 1, -0.05, 0.6),
-
-  # C: censoring
-  C = c(-3.25, 0.3, -0.1, -0.02, -0.02, -0.02),
-
-  # D: competing event
-  D = c(-2.75, -0.3, 0.3, -0.4, -0.25, 0.4, 0.6, -0.15),
-
-  # Y: event
-  Y = c(-3.5, 0.2, 0.2, 0.35, -0.2, -0.5, -0.2, 0.1, -0.5, -0.1, -0.02, -0.1, -0.05, -0.05)
-)
-
-# ==============================================================================
-# select_history: Build design matrix from parents
-# ==============================================================================
-
-select_history <- function(data, var, time, dependencies) {
-  deps <- dependencies[[var]]
-  n <- nrow(data)
-
-  values <- lapply(deps, function(dep) {
-    if (grepl("\\{t\\}", dep)) {
-      # Current time reference: e.g., L1.{t} -> L1.0
-      col_name <- gsub("\\{t\\}", paste0(".", time), dep)
-      if (col_name %in% names(data)) {
-        val <- data[[col_name]]
-        val[is.na(val)] <- 0
-        val
-      } else {
-        rep(0, n)
-      }
-    } else if (grepl("\\{t-([0-9]+)\\}", dep)) {
-      # Lagged reference: e.g., L1.{t-1} -> L1.-1 (invalid) or L1.0
-      lag <- as.integer(sub(".*\\{t-([0-9]+)\\}.*", "\\1", dep))
-      lag_time <- time - lag
-      if (lag_time < 0) {
-        rep(0, n)
-      } else {
-        col_name <- gsub("\\{t-[0-9]+\\}", paste0(".", lag_time), dep)
-        if (col_name %in% names(data)) {
-          val <- data[[col_name]]
-          val[is.na(val)] <- 0
-          val
-        } else {
-          rep(0, n)
-        }
-      }
-    } else {
-      # Baseline variable (no time index): e.g., W1, W2, W3
-      if (dep %in% names(data)) {
-        data[[dep]]
-      } else {
-        rep(0, n)
-      }
-    }
-  })
-
-  # Combine into matrix with intercept
-  design_matrix <- do.call(cbind, values)
-  cbind(1, design_matrix)
-}
-
-# ==============================================================================
 # sim_data: Generate longitudinal data with time-varying confounding
 # ==============================================================================
 
-sim_data <- function(n, times, dependencies, coefs, intervention = "natural", seed = NULL) {
-  if (!is.null(seed)) {
-    set.seed(seed)
-  }
-  # Initialize with baseline covariates
-  data <- data.table(
-    id = 1:n,
-    W1 = rnorm(n),
-    W2 = rbinom(n, 1, plogis(0)),
-    W3 = rnorm(n)
-  )
-
-  for (time in seq_len(times)) {
-    data$t <- time
-    # Variable names for this time point
-    L1 <- paste0("L1.", time)
-    L2 <- paste0("L2.", time)
-    L3 <- paste0("L3.", time)
-    L4 <- paste0("L4.", time)
-    L5 <- paste0("L5.", time)
-    A <- paste0("A.", time)
-    C <- paste0("C.", time)
-    D <- paste0("D.", time)
-    Y <- paste0("Y.", time)
-
-    # Get previous time values (or defaults for time 0)
-    if (time == 1) {
-      absorbed <- rep(FALSE, n)
-      prev_L3 <- rep(0L, n)
-      prev_L4 <- rep(0L, n)
-      prev_C <- rep(0L, n)
-      prev_D <- rep(0L, n)
-      prev_Y <- rep(0L, n)
-    } else {
-      prev_L3 <- data[[paste0("L2.", time - 1)]]
-      prev_L4 <- data[[paste0("L3.", time - 1)]]
-      prev_C <- data[[paste0("C.", time - 1)]]
-      prev_D <- data[[paste0("D.", time - 1)]]
-      prev_Y <- data[[paste0("Y.", time - 1)]]
-      absorbed <- prev_C == 1 | prev_D == 1 | prev_Y == 1
-    }
-
-    # Generate L variables (continuous: L1, L2, L5; binary absorbing: L2, L3)
-    data[[L1]] <- ifelse(
-      absorbed,
-      NA_real_,
-      as.vector(select_history(data, "L1", time, dependencies) %*% coefs[["L1"]]) +
-        rnorm(n, 0, 0.5)
-    )
-
-    data[[L2]] <- ifelse(
-      absorbed,
-      NA_real_,
-      as.vector(select_history(data, "L2", time, dependencies) %*% coefs[["L2"]]) +
-        rnorm(n, 0, 0.5)
-    )
-
-    data[[L3]] <- fcase(
-      absorbed,
-      NA_integer_,
-      prev_L3 == 1,
-      1L,
-      default = rbinom(
-        n,
-        1,
-        plogis(as.vector(select_history(data, "L3", time, dependencies) %*% coefs[["L3"]]))
+sim_data <- function(n, max_time = 8, seed = 1234, true_risk = FALSE) {
+  D <- DAG.empty()
+  D <-
+    D +
+    ## Baseline
+    node("W1", distr = "rnorm") +
+    node("W2", distr = "rbern", prob = 0.5) +
+    node("W3", distr = "rnorm") +
+    node("L1", t = 1, distr = "rnorm", mean = 0.1 + -0.05 * t + -0.1 * W1, sd = 1) +
+    node("L2", t = 1, distr = "rnorm", mean = -0.3 + -0.1 * t + -0.15 * W1 + 0.15 * W2, sd = 1) +
+    node(
+      "L3",
+      t = 1,
+      distr = "rbern",
+      prob = plogis(-2.5 + -0.05 * W1 + -0.5 * W2 + -0.1 * L1[t] + -0.4 * L2[t])
+    ) +
+    node("L4", t = 1, distr = "rbern", prob = plogis(-3.5 + 0.15 * t)) +
+    node(
+      "L5",
+      t = 1,
+      distr = "rnorm",
+      mean = -0.4 + -0.1 * t + -0.1 * W1 + 0.1 * W2 + 0.3 * L2[t],
+      sd = 1
+    ) +
+    node(
+      "A",
+      t = 1,
+      distr = "rbern",
+      prob = plogis(
+        -0.6 +
+          0.05 * W1 +
+          0.1 * W2 +
+          -0.2 * W3 +
+          0.025 * L1[t] +
+          -0.05 * L2[t] +
+          0.5 * L3[t] +
+          0.15 * L4[t]
       )
-    )
-
-    data[[L4]] <- fcase(
-      absorbed,
-      NA_integer_,
-      prev_L4 == 1,
-      1L,
-      default = rbinom(
-        n,
-        1,
-        plogis(as.vector(select_history(data, "L4", time, dependencies) %*% coefs[["L4"]]))
+    ) +
+    node("C", t = 1, distr = "rbern", prob = plogis(-3.25 + 0.3 * t + -0.1 * L2[t])) +
+    node(
+      "D",
+      t = 1,
+      distr = "rbern",
+      prob = plogis(
+        -2.75 +
+          -0.3 * t +
+          0.3 * W1 +
+          -0.4 * W2 +
+          -0.25 * L2[t] +
+          0.4 * L3[t] +
+          0.6 * L4[t] +
+          -0.15 * A[t]
       )
-    )
-
-    data[[L5]] <- ifelse(
-      absorbed,
-      NA_real_,
-      as.vector(select_history(data, "L5", time, dependencies) %*% coefs[["L5"]]) +
-        rnorm(n, 0, 0.5)
-    )
-
-    # Generate treatment A (binary)
-    if (intervention == "always_treat") {
-      data[[A]] <- ifelse(absorbed, NA_integer_, 1L)
-    } else {
-      # Natural course: draw from treatment model
-      data[[A]] <- ifelse(
-        absorbed,
-        NA_integer_,
-        rbinom(
-          n,
-          1,
-          plogis(as.vector(select_history(data, "A", time, dependencies) %*% coefs[["A"]]))
-        )
-      )
-    }
-
-    # Generate censoring if intervention == "natural"
-
-    if (intervention == "natural") {
-      data[[C]] <- fcase(
-        is.na(prev_C),
-        NA_integer_,
-        prev_C == 1,
-        1L,
-        prev_D == 1 | prev_Y == 1,
-        NA_integer_,
-        default = rbinom(
-          n,
-          1,
-          plogis(
-            as.vector(select_history(data, "C", time, dependencies) %*% coefs[["C"]])
-          )
-        )
-      )
-    } else {
-      data[[C]] <- fifelse(absorbed, NA_integer_, 0L)
-    }
-
-    data[[D]] <- fcase(
-      is.na(prev_D),
-      NA_integer_,
-      prev_D == 1,
-      1L,
-      prev_Y == 1,
-      NA_integer_,
-      default = rbinom(
-        n,
-        1,
+    ) +
+    node(
+      "Y",
+      t = 1,
+      distr = "rbern",
+      prob = (1 - D[t]) *
         plogis(
-          as.vector(select_history(data, "D", time, dependencies) %*% coefs[["D"]])
-        )
+          -3.5 +
+            0.2 * t +
+            0.2 * W1 +
+            0.35 * W2 +
+            -0.2 * L1[t] +
+            -0.5 * L2[t] +
+            -0.2 * L3[t] +
+            0.1 * L4[t] +
+            -0.5 * L5[t] +
+            -0.1 * A[t]
+        ),
+      EFU = TRUE
+    ) +
+
+    ## Covariates at times 2+
+    node(
+      "L1",
+      t = 2:max_time,
+      distr = "rnorm",
+      mean = 0.1 +
+        -0.05 * t +
+        -0.1 * W1 +
+        0.2 * L1[t - 1] +
+        -0.05 * L2[t - 1] +
+        -0.2 * L3[t - 1] +
+        -0.05 * A[t - 1],
+      sd = 0.7
+    ) +
+    node(
+      "L2",
+      t = 2:max_time,
+      distr = "rnorm",
+      mean = -0.3 +
+        -0.1 * t +
+        -0.15 * W1 +
+        0.15 * W2 +
+        -0.5 * L3[t - 1] +
+        0.1 * L5[t - 1] +
+        -0.15 * A[t - 1],
+      sd = 0.7
+    ) +
+    node(
+      "L3",
+      t = 2:max_time,
+      distr = "rbern",
+      prob = plogis(
+        -2.5 + -0.05 * W1 + -0.5 * W2 + -0.1 * L1[t] + -0.4 * L2[t] + 100000 * L3[t - 1]
       )
+    ) +
+    node(
+      "L4",
+      t = 2:max_time,
+      distr = "rbern",
+      prob = plogis(-3.5 + 0.15 * t + 0.05 * L2[t - 1] + 100000 * L4[t - 1])
+    ) +
+    node(
+      "L5",
+      t = 2:max_time,
+      distr = "rnorm",
+      mean = -0.4 + -0.1 * t + -0.1 * W1 + 0.1 * W2 + 0.3 * L2[t] + 0.1 * L5[t - 1],
+      sd = 0.7
+    ) +
+
+    ## Treatment and censoring at times 2+
+    node(
+      "A",
+      t = 2,
+      distr = "rbern",
+      prob = plogis(
+        -0.6 +
+          0.05 * W1 +
+          0.1 * W2 +
+          -0.2 * W3 +
+          0.025 * L1[t] +
+          -0.05 * L2[t] +
+          0.5 * L3[t] +
+          0.15 * L4[t] +
+          -0.05 * L2[t - 1] +
+          -0.02 * L5[t - 1] +
+          -0.02 * A[t - 1]
+      ),
+    ) +
+    node(
+      "A",
+      t = 3,
+      distr = "rbern",
+      prob = plogis(
+        -0.6 +
+          0.05 * W1 +
+          0.1 * W2 +
+          -0.2 * W3 +
+          0.025 * L1[t] +
+          -0.05 * L2[t] +
+          0.5 * L3[t] +
+          0.15 * L4[t] +
+          -0.05 * L2[t - 1] +
+          -0.02 * L5[t - 1] +
+          -0.02 * A[t - 1] +
+          1 * A[t - 2]
+      )
+    ) +
+    node(
+      "A",
+      t = 4:max_time,
+      distr = "rbern",
+      prob = plogis(
+        -0.6 +
+          0.05 * W1 +
+          0.1 * W2 +
+          -0.2 * W3 +
+          0.025 * L1[t] +
+          -0.05 * L2[t] +
+          0.5 * L3[t] +
+          0.15 * L4[t] +
+          -0.05 * L2[t - 1] +
+          -0.02 * L5[t - 1] +
+          -0.02 * A[t - 1] +
+          1 * A[t - 2] +
+          -0.05 * L2[t - 3] +
+          0.6 * A[t - 3]
+      )
+    ) +
+    node(
+      "C",
+      t = 2:max_time,
+      distr = "rbern",
+      prob = plogis(
+        -3.25 + 0.3 * t + -0.1 * L2[t] + -0.02 * L1[t - 1] + -0.02 * L2[t - 1] + -0.02 * L5[t - 1]
+      ),
+      EFU = TRUE
+    ) +
+
+    ## Outcome and death at times 2+
+    node(
+      "D",
+      t = 2:max_time,
+      distr = "rbern",
+      prob = plogis(
+        -2.75 +
+          -0.3 * t +
+          0.3 * W1 +
+          -0.4 * W2 +
+          -0.25 * L2[t] +
+          0.4 * L3[t] +
+          0.6 * L4[t] +
+          -0.15 * A[t]
+      )
+    ) +
+    node(
+      "Y",
+      t = 2,
+      distr = "rbern",
+      prob = (1 - D[t]) *
+        plogis(
+          -3.5 +
+            0.2 * t +
+            0.2 * W1 +
+            0.35 * W2 +
+            -0.2 * L1[t] +
+            -0.5 * L2[t] +
+            -0.2 * L3[t] +
+            0.1 * L4[t] +
+            -0.5 * L5[t] +
+            -0.1 * A[t] +
+            -0.02 * L1[t - 1] +
+            -0.1 * A[t - 1]
+        ),
+      EFU = TRUE
+    ) +
+    node(
+      "Y",
+      t = 3,
+      distr = "rbern",
+      prob = (1 - D[t]) *
+        plogis(
+          -3.5 +
+            0.2 * t +
+            0.2 * W1 +
+            0.35 * W2 +
+            -0.2 * L1[t] +
+            -0.5 * L2[t] +
+            -0.2 * L3[t] +
+            0.1 * L4[t] +
+            -0.5 * L5[t] +
+            -0.1 * A[t] +
+            -0.02 * L1[t - 1] +
+            -0.1 * A[t - 1] +
+            -0.05 * A[t - 2]
+        ),
+      EFU = TRUE
+    ) +
+    node(
+      "Y",
+      t = 4:max_time,
+      distr = "rbern",
+      prob = (1 - D[t]) *
+        plogis(
+          -3.5 +
+            0.2 * t +
+            0.2 * W1 +
+            0.35 * W2 +
+            -0.2 * L1[t] +
+            -0.5 * L2[t] +
+            -0.2 * L3[t] +
+            0.1 * L4[t] +
+            -0.5 * L5[t] +
+            -0.1 * A[t] +
+            -0.02 * L1[t - 1] +
+            -0.1 * A[t - 1] +
+            -0.05 * A[t - 2] +
+            -0.05 * L5[t - 3]
+        ),
+      EFU = TRUE
     )
 
-    data[[Y]] <- fcase(
-      is.na(prev_Y),
-      NA_integer_,
-      prev_Y == 1,
-      1L,
-      data[[D]] == 1,
-      0L,
-      default = rbinom(
-        n,
-        1,
-        plogis(as.vector(select_history(data, "Y", time, dependencies) %*% coefs[["Y"]]))
-      )
-    )
+  dag <- set.DAG(D)
 
-    if (intervention == "natural") {
-      data[[Y]] <- fifelse(data[[C]] == 1 & !is.na(data[[C]]), NA_integer_, data[[Y]])
-      data[[D]] <- fifelse(data[[C]] == 1 & !is.na(data[[C]]), NA_integer_, data[[D]])
+  ## natural simulated data
+
+  natural <- simobs(dag, n, rndseed = seed)
+  natural <- impute_events(natural)
+
+  if (!true_risk) {
+    natural
+  } else {
+    ## Intervention node
+
+    A1 <- node("A", t = 1:max_time, distr = "rbern", prob = 1)
+    C0 <- node("C", t = 1:max_time, distr = "rbern", prob = 0)
+
+    dag <- dag + action("A1", nodes = c(A1, C0))
+
+    ## True risk
+
+    sim_A1 <- sim(dag, actions = "A1", n = 1000000, rndseed = seed)
+
+    sim_A1 <- lapply(sim_A1, \(x) as.data.frame(impute_events(x)))
+
+    dag <- set.targetE(dag, outcome = "Y", t = max_time, param = "A1")
+
+    true_risk <- eval.target(dag, data = sim_A1)$res
+
+    setnames(natural, "ID", "id")
+    list(data = natural, true_risk = true_risk)
+  }
+}
+
+impute_events <- function(data) {
+  data <- copy(as.data.table(data))
+  max_t <- max(as.integer(gsub("C_", "", grep("^C_\\d+$", names(data), value = TRUE))))
+
+  for (t in 1:max_t) {
+    c_col <- paste0("C_", t)
+    d_col <- paste0("D_", t)
+    y_col <- paste0("Y_", t)
+
+    if (t > 1) {
+      prev_c <- paste0("C_", t - 1)
+      prev_d <- paste0("D_", t - 1)
+      prev_y <- paste0("Y_", t - 1)
+
+      set(data, i = which(data[[prev_c]] == 1L), j = c_col, value = 1L)
+      set(data, i = which(data[[prev_d]] == 1L), j = d_col, value = 1L)
+      set(data, i = which(data[[prev_y]] == 1L), j = y_col, value = 1L)
+
+      # Y/D end-of-follow-up: future C unobserved; Y also makes future D unobserved
+      had_y <- which(data[[prev_y]] == 1L)
+      set(data, i = had_y, j = c_col, value = NA)
+      set(data, i = had_y, j = d_col, value = NA)
+
+      had_d <- which(data[[prev_d]] == 1L)
+      set(data, i = had_d, j = c_col, value = NA)
     }
+
+    censored <- which(data[[c_col]] == 1L)
+    set(data, i = censored, j = d_col, value = NA)
+    set(data, i = censored, j = y_col, value = NA)
+
+    died <- which(data[[d_col]] == 1L)
+    set(data, i = died, j = y_col, value = 0L)
   }
 
-  # Set '.' time index to '_'
-  setnames(data, names(data), gsub("\\.", "_", names(data)))
   data
 }

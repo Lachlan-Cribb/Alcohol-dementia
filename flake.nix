@@ -44,6 +44,7 @@
               gfoRmula
               visNetwork
               rms
+              simcausal
             ]);
         };
       }
