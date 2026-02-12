@@ -68,7 +68,7 @@ list(
   # simulated data under natural course
   tar_rep(
     sim_df,
-    sim_data(n = 1000, max_time = 8),
+    sim_data(n = 1000, max_time = 9),
     batches = 100,
     reps = 1
   ),
@@ -175,6 +175,18 @@ list(
       outcome = "Cind",
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates
+    )
+  ),
+  tar_target(
+    smoothed_ice_estimates,
+    smoothed_ice(
+      df_est,
+      baseline_covs = baseline_covariates,
+      time_varying_covs = time_varying_covariates,
+      markov_vars = c("CVD_protocol", "Cancer", "Live_Alone", "Live_Others"),
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      total_effect = TRUE
     )
   )
 )
