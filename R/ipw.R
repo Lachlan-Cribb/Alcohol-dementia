@@ -100,7 +100,14 @@ ipw <- function(
     )
   ]
 
-  result[, .(time, risk_0, risk_1)]
+  melt(
+    result[, .(time, risk_0, risk_1)],
+    id.vars = "time",
+    variable.name = "A",
+    value.name = "risk"
+  )[,
+    A := fifelse(A == "risk_1", 1L, 0L)
+  ][]
 }
 
 estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, markov_vars) {
