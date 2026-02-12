@@ -18,7 +18,9 @@ baseline_covariates <- c(
   "BL_MMSE",
   "BL_HVLT4",
   "BL_SDMT",
-  "BL_CesdOverall"
+  "BL_CesdOverall",
+  "Pt_decileIRSAD_aus",
+  "Pt_rurality_aus"
 )
 
 time_varying_covariates <- c(
