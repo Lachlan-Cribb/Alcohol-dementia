@@ -31,6 +31,11 @@ make_dataset <- function() {
 
   demo[, Racial := fifelse(demo$Racial == 1, 0, 1)]
 
+  ## SES
+
+  ses <- fread(file.path(data_dir, "SectionI1_DerivedBaselineVariables_XT06_v1.csv"))
+  ses <- ses[, list(shared_monash_id, Pt_decileIRSAD_aus, Pt_rurality_aus)]
+
   ### Alcohol and smoking
 
   alc <- fread(file.path(data_dir, "SectionA2_AlcSmHis_XT06_v1.csv"))
@@ -72,7 +77,7 @@ make_dataset <- function() {
 
   ### MMSE ###
 
-  ms <- fread(file.path(data_dir, "SectionC1_3MS_XT06_v1.csv"))
+  ms <- fread(file.path(data_dir, "SectionC1_3MS_XT06_v2.csv"))
 
   # transform phone MMSE to be on same scale with regular MMSE
 
@@ -91,7 +96,7 @@ make_dataset <- function() {
 
   ### Other cognitive outcomes ###
 
-  cog <- fread(file.path(data_dir, "SectionC2_OtherCogs_XT06_v1.csv"))
+  cog <- fread(file.path(data_dir, "SectionC2_OtherCogs_XT06_v2.csv"))
 
   cog <- cog[,
     .SD,
@@ -100,7 +105,7 @@ make_dataset <- function() {
     )
   ][, .SD, .SDcols = !patterns("AV12|AV13")]
 
-  ### Physical function (FRAILTY TO DO)
+  ### Physical function
 
   physfun <- fread(file.path(data_dir, "SectionD1_PhysFunction_XT06_v1.csv"))
 
@@ -128,7 +133,7 @@ make_dataset <- function() {
 
   outcomes <- fread(file.path(
     data_dir,
-    "SectionF3_SecondaryEndpoints_XT06_v1.csv"
+    "SectionF3_SecondaryEndpoints_XT06_v2.csv"
   ))
 
   outcomes <- outcomes[, list(
@@ -143,7 +148,7 @@ make_dataset <- function() {
 
   ### CVD ###
 
-  cvd <- fread(file.path(data_dir, "SectionF5_DerivedEndpoints_XT06_v1.csv"))
+  cvd <- fread(file.path(data_dir, "SectionF5_DerivedEndpoints_XT06_v2.csv"))
 
   cvd <- cvd[, list(shared_monash_id, CVD_protocol, CVD_protocol_DSR)]
 
@@ -153,6 +158,7 @@ make_dataset <- function() {
 
   joined <- list(
     demo,
+    ses,
     alc,
     medhist,
     phys,
