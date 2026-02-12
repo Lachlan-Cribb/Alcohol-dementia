@@ -21,6 +21,7 @@ Sys.setenv(OPENBLAS_NUM_THREADS = 1)
 tar_config_set(store = cache_dir)
 unlink("./logs/*", recursive = FALSE)
 
+# parallel config
 controller <- crew_controller_local(
   options_local = crew_options_local(log_directory = "./logs"),
   workers = ncpus
@@ -39,7 +40,8 @@ tar_option_set(
     "earth",
     "polspline",
     "survival",
-    "gfoRmula"
+    "gfoRmula",
+    "simcausal"
   ),
   format = "qs",
   controller = controller,
@@ -53,26 +55,20 @@ tar_source()
 
 list(
   ### SIMULATED DATA ###
-  # simulated data under always treat intervention
+  # true risk under always treat intervention
   tar_target(
-    sim_df_always_treat,
+    true_risk,
     sim_data(
-      n = 1000000,
-      times = 8,
-      dependencies = dependencies,
-      coefs = coefs,
-      intervention = "always_treat",
-      seed = 1234
-    )
-  ),
-  tar_target(
-    sim_true_risk,
-    mean(sim_df_always_treat$Y_8, na.rm = TRUE)
+      n = 1000,
+      max_time = 9,
+      seed = 1234,
+      true_risk = TRUE
+    )$true_risk
   ),
   # simulated data under natural course
   tar_rep(
     sim_df,
-    sim_data(n = 1000, times = 8, dependencies = dependencies, coefs = coefs),
+    sim_data(n = 1000, max_time = 8),
     batches = 100,
     reps = 1
   ),
