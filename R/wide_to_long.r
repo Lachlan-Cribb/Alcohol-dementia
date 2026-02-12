@@ -15,6 +15,11 @@ wide_to_long <- function(
   time_cols <- grep("^Y\\_[0-9]+$", names(data), value = TRUE)
   max_time <- max(as.integer(gsub("^Y\\_([0-9]+)$", "\\1", time_cols)))
 
+  # if skipping AV2, then remove _2 vars
+  if (skip_AV2) {
+    data <- data[, .SD, .SDcols = !patterns("_2$")]
+  }
+
   # Create measure.vars list for melt
   # Pattern: {var}.{time} (e.g., A_0, A_1, L1_0, L1_1)
   measure_vars <- lapply(time_varying, function(var) {
@@ -38,9 +43,9 @@ wide_to_long <- function(
   # Convert time to integer
   long[, time := as.integer(time)]
 
-  # skip time == 2 (AV2; no data)
+  # if skipping AV2, then set time = 1, 3, 4, ....
   if (skip_AV2) {
-    long <- long[time != 2]
+    long[, time := ifelse(time > 1, time + 1, time)]
   }
 
   # Shift censoring, competing event, and outcome forward in time
