@@ -13,7 +13,7 @@ transform_ms <- function(visit, data) {
 create_lags <- function(data, vars, fill) {
   setorder(data, id, time)
 
-  time_points <- length(unique(data$time)) - 1
+  time_points <- length(unique(data$time))
   lags <- seq_len(time_points)
 
   # Generate lags

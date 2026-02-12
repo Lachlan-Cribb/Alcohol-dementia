@@ -39,7 +39,6 @@ smoothed_ice <- function(
   # add lags to data
   data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
   data <- create_lags(data, c("N", "C", "Y"), fill = 1)
-  data[, `:=`(lag8_C = 1, lag8_Y = 1)]
 
   # Outcome fit
   tv_covs <- c(time_varying_covs, "A")
