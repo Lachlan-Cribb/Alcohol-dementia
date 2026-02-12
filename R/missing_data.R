@@ -21,9 +21,10 @@ impute <- function(
 
   # Build patterns to identify imputed columns by type
   cog_pattern <- paste0("(", paste(cog_covs, collapse = "|"), ")$")
+  exp_pattern <- paste0("(", paste(exposures, collapse = "|"), ")$")
   bl_cov_pattern <- paste0("(", paste(bl_covs, collapse = "|"), ")$")
   cov_pattern <- paste0("(", paste(covs, collapse = "|"), ")$")
-  all_cov_pattern <- paste(bl_cov_pattern, cov_pattern, sep = "|")
+  all_cov_pattern <- paste(exp_pattern, bl_cov_pattern, cov_pattern, sep = "|")
 
   # Identify cog columns (have _Impute indices)
   impute_index_cols <- grep("_Impute$", names(data_with_indices), value = TRUE)
