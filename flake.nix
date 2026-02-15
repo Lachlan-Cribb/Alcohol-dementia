@@ -27,7 +27,7 @@
                 src = pkgs.fetchFromGitHub {
                   owner = "nx10";
                   repo = "httpgd";
-                  rev = "dd6ed3a687a2d7327bb28ca46725a0a203eb2a19";
+                  rev = "805a667c3e7edcc3bc63bdc4d70b82f8989c9a40";
                   sha256 = "sha256-vs6MTdVJXhTdzPXKqQR+qu1KbhF+vfyzZXIrFsuKMtU=";
                 };
                 propagatedBuildInputs = with pkgs.rPackages; [
@@ -49,8 +49,8 @@
                 src = pkgs.fetchFromGitHub {
                   owner = "Lachlan-Cribb";
                   repo = "lmtp";
-                  rev = "579436b6caee2db75b7a47123ab764c3162faea6";
-                  sha256 = "sha256-5XukVYr5AY72NB/7y/2pvCSO7/TQca9Fw3XOfQdVNUU=";
+                  rev = "805a667c3e7edcc3bc63bdc4d70b82f8989c9a40";
+                  sha256 = "sha256-Kh+Lggf6Ujr3/ZDi9FQNIERmwsErm1G9VdjBKwJpED4=";
                 };
                 propagatedBuildInputs = with pkgs.rPackages; [
                   (pkgs.rPackages.buildRPackage {
@@ -111,6 +111,7 @@
               rms
               simcausal
               haven
+              ranger
             ]);
         };
       }
