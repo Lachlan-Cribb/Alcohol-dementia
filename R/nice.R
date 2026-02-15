@@ -17,10 +17,13 @@ nice <- function(
     shift_events_forward_one = shift_events_forward_one
   )
 
+  if (skip_AV2) {
+    data[, time := ifelse(time > 1, time - 1, time)]
+  }
   # start time at 0
   data[, time := time - 1]
 
-  max_time <- max(data$time)
+  max_time <- length(unique(data$time))
 
   # models
   all_time_varying_covs <- c(time_varying_covs, "A")
@@ -73,7 +76,7 @@ nice <- function(
     obs_data = data,
     id = "id",
     time_name = "time",
-    time_points = max_time + 1,
+    time_points = max_time,
     covnames = all_time_varying_covs,
     covtypes = all_covtypes,
     covparams = covparams,
@@ -91,7 +94,7 @@ nice <- function(
     ref_int = 0,
     nsimul = nsimul,
     nsamples = 0,
-    intervention1.A = list(static, rep(1, max_time + 1)),
+    intervention1.A = list(static, rep(1, max_time)),
     seed = 1234,
     model_fits = FALSE
   )
