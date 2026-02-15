@@ -1,10 +1,9 @@
-sdr <- function(
+smoothed_sdr <- function(
   data,
   baseline_covs,
   time_varying_covs,
-  strategy,
-  skip_AV2 = TRUE,
-  shift_events_forward_one = TRUE
+  num_lags = NULL,
+  strategy
 ) {
   # arguments
   trt_vars <- grep("A_", names(data), value = TRUE)
@@ -17,6 +16,11 @@ sdr <- function(
     intervention <- NULL
   } else {
     intervention <- static_binary_on
+  }
+  if (is.null(num_lags)) {
+    k <- Inf
+  } else {
+    k <- num_lags
   }
 
   # reverse censoring (C = 1 is uncensored)
@@ -34,11 +38,12 @@ sdr <- function(
     cens = cens_vars,
     compete = compete_vars,
     shift = intervention,
+    outcome_type = "survival",
     mtp = FALSE,
-    learners_outcome = c("glm", "mean"),
-    learners_trt = c("glm", "mean"),
-    folds = 10,
-    control = lmtp_control(.discrete = FALSE)
+    k = k,
+    learners_outcome = "glm",
+    learners_trt = "glm",
+    folds = 10
   )
 
   data.table(
