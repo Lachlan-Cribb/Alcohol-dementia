@@ -7,86 +7,133 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
   D <-
     D +
     ## Covariates
+    # Baseline covariates
     node("W1", distr = "rnorm") +
     node("W2", distr = "rbern", prob = 0.5) +
     node("W3", distr = "rnorm") +
-    node("L1", t = 1, distr = "rnorm", mean = 0.1 + -0.05 * t + -0.1 * W1, sd = 1) +
-    node("L2", t = 1, distr = "rnorm", mean = -0.3 + -0.1 * t + -0.15 * W1 + 0.15 * W2, sd = 1) +
+    # time varying covariates
+    node(
+      "L1",
+      t = 1,
+      distr = "rnorm",
+      mean = 0.1 - 0.05 * t - 0.05 * W1,
+      sd = 1
+    ) +
+    node("L2", t = 1, distr = "rnorm", mean = -0.2 - 0.05 * W1 + 0.1 * W2, sd = 1) +
     node(
       "L3",
       t = 1,
       distr = "rbern",
-      prob = plogis(-2.5 + -0.05 * W1 + -0.5 * W2 + -0.1 * L1[t] + -0.4 * L2[t])
+      prob = plogis(-3.5 + 0.15 * t - 0.2 * W1 - 1.2 * W2 - 0.3 * L1[t] - 0.3 * L2[t])
     ) +
-    node("L4", t = 1, distr = "rbern", prob = plogis(-3.5 + 0.15 * t)) +
+    node(
+      "L4",
+      t = 1,
+      distr = "rbern",
+      prob = plogis(-3.5 + 0.5 * t - 0.03 * t * t - 0.1 * W1 - 0.5 * W2 - 0.2 * L1[t])
+    ) +
     node(
       "L5",
       t = 1,
       distr = "rnorm",
-      mean = -0.4 + -0.1 * t + -0.1 * W1 + 0.1 * W2 + 0.3 * L2[t],
+      mean = -0.1 - 0.1 * W1 + 0.1 * W2 + 0.2 * L2[t],
+      sd = 1
+    ) +
+    node(
+      "L6",
+      t = 1,
+      distr = "rnorm",
+      mean = -0.5 + 0.1 * t + 0.1 * W1 + 0.15 * W2 + 0.2 * L1[t] + 0.3 * L3[t] + 0.15 * L4[t],
       sd = 1
     ) +
     node(
       "L1",
       t = 2:max_time,
       distr = "rnorm",
-      mean = 0.1 +
-        -0.05 * t +
-        -0.1 * W1 +
-        0.2 * L1[t - 1] +
-        -0.05 * L2[t - 1] +
-        -0.2 * L3[t - 1] +
-        -0.05 * A[t - 1],
-      sd = 0.7
+      mean = 0.1 - 0.05 * t - 0.05 * W1 - 0.8 * L1[t - 1],
+      sd = 0.5
     ) +
     node(
       "L2",
       t = 2:max_time,
       distr = "rnorm",
-      mean = -0.3 +
-        -0.1 * t +
-        -0.15 * W1 +
-        0.15 * W2 +
-        -0.5 * L3[t - 1] +
-        0.1 * L5[t - 1] +
-        -0.15 * A[t - 1],
-      sd = 0.7
+      mean = -0.2 -
+        0.05 * W1 +
+        0.1 * W2 -
+        0.05 * L1[t - 1] +
+        0.3 * L2[t - 1] -
+        0.2 * L3[t - 1] +
+        0.15 * L5[t - 1],
+      sd = 0.8
     ) +
     node(
       "L3",
       t = 2:max_time,
       distr = "rbern",
-      prob = plogis(
-        -2.5 + -0.05 * W1 + -0.5 * W2 + -0.1 * L1[t] + -0.4 * L2[t] + 100000 * L3[t - 1]
+      prob = ifelse(
+        L3[t - 1] == 1,
+        1,
+        plogis(
+          -3.5 +
+            0.15 * t -
+            0.2 * W1 -
+            1.2 * W2 -
+            0.3 * L1[t] -
+            0.3 * L2[t] -
+            0.3 * L2[t - 1] +
+            0.5 * L6[t - 1] +
+            0.5 * A[t - 1]
+        )
       )
     ) +
     node(
       "L4",
       t = 2:max_time,
       distr = "rbern",
-      prob = plogis(-3.5 + 0.15 * t + 0.05 * L2[t - 1] + 100000 * L4[t - 1])
+      prob = ifelse(
+        L4[t - 1] == 1,
+        1,
+        plogis(-3.5 + 0.5 * t - 0.03 * t * t - 0.1 * W1 - 0.5 * W2 - 0.2 * L1[t] + 0.25 * L6[t - 1])
+      )
     ) +
     node(
       "L5",
       t = 2:max_time,
       distr = "rnorm",
-      mean = -0.4 + -0.1 * t + -0.1 * W1 + 0.1 * W2 + 0.3 * L2[t] + 0.1 * L5[t - 1],
+      mean = -0.1 - 0.1 * W1 + 0.1 * W2 + 0.2 * L2[t] + 0.4 * L5[t - 1],
       sd = 0.7
     ) +
+    node(
+      "L6",
+      t = 2:max_time,
+      distr = "rnorm",
+      mean = -0.5 +
+        0.1 * t +
+        0.1 * W1 +
+        0.15 * W2 +
+        0.2 * L1[t] +
+        0.3 * L3[t] +
+        0.15 * L4[t] +
+        0.6 * L6[t - 1] +
+        0.05 * A[t - 1],
+      sd = 0.6
+    ) +
+
     ## Treatment
     node(
       "A",
       t = 1,
       distr = "rbern",
       prob = plogis(
-        -0.6 +
+        -0.2 -
+          0.5 * t +
+          0.05 * t * t +
           0.05 * W1 +
-          0.1 * W2 +
-          -0.3 * W3 +
-          0.025 * L1[t] +
-          -0.05 * L2[t] +
-          0.6 * L3[t] +
-          0.15 * L4[t]
+          0.1 * W2 -
+          0.25 * W3 +
+          0.4 * L3[t] +
+          0.15 * L4[t] +
+          0.03 * L6[t]
       )
     ) +
     node(
@@ -94,15 +141,15 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       t = 2,
       distr = "rbern",
       prob = plogis(
-        -0.6 +
+        -0.2 -
+          0.5 * t +
+          0.05 * t * t +
           0.05 * W1 +
-          0.1 * W2 +
-          -0.3 * W3 +
-          0.025 * L1[t] +
-          -0.05 * L2[t] +
-          0.6 * L3[t] +
-          0.15 * L4[t] -
-          0.025 * L1[t - 1] +
+          0.1 * W2 -
+          0.25 * W3 +
+          0.4 * L3[t] +
+          0.15 * L4[t] +
+          0.03 * L6[t] +
           1.5 * A[t - 1]
       ),
     ) +
@@ -111,17 +158,18 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       t = 3,
       distr = "rbern",
       prob = plogis(
-        -0.6 +
+        -0.2 -
+          0.5 * t +
+          0.05 * t * t +
           0.05 * W1 +
-          0.1 * W2 +
-          -0.3 * W3 +
-          0.025 * L1[t] +
-          -0.05 * L2[t] +
-          0.6 * L3[t] +
-          0.15 * L4[t] -
-          0.025 * L1[t - 1] +
+          0.1 * W2 -
+          0.25 * W3 +
+          0.4 * L3[t] +
+          0.15 * L4[t] +
+          0.03 * L6[t] +
           1.5 * A[t - 1] +
-          1 * A[t - 2]
+          0.05 * L5[t - 2] +
+          0.9 * A[t - 2]
       )
     ) +
     node(
@@ -129,18 +177,19 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       t = 4:max_time,
       distr = "rbern",
       prob = plogis(
-        -0.6 +
+        -0.2 -
+          0.5 * t +
+          0.05 * t * t +
           0.05 * W1 +
-          0.1 * W2 +
-          -0.3 * W3 +
-          0.025 * L1[t] +
-          -0.05 * L2[t] +
-          0.6 * L3[t] +
-          0.15 * L4[t] -
-          0.025 * L1[t - 1] +
+          0.1 * W2 -
+          0.25 * W3 +
+          0.4 * L3[t] +
+          0.15 * L4[t] +
+          0.03 * L6[t] +
           1.5 * A[t - 1] +
-          1 * A[t - 2] +
-          0.05 * L5[t - 3] +
+          0.05 * L5[t - 2] +
+          0.9 * A[t - 2] -
+          0.05 * L1[t - 3] +
           0.8 * A[t - 3]
       )
     ) +
@@ -150,15 +199,14 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       t = 1,
       distr = "rbern",
       prob = plogis(
-        -1.7 -
-          1.3 * t +
-          0.15 * t * t +
-          0.1 * W1 -
-          0.2 * L1[t] -
-          0.2 * L2[t] +
-          0.05 * L4[t] +
-          0.05 * L5[t] -
-          0.15 * A[t]
+        -2.5 -
+          0.5 * t +
+          0.075 * t * t -
+          0.1 * W2 -
+          0.1 * L1[t] -
+          0.3 * L3[t] +
+          0.2 * L6[t] +
+          0.1 * A[t]
       )
     ) +
     node(
@@ -166,17 +214,18 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       t = 2:max_time,
       distr = "rbern",
       prob = plogis(
-        -1.7 -
-          1.3 * t +
-          0.15 * t * t +
-          0.1 * W1 -
-          0.2 * L1[t] -
-          0.2 * L2[t] +
-          0.05 * L4[t] +
-          0.05 * L5[t] -
-          0.15 * A[t] +
-          0.05 * L1[t - 1] +
-          -0.25 * A[t - 1]
+        -2.5 -
+          0.5 * t +
+          0.075 * t * t -
+          0.1 * W2 -
+          0.1 * L1[t] -
+          0.3 * L3[t] +
+          0.2 * L6[t] +
+          0.1 * A[t] -
+          0.05 * L1[t - 1] -
+          0.1 * L2[t - 1] +
+          0.2 * L6[t - 1] -
+          0.2 * A[t - 1]
       )
     ) +
     ## Death
@@ -185,16 +234,18 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       t = 1,
       distr = "rbern",
       prob = plogis(
-        -3.1 +
-          -0.35 * t +
-          0.4 * W1 +
-          -0.6 * W2 +
-          0.2 * W3 +
-          0.1 * L1[t] +
-          -0.3 * L2[t] +
-          0.5 * L3[t] +
-          1.7 * L4[t] +
-          -0.1 * A[t]
+        -3.2 -
+          0.3 * t +
+          0.2 * W1 -
+          0.7 * W2 +
+          0.1 * W3 +
+          0.1 * L1[t] -
+          0.15 * L2[t] -
+          0.75 * L3[t] +
+          1.3 * L4[t] -
+          0.15 * L5[t] +
+          0.5 * L6[t] -
+          0.05 * A[t]
       )
     ) +
     node(
@@ -202,17 +253,22 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       t = 2:max_time,
       distr = "rbern",
       prob = plogis(
-        -3.1 +
-          -0.35 * t +
-          0.4 * W1 +
-          -0.6 * W2 +
-          0.2 * W3 +
-          0.1 * L1[t] +
-          -0.3 * L2[t] +
-          0.5 * L3[t] +
-          1.7 * L4[t] +
-          -0.1 * A[t] +
-          0.1 * L5[t - 1]
+        -3.2 -
+          0.3 * t +
+          0.2 * W1 -
+          0.7 * W2 +
+          0.1 * W3 +
+          0.1 * L1[t] -
+          0.15 * L2[t] -
+          0.75 * L3[t] +
+          1.3 * L4[t] -
+          0.15 * L5[t] +
+          0.5 * L6[t] -
+          0.05 * A[t] -
+          0.5 * L1[t - 1] -
+          0.2 * L2[t - 1] +
+          0.3 * L5[t - 1] -
+          0.25 * A[t - 1]
       )
     ) +
     ## Outcome
@@ -222,40 +278,69 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       distr = "rbern",
       prob = (1 - D[t]) *
         plogis(
-          -4 +
-            -0.07 * t +
-            0.035 * t * t +
+          -3.75 -
+            0.04 * t +
+            0.025 * t * t +
             0.15 * W1 +
-            0.4 * W2 +
-            0.05 * W3 +
-            -0.5 * L1[t] +
-            -0.6 * L2[t] +
-            0.025 * L4[t] +
-            -0.6 * L5[t] +
-            -0.2 * A[t]
+            0.05 * W2 +
+            0.05 * W3 -
+            0.3 * L1[t] -
+            0.15 * L2[t] -
+            0.3 * L3[t] -
+            0.2 * L5[t] +
+            0.3 * L6[t] -
+            0.2 * A[t]
         ),
       EFU = TRUE
     ) +
     node(
       "Y",
-      t = 2:3,
+      t = 2,
       distr = "rbern",
       prob = (1 - D[t]) *
         plogis(
-          -4 +
-            -0.07 * t +
-            0.035 * t * t +
+          -3.75 -
+            0.04 * t +
+            0.025 * t * t +
             0.15 * W1 +
-            0.4 * W2 +
-            0.05 * W3 +
-            -0.5 * L1[t] +
-            -0.6 * L2[t] +
-            0.025 * L4[t] +
-            -0.6 * L5[t] +
-            -0.2 * A[t] +
-            0.05 * L1[t - 1] +
-            -0.05 * L5[t - 1] +
-            -0.05 * A[t - 1]
+            0.05 * W2 +
+            0.05 * W3 -
+            0.3 * L1[t] -
+            0.15 * L2[t] -
+            0.3 * L3[t] -
+            0.2 * L5[t] +
+            0.3 * L6[t] -
+            0.2 * A[t] -
+            0.2 * L1[t - 1] -
+            0.2 * L2[t - 1] -
+            0.2 * L5[t - 1]
+        ),
+      EFU = TRUE
+    ) +
+    node(
+      "Y",
+      t = 3,
+      distr = "rbern",
+      prob = (1 - D[t]) *
+        plogis(
+          -3.75 -
+            0.04 * t +
+            0.025 * t * t +
+            0.15 * W1 +
+            0.05 * W2 +
+            0.05 * W3 -
+            0.3 * L1[t] -
+            0.15 * L2[t] -
+            0.3 * L3[t] -
+            0.2 * L5[t] +
+            0.3 * L6[t] -
+            0.2 * A[t] -
+            0.2 * L1[t - 1] -
+            0.2 * L2[t - 1] -
+            0.2 * L5[t - 1] +
+            0.3 * L2[t - 2] +
+            0.15 * L5[t - 2] -
+            0.15 * A[t - 2]
         ),
       EFU = TRUE
     ) +
@@ -265,22 +350,25 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
       distr = "rbern",
       prob = (1 - D[t]) *
         plogis(
-          -4 +
-            -0.07 * t +
-            0.035 * t * t +
+          -3.75 -
+            0.04 * t +
+            0.025 * t * t +
             0.15 * W1 +
-            0.4 * W2 +
-            0.05 * W3 +
-            -0.5 * L1[t] +
-            -0.6 * L2[t] +
-            0.025 * L4[t] +
-            -0.6 * L5[t] +
-            -0.2 * A[t] +
-            0.05 * L1[t - 1] +
-            -0.05 * L5[t - 1] +
-            -0.05 * A[t - 1] +
-            -0.1 * A[t - 2] +
-            0.05 * L5[t - 3]
+            0.05 * W2 +
+            0.05 * W3 -
+            0.3 * L1[t] -
+            0.15 * L2[t] -
+            0.3 * L3[t] -
+            0.2 * L5[t] +
+            0.3 * L6[t] -
+            0.2 * A[t] -
+            0.2 * L1[t - 1] -
+            0.2 * L2[t - 1] -
+            0.2 * L5[t - 1] +
+            0.3 * L2[t - 2] +
+            0.15 * L5[t - 2] -
+            0.15 * A[t - 2] +
+            0.3 * A[t - 3]
         ),
       EFU = TRUE
     )
@@ -316,6 +404,9 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
     list(data = natural, true_risk = true_risk)
   }
 }
+
+## Function to deterministically impute events. E.g., if Y_t = 1, then Y_{t+1} = 1.
+## Censoring precludes observation of later events. Y is set to zero after death occurs.
 
 impute_events <- function(data) {
   data <- copy(as.data.table(data))

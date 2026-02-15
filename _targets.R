@@ -30,6 +30,7 @@ controller <- crew_controller_local(
 tar_option_set(
   packages = c(
     "data.table",
+    "haven",
     "rms",
     "mice",
     "ggplot2",
@@ -79,8 +80,8 @@ list(
     nice(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
-      covtypes = c("normal", "normal", "absorbing", "absorbing", "normal"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+      covtypes = c("normal", "normal", "absorbing", "absorbing", "normal", "normal"),
       markov_vars = c("L3", "L4"),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
@@ -93,7 +94,7 @@ list(
     ipw(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
       markov_vars = c("L3", "L4"),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
@@ -106,7 +107,7 @@ list(
     smoothed_ice(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
       markov_vars = c("L3", "L4"),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE,
@@ -115,18 +116,18 @@ list(
     pattern = map(sim_df)
   ),
   # SDR ice
-  tar_target(
-    sdr_estimates_sim,
-    sdr(
-      sim_df,
-      baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5"),
-      skip_AV2 = FALSE,
-      strategy = "always_treat",
-      shift_events_forward_one = FALSE
-    ),
-    pattern = map(sim_df)
-  ),
+  # tar_target(
+  #   sdr_estimates_sim,
+  #   sdr(
+  #     sim_df,
+  #     baseline_covs = c("W1", "W2", "W3"),
+  #     time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+  #     skip_AV2 = FALSE,
+  #     strategy = "always_treat",
+  #     shift_events_forward_one = FALSE
+  #   ),
+  #   pattern = map(sim_df)
+  # ),
   ### REAL DATA ###
   # merge datasets
   tar_target(joined, make_dataset()),
@@ -187,6 +188,42 @@ list(
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       total_effect = TRUE
+    )
+  ),
+  tar_target(
+    ipw_estimates,
+    ipw(
+      df_est,
+      baseline_covs = baseline_covariates,
+      time_varying_covs = time_varying_covariates,
+      markov_vars = c("CVD_protocol", "Cancer", "Live_Alone", "Live_Others"),
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE
+    )
+  ),
+  tar_target(
+    nice_estimates,
+    nice(
+      df_est,
+      baseline_covs = baseline_covariates,
+      time_varying_covs = time_varying_covariates,
+      covtypes = c(
+        "binary",
+        "normal",
+        "normal",
+        "bounded normal",
+        "normal",
+        "bounded normal",
+        "normal",
+        "bounded normal",
+        "absorbing",
+        "absorbing",
+        "binary",
+        "binary"
+      ),
+      markov_vars = c("CVD_protocol", "Cancer", "Live_Alone", "Live_Others"),
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE
     )
   )
 )
