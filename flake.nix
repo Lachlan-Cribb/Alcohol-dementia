@@ -45,6 +45,7 @@
               visNetwork
               rms
               simcausal
+              haven
             ]);
         };
       }

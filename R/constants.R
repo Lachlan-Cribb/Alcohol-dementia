@@ -20,7 +20,8 @@ baseline_covariates <- c(
   "BL_SDMT",
   "BL_CesdOverall",
   "Pt_decileIRSAD_aus",
-  "Pt_rurality_aus"
+  "Pt_rurality_aus",
+  "BL_Frailty_DAI50"
 )
 
 time_varying_covariates <- c(
@@ -35,5 +36,6 @@ time_varying_covariates <- c(
   "Cancer",
   "CVD_protocol",
   "Live_Alone",
-  "Live_Others"
+  "Live_Others",
+  "Frailty_DAI50"
 )

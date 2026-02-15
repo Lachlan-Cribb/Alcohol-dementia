@@ -152,6 +152,20 @@ make_dataset <- function() {
 
   cvd <- cvd[, list(shared_monash_id, CVD_protocol, CVD_protocol_DSR)]
 
+  ### Frailty ###
+
+  frailty <- read_stata(file.path(
+    data_dir,
+    "../For_Lachlan/3. Final_Aung_Edited_FI_FrailtyVariables_Only_Longitudinal_XT06_v2_Feb_2026.dta"
+  ))
+
+  setDT(frailty)
+
+  setnames(frailty, "Safehaven", "shared_monash_id")
+
+  frailty <- frailty[, .SD, .SDcols = patterns("shared_monash_id|_DAI50$")]
+  frailty <- frailty[, .SD, .SDcols = !patterns("^AV12|^AV13")]
+
   ### Derived variables - TO DO - IRSAD ###
 
   ### Merge data ###
@@ -168,7 +182,8 @@ make_dataset <- function() {
     cesd,
     visits,
     outcomes,
-    cvd
+    cvd,
+    frailty
   )
 
   joined <- Reduce(
