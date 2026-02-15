@@ -25,7 +25,7 @@ sdr <- function(
   data <- as.data.frame(data)
 
   # LMTP
-  lmtp_out <- lmtp_survival(
+  lmtp_out <- lmtp_curve(
     data,
     trt = trt_vars,
     outcome = outcome_vars,
@@ -33,11 +33,11 @@ sdr <- function(
     time_vary = time_vary,
     cens = cens_vars,
     compete = compete_vars,
-    estimator = "lmtp_sdr",
     shift = intervention,
     mtp = FALSE,
-    learners_outcome = c("SL.glm", "SL.glmnet", "SL.mean"),
-    learners_trt = c("SL.glm", "SL.glmnet", "SL.mean"),
+    learners_outcome = c("glm", "mean"),
+    learners_trt = c("glm", "mean"),
+    folds = 10,
     control = lmtp_control(.discrete = FALSE)
   )
 

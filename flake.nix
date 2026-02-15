@@ -44,6 +44,49 @@
                   jsonlite
                 ];
               })
+              (pkgs.rPackages.buildRPackage {
+                name = "lmtp";
+                src = pkgs.fetchFromGitHub {
+                  owner = "Lachlan-Cribb";
+                  repo = "lmtp";
+                  rev = "579436b6caee2db75b7a47123ab764c3162faea6";
+                  sha256 = "sha256-5XukVYr5AY72NB/7y/2pvCSO7/TQca9Fw3XOfQdVNUU=";
+                };
+                propagatedBuildInputs = with pkgs.rPackages; [
+                  (pkgs.rPackages.buildRPackage {
+                    name = "mlr3superlearner";
+                    src = pkgs.fetchFromGitHub {
+                      owner = "nt-williams";
+                      repo = "mlr3superlearner";
+                      rev = "e56a4cbc29e6858ec045fdaf3423de6a3e43a330";
+                      sha256 = "sha256-N+1WvLnwq1Z6cZmf3w8zeX3Qha1NLbdOpm2u3YcK4Lg=";
+                    };
+                    propagatedBuildInputs = with pkgs.rPackages; [
+                      checkmate
+                      lgr
+                      mlr3
+                      data_table
+                      purrr
+                      cli
+                      glmnet
+                      mlr3learners
+                    ];
+                  })
+                  nnls
+                  cli
+                  R6
+                  generics
+                  origami
+                  future
+                  progressr
+                  data_table
+                  checkmate
+                  SuperLearner
+                  isotone
+                  ife
+                  lifecycle
+                ];
+              })
               quarto
               languageserver
               dotenv
