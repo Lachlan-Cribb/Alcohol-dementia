@@ -6,8 +6,7 @@ outcome_form <- function(
   max_time,
   lag_time = 0,
   drop_time = FALSE,
-  markov = 0,
-  markov_vars = NULL
+  num_lags = NULL
 ) {
   if (!drop_time) {
     formula <- as.formula(paste0(
@@ -34,8 +33,7 @@ outcome_form <- function(
     time_varying_covs,
     lag_time,
     max_time,
-    markov = markov,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
   if (nchar(lags) > 0) {
     update(formula, paste0("~ . + ", current_covs, " + ", lags))
@@ -52,8 +50,7 @@ covariate_form <- function(
   time_varying_covs,
   max_time,
   lag_time = 0,
-  markov = 0,
-  markov_vars = NULL
+  num_lags = NULL
 ) {
   formulas <- list()
   for (i in seq_len(length(time_varying_covs))) {
@@ -82,8 +79,7 @@ covariate_form <- function(
       time_varying_covs,
       lag_time,
       max_time,
-      markov = markov,
-      markov_vars = markov_vars
+      num_lags = num_lags
     )
     if (nchar(lags) > 0) {
       formula <- update(formula, paste0("~ . + ", lags))
@@ -97,25 +93,21 @@ get_lags <- function(
   time_varying_covs,
   lag_time,
   max_time,
-  markov,
-  markov_vars
+  num_lags = NULL
 ) {
-  lag_list <- lapply(time_varying_covs, \(var) {
-    # limit lags for markov variables
-    if (var %in% markov_vars) {
-      max_lag <- min(markov + lag_time, max_time - 1)
+  lag_list <- lapply(seq_along(time_varying_covs), \(i) {
+    var <- time_varying_covs[i]
+    start <- max(1L, lag_time)
+    if (!is.null(num_lags) && var %in% names(num_lags)) {
+      end <- min(start + num_lags[[var]] - 1L, max_time - 1L)
     } else {
-      max_lag <- max_time - 1
+      end <- max_time - 1L
     }
-    if (max_lag >= 1) {
-      lags <- paste0("lag", 1:max_lag, "_", var)
+    if (start <= end) {
+      paste0("lag", start:end, "_", var)
     } else {
-      lags <- character(0)
+      character(0)
     }
-    if (lag_time > 1 && length(lags) >= lag_time - 1) {
-      lags <- lags[-(1:(lag_time - 1))]
-    }
-    lags
   })
   paste0(unlist(lag_list), collapse = " + ")
 }

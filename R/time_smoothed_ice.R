@@ -3,10 +3,10 @@ smoothed_ice <- function(
   data,
   baseline_covs,
   time_varying_covs,
-  markov_vars,
   skip_AV2 = TRUE,
   total_effect = TRUE,
-  shift_events_forward_one = TRUE
+  shift_events_forward_one = TRUE,
+  num_lags = NULL
 ) {
   # dataset to long (person period) format
   data <- wide_to_long(
@@ -42,13 +42,16 @@ smoothed_ice <- function(
 
   # Outcome fit
   tv_covs <- c(time_varying_covs, "A")
+  if (!is.null(num_lags)) {
+    names(num_lags) <- time_varying_covs
+  }
   form <- outcome_form(
     "time",
     "Y",
     baseline_covs,
     tv_covs,
     max_time,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
   # fit model for observations that are at risk and uncensored
   subset <- data$C == 1 & data$N == 1 & data$D == 0
@@ -93,8 +96,7 @@ smoothed_ice <- function(
         tv_covs,
         max_time,
         l,
-        markov = 0,
-        markov_vars = markov_vars
+        num_lags = num_lags
       )
       form1 <- update(form0, Y1 ~ .)
 

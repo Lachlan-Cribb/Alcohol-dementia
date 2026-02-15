@@ -2,9 +2,9 @@ ipw <- function(
   data,
   baseline_covs,
   time_varying_covs,
-  markov_vars,
   skip_AV2 = TRUE,
-  shift_events_forward_one = TRUE
+  shift_events_forward_one = TRUE,
+  num_lags = NULL
 ) {
   # dataset to long (person period) format
   data <- wide_to_long(
@@ -25,6 +25,9 @@ ipw <- function(
   data <- create_lags(data, c("C", "Y"), fill = 1)
 
   # Estimate weights
+  if (!is.null(num_lags)) {
+    names(num_lags) <- time_varying_covs
+  }
   C_covs <- c(time_varying_covs, "A")
   weights <- estimate_weights(
     data,
@@ -32,7 +35,7 @@ ipw <- function(
     time_varying_covs,
     C_covs,
     max_time,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
   data <- weights$data
 
@@ -110,7 +113,7 @@ ipw <- function(
   ][]
 }
 
-estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, markov_vars) {
+estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, num_lags = NULL) {
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
   A_form <- outcome_form(
     "time",
@@ -119,7 +122,7 @@ estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, mark
     A_covs,
     max_time,
     lag_time = 0,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
   A_model <- glm(A_form, data = data, family = binomial())
   data[, prob_A := predict(A_model, newdata = data, type = "response")]
@@ -140,7 +143,7 @@ estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, mark
     C_covs,
     max_time,
     lag_time = 0,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
   C_model <- glm(C_form, data = data, family = binomial())
   data[, prob_C := predict(C_model, newdata = data, type = "response")]

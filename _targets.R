@@ -82,7 +82,7 @@ list(
       baseline_covs = c("W1", "W2", "W3"),
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
       covtypes = c("normal", "normal", "absorbing", "absorbing", "normal", "normal"),
-      markov_vars = c("L3", "L4"),
+      num_lags = c(5, 5, 0, 0, 5, 5),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -95,7 +95,7 @@ list(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      markov_vars = c("L3", "L4"),
+      num_lags = c(5, 5, 0, 0, 5, 5),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -108,26 +108,25 @@ list(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      markov_vars = c("L3", "L4"),
+      num_lags = c(5, 5, 0, 0, 5, 5),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE,
       total_effect = TRUE
     ),
     pattern = map(sim_df)
   ),
-  # SDR ice
-  # tar_target(
-  #   sdr_estimates_sim,
-  #   sdr(
-  #     sim_df,
-  #     baseline_covs = c("W1", "W2", "W3"),
-  #     time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-  #     skip_AV2 = FALSE,
-  #     strategy = "always_treat",
-  #     shift_events_forward_one = FALSE
-  #   ),
-  #   pattern = map(sim_df)
-  # ),
+  # time smoothed SDR ice
+  tar_target(
+    sdr_estimates_sim,
+    smoothed_sdr(
+      sim_df,
+      baseline_covs = c("W1", "W2", "W3"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+      num_lags = 5,
+      strategy = "always_treat"
+    ),
+    pattern = map(sim_df)
+  ),
   ### REAL DATA ###
   # merge datasets
   tar_target(joined, make_dataset()),
@@ -184,7 +183,6 @@ list(
       df_est,
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
-      markov_vars = c("CVD_protocol", "Cancer", "Live_Alone", "Live_Others"),
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       total_effect = TRUE
@@ -196,7 +194,6 @@ list(
       df_est,
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
-      markov_vars = c("CVD_protocol", "Cancer", "Live_Alone", "Live_Others"),
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
     )
@@ -221,7 +218,6 @@ list(
         "binary",
         "binary"
       ),
-      markov_vars = c("CVD_protocol", "Cancer", "Live_Alone", "Live_Others"),
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
     )

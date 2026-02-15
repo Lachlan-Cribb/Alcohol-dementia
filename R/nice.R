@@ -3,9 +3,9 @@ nice <- function(
   baseline_covs,
   time_varying_covs,
   covtypes,
-  markov_vars,
   skip_AV2 = TRUE,
-  shift_events_forward_one = TRUE
+  shift_events_forward_one = TRUE,
+  num_lags = NULL
 ) {
   # dataset to long (person period) format
   data <- wide_to_long(
@@ -27,12 +27,15 @@ nice <- function(
 
   # models
   all_time_varying_covs <- c(time_varying_covs, "A")
+  if (!is.null(num_lags)) {
+    names(num_lags) <- time_varying_covs
+  }
   covmodels <- covariate_form(
     "time",
     baseline_covs,
     all_time_varying_covs,
     max_time,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
   ymodel <- outcome_form(
     "time",
@@ -40,7 +43,7 @@ nice <- function(
     baseline_covs,
     all_time_varying_covs,
     max_time,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
   dmodel <- outcome_form(
     "time",
@@ -48,7 +51,7 @@ nice <- function(
     baseline_covs,
     all_time_varying_covs,
     max_time,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
   cmodel <- outcome_form(
     "time",
@@ -56,7 +59,7 @@ nice <- function(
     baseline_covs,
     all_time_varying_covs,
     max_time,
-    markov_vars = markov_vars
+    num_lags = num_lags
   )
 
   # covariate arguments
