@@ -35,7 +35,7 @@ ipw <- function(
     time_varying_covs,
     C_covs,
     max_time,
-    num_lags = num_lags
+    n_lags = num_lags
   )
   data <- weights$data
 
@@ -113,17 +113,9 @@ ipw <- function(
   ][]
 }
 
-estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, num_lags = NULL) {
+estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, n_lags = NULL) {
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
-  A_form <- outcome_form(
-    "time",
-    "A",
-    baseline_covs,
-    A_covs,
-    max_time,
-    lag_time = 0,
-    num_lags = num_lags
-  )
+  A_form <- outcome_form("time", "A", baseline_covs, A_covs, max_time, n_lags = n_lags)
   A_model <- glm(A_form, data = data, family = binomial())
   data[, prob_A := predict(A_model, newdata = data, type = "response")]
 
@@ -142,8 +134,8 @@ estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, num_
     baseline_covs,
     C_covs,
     max_time,
-    lag_time = 0,
-    num_lags = num_lags
+    iter = 0,
+    n_lags = n_lags
   )
   C_model <- glm(C_form, data = data, family = binomial())
   data[, prob_C := predict(C_model, newdata = data, type = "response")]

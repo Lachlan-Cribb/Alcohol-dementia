@@ -35,7 +35,7 @@ nice <- function(
     baseline_covs,
     all_time_varying_covs,
     max_time,
-    num_lags = num_lags
+    n_lags = num_lags
   )
   ymodel <- outcome_form(
     "time",
@@ -43,7 +43,7 @@ nice <- function(
     baseline_covs,
     all_time_varying_covs,
     max_time,
-    num_lags = num_lags
+    n_lags = num_lags
   )
   dmodel <- outcome_form(
     "time",
@@ -51,7 +51,7 @@ nice <- function(
     baseline_covs,
     all_time_varying_covs,
     max_time,
-    num_lags = num_lags
+    n_lags = num_lags
   )
   cmodel <- outcome_form(
     "time",
@@ -59,7 +59,7 @@ nice <- function(
     baseline_covs,
     all_time_varying_covs,
     max_time,
-    num_lags = num_lags
+    n_lags = num_lags
   )
 
   # covariate arguments

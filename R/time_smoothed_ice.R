@@ -51,7 +51,7 @@ smoothed_ice <- function(
     baseline_covs,
     tv_covs,
     max_time,
-    num_lags = num_lags
+    n_lags = num_lags
   )
   # fit model for observations that are at risk and uncensored
   subset <- data$C == 1 & data$N == 1 & data$D == 0
@@ -96,7 +96,7 @@ smoothed_ice <- function(
         tv_covs,
         max_time,
         l,
-        num_lags = num_lags
+        n_lags = num_lags
       )
       form1 <- update(form0, Y1 ~ .)
 
