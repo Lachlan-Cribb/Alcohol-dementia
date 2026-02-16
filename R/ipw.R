@@ -49,13 +49,13 @@ ipw <- function(
   msm_Y_0 <- glm(
     (1 - Y) ~ rcs(time, time_knots),
     data = data,
-    weights = w_cens,
+    weights = w_C,
     family = quasibinomial()
   )
   msm_D_0 <- glm(
     D ~ rcs(time, time_knots),
     data = data,
-    weights = w_cens,
+    weights = w_C,
     family = quasibinomial()
   )
 
@@ -76,13 +76,13 @@ ipw <- function(
   msm_Y <- glm(
     (1 - Y) ~ rcs(time, time_knots) * rcs(cumsum_A, A_knots),
     data = data,
-    weights = w_treat,
+    weights = w_AC,
     family = quasibinomial()
   )
   msm_D <- glm(
     D ~ rcs(time, time_knots) * rcs(cumsum_A, A_knots),
     data = data,
-    weights = w_treat,
+    weights = w_AC,
     family = quasibinomial()
   )
 
@@ -115,48 +115,41 @@ ipw <- function(
 
 estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, n_lags = NULL) {
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
+  A_lags <- paste0("lag", 1:(max_time - 1), "_A")
   A_form <- outcome_form("time", "A", baseline_covs, A_covs, max_time, n_lags = n_lags)
+  A_form <- update(A_form, reformulate(c(".", A_lags)))
   A_model <- glm(A_form, data = data, family = binomial())
   data[, prob_A := predict(A_model, newdata = data, type = "response")]
-
-  # Get all treatment history lags
-  A_lags <- grep("^lag[0-9]+_A$", names(data), value = TRUE)
-
-  # Marginal treatment model for stabilization: P(A_k = 1 | Abar_{k-1}, k)
-  A_marg_form <- reformulate(c("factor(time)", A_lags), response = "A")
-  A_marg_model <- glm(A_marg_form, data = data, family = binomial())
-  data[, prob_A_marg := predict(A_marg_model, newdata = data, type = "response")]
+  data[, dens_A := ifelse(A == 1, prob_A, 1 - prob_A)]
 
   # Censoring model: P(C_k = 1 | k, Abar, Lbar)
-  C_form <- outcome_form(
-    "time",
-    "C",
-    baseline_covs,
-    C_covs,
-    max_time,
-    iter = 0,
-    n_lags = n_lags
-  )
+  C_form <- outcome_form("time", "C", baseline_covs, C_covs, max_time, iter = 0, n_lags = n_lags)
   C_model <- glm(C_form, data = data, family = binomial())
   data[, prob_C := predict(C_model, newdata = data, type = "response")]
-
-  # Marginal censoring model for stabilization: P(C_k = 1 | Abar_k, k)
-  C_marg_form <- reformulate(c("factor(time)", "A", A_lags), response = "C")
-  C_marg_model <- glm(C_marg_form, data = data, family = binomial())
-  data[, prob_C_marg := predict(C_marg_model, newdata = data, type = "response")]
 
   # Truncation threshold
   data[, threshold := sqrt(.N) * log(.N / 5), by = time]
 
-  # Stabilized censoring-only weights (for natural course)
-  data[, numer_cens := cumprod(prob_C_marg), by = id]
-  data[, denom_cens := cumprod(prob_C), by = id]
-  data[, w_cens := pmin(numer_cens / denom_cens, threshold)]
+  ## Compute stabilised weights
+  # Marginal treatment model for stabilization: P(A_k = 1 | Abar_{k-1}, k)
+  A_marg_form <- reformulate(c("time", "I(time^2)", "I(time^3)", A_lags), response = "A")
+  A_marg_model <- glm(A_marg_form, data = data, family = binomial())
+  data[, prob_A_marg := predict(A_marg_model, newdata = data, type = "response")]
+  data[, dens_A_marg := ifelse(A == 1, prob_A_marg, 1 - prob_A_marg)]
 
-  # Stabilized treatment + censoring weights (for alwaystreat)
-  data[, numer_treat := cumprod(prob_C_marg * prob_A_marg), by = id]
-  data[, denom_treat := cumprod(prob_C * prob_A), by = id]
-  data[, w_treat := pmin(numer_treat / denom_treat, threshold)]
+  # Marginal censoring model for stabilization: P(C_k = 1 | Abar_k, k)
+  C_marg_form <- reformulate(c("time", "I(time^2)", "I(time^3)", "A", A_lags), response = "C")
+  C_marg_model <- glm(C_marg_form, data = data, family = binomial())
+  data[, prob_C_marg := predict(C_marg_model, newdata = data, type = "response")]
+
+  # Stabilized censoring-only weights (for natural course)
+  data[, w_C := cumprod(prob_C_marg / prob_C), by = id]
+  data[, w_C := pmin(w_C, threshold)]
+
+  # Stabilized treatment + censoring weights (for always treat)
+  data[, w_A := cumprod(dens_A_marg / dens_A), by = id]
+  data[, w_A := pmin(w_A, threshold)]
+  data[, w_AC := pmin(w_A * w_C, threshold)]
 
   list(data = data, model = C_model)
 }
