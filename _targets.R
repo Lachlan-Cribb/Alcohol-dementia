@@ -8,7 +8,7 @@ library(qs2)
 dotenv::load_dot_env()
 data_dir <- Sys.getenv("DATA_DIR")
 cache_dir <- Sys.getenv("CACHE_DIR")
-ncpus <- 8
+ncpus <- 10
 
 # set system environment variables
 
@@ -36,7 +36,6 @@ tar_option_set(
     "ggplot2",
     "lmtp",
     "SuperLearner",
-    "mgcv",
     "glmnet",
     "earth",
     "polspline",
@@ -138,7 +137,7 @@ list(
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
       num_lags = 8,
       strategy = "always_treat",
-      learners = "SL.glm"
+      learners = "SL.bayesglm_norm"
     ),
     pattern = map(sim_df)
   ),
@@ -151,19 +150,27 @@ list(
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
       num_lags = 8,
       strategy = "always_treat",
-      learners = list(c("SL.glmnet", "SL.glm"), c("SL.glmnet", "SL.gam"))
+      learners = list(
+        c("SL.mean", "All"),
+        c("SL.bayesglm_norm", "All"),
+        c("SL.glm", "screen.glmnet"),
+        c("SL.mgcv", "screen.glmnet")
+      )
     ),
     pattern = map(sim_df)
   ),
   tar_target(
     all_sim_estimates,
-    rbindlist(list(
-      nice_estimates_sim,
-      ipw_estimates_sim,
-      smoothed_ice_estimates_sim,
-      sdr_estimates_sim,
-      sdr_estimates_sim_SL
-    ))
+    rbindlist(
+      list(
+        nice_estimates_sim,
+        ipw_estimates_sim,
+        smoothed_ice_estimates_sim,
+        tmle_estimates_sim
+        #tmle_estimates_sim_SL
+      ),
+      fill = TRUE
+    )
   ),
   tar_target(sim_results, sim_summary(all_sim_estimates, true_risk)),
   ### REAL DATA ###

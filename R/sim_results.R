@@ -15,7 +15,8 @@ sim_summary <- function(estimates, true_risk) {
       mean_estimate = mean(estimate),
       percent_bias = (mean(estimate) - mean(true)) / mean(true) * 100,
       empirical_se = sd(estimate),
-      mse = mean((estimate - true)^2)
+      mse = mean((estimate - true)^2),
+      coverage = sum(conf_high > mean(true) & conf_low < mean(true), na.rm = T)
     ),
     by = c("method", "estimand")
   ]

@@ -44,7 +44,7 @@ tmle <- function(
     estimator = "lmtp_tmle",
     mtp = FALSE,
     k = k,
-    folds = 5,
+    folds = 1,
     control = lmtp_control(.discrete = FALSE, .trim = 0.99)
   )
 
@@ -53,7 +53,7 @@ tmle <- function(
     time = tidy(lmtp_out)$time,
     estimand = ifelse(is.null(strategy), "EY0", "EY1"),
     estimate = 1 - tidy(lmtp_out)$estimate,
-    conf_low = tidy(lmtp_out)$conf.low,
-    conf_high = tidy(lmtp_out)$conf.high
+    conf_low = 1 - tidy(lmtp_out)$conf.low,
+    conf_high = 1 - tidy(lmtp_out)$conf.high
   )
 }
