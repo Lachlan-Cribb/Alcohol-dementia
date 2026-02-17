@@ -42,7 +42,8 @@ tar_option_set(
     "polspline",
     "survival",
     "gfoRmula",
-    "simcausal"
+    "simcausal",
+    "ltmle"
   ),
   format = "qs",
   controller = controller,
@@ -115,21 +116,54 @@ list(
     ),
     pattern = map(sim_df)
   ),
-  # time smoothed SDR ice
+  # time smoothed TMLE
   tar_target(
-    sdr_estimates_sim,
-    smoothed_sdr(
+    smoothed_tmle_estimates_sim,
+    smoothed_tmle(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      num_lags = 3,
-      strategy = "always_treat"
+      num_lags = c(8, 8, 0, 0, 8, 8),
+      skip_AV2 = FALSE,
+      shift_events_forward_one = FALSE
+    ),
+    pattern = map(sim_df)
+  ),
+  # TMLE with glm's
+  tar_target(
+    tmle_estimates_sim,
+    tmle(
+      sim_df,
+      baseline_covs = c("W1", "W2", "W3"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+      num_lags = 8,
+      strategy = "always_treat",
+      learners = "SL.glm"
+    ),
+    pattern = map(sim_df)
+  ),
+  # TMLE with superlearner screening
+  tar_target(
+    tmle_estimates_sim_SL,
+    tmle(
+      sim_df,
+      baseline_covs = c("W1", "W2", "W3"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+      num_lags = 8,
+      strategy = "always_treat",
+      learners = list(c("SL.glmnet", "SL.glm"), c("SL.glmnet", "SL.gam"))
     ),
     pattern = map(sim_df)
   ),
   tar_target(
     all_sim_estimates,
-    rbindlist(list(nice_estimates_sim, ipw_estimates_sim, smoothed_ice_estimates_sim))
+    rbindlist(list(
+      nice_estimates_sim,
+      ipw_estimates_sim,
+      smoothed_ice_estimates_sim,
+      sdr_estimates_sim,
+      sdr_estimates_sim_SL
+    ))
   ),
   tar_target(sim_results, sim_summary(all_sim_estimates, true_risk)),
   ### REAL DATA ###
