@@ -1,9 +1,10 @@
-smoothed_sdr <- function(
+tmle <- function(
   data,
   baseline_covs,
   time_varying_covs,
   num_lags = NULL,
-  strategy
+  strategy,
+  learners
 ) {
   # arguments
   trt_vars <- grep("A_", names(data), value = TRUE)
@@ -12,7 +13,7 @@ smoothed_sdr <- function(
   compete_vars <- grep("D_", names(data), value = TRUE)
   times <- as.integer(sub("Y_", "", outcome_vars))
   time_vary <- lapply(times, \(k) paste0(time_varying_covs, "_", k))
-  if (strategy == "natural") {
+  if (is.null(strategy)) {
     intervention <- NULL
   } else {
     intervention <- static_binary_on
@@ -29,7 +30,7 @@ smoothed_sdr <- function(
   data <- as.data.frame(data)
 
   # LMTP
-  lmtp_out <- lmtp_curve(
+  lmtp_out <- lmtp_survival(
     data,
     trt = trt_vars,
     outcome = outcome_vars,
@@ -38,17 +39,18 @@ smoothed_sdr <- function(
     cens = cens_vars,
     compete = compete_vars,
     shift = intervention,
-    outcome_type = "survival",
+    learners_outcome = learners,
+    learners_trt = learners,
+    estimator = "lmtp_tmle",
     mtp = FALSE,
     k = k,
-    learners_outcome = "glm",
-    learners_trt = "glm",
     folds = 10
   )
 
   data.table(
+    method = ifelse(learners == "SL.glm", "tmle_glm", "tmle_SL"),
     time = tidy(lmtp_out)$time,
-    risk = 1 - tidy(lmtp_out)$estimate,
-    A = ifelse(strategy == "natural", 0, 1)
+    estimand = ifelse(is.null(strategy), "EY0", "EY1"),
+    estimate = 1 - tidy(lmtp_out)$estimate
   )
 }
