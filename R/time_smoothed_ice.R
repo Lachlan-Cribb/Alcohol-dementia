@@ -59,14 +59,14 @@ smoothed_ice <- function(
 
   # predict for those uncensored at previous time and with no event
   observed <- data$lag1_C == 1
-  data[observed, Y0 := get_pred(data[observed], time = 0, model, intervention = "natural")]
-  data[observed, Y1 := get_pred(data[observed], time = 0, model, intervention = 1)]
+  data[observed, Y0 := get_pred(data[observed], iter = 0, model)]
+  data[observed, Y1 := get_pred(data[observed], iter = 0, model, intervention = 1)]
   # set pseudo outcome to 0 if previoue event and to 1 if previous competing event
   data[observed, Y0 := fcase(lag1_Y == 0, 0, D == 1, 1, default = Y0)]
   data[observed, Y1 := fcase(lag1_Y == 0, 0, D == 1, 1, default = Y1)]
 
   # Loop through time points
-  data$s <- data$time
+  data[, s := time]
   times <- seq_along(unique(data$time))
   risk <- list()
   for (l in times) {
@@ -103,7 +103,7 @@ smoothed_ice <- function(
       # drop time if final iteration
       if (l == max_time - 1) {
         form0 <- update(form0, Y0 ~ . - s - I(s^2) - I(s^3))
-        form1 <- update(form1, Y0 ~ . - s - I(s^2) - I(s^3))
+        form1 <- update(form1, Y1 ~ . - s - I(s^2) - I(s^3))
       }
 
       # Get lagged indicators for at-risk status and events
@@ -125,8 +125,8 @@ smoothed_ice <- function(
 
       # predict for those uncensored at previous time and with no event
       observed <- data$C_s == 1
-      data[observed, Y0 := get_pred(data[observed], time = l, model0, intervention = "natural")]
-      data[observed, Y1 := get_pred(data[observed], time = l, model1, intervention = 1)]
+      data[observed, Y0 := get_pred(data[observed], iter = l, model0)]
+      data[observed, Y1 := get_pred(data[observed], iter = l, model1, intervention = 1)]
       # set pseudo outcome to 0 if previoue event and to 1 if previous competing event
       data[observed, Y0 := fcase(Y_s == 0, 0, D_s1 == 1, 1, default = Y0)]
       data[observed, Y1 := fcase(Y_s == 0, 0, D_s1 == 1, 1, default = Y1)]
@@ -146,16 +146,16 @@ smoothed_ice <- function(
 
 get_pred <- function(
   data,
-  time,
+  iter,
   model,
-  intervention
+  intervention = NULL
 ) {
   newdata <- copy(data)
   intervene_cols <- grep("^A$|_A", names(data), value = TRUE)
   # Set treatment to 1 for "always treat" intervention
-  if (!intervention == "natural") {
+  if (!is.null(intervention)) {
     newdata[, (intervene_cols) := intervention]
   }
-  # For intervention == 0 (natural course), use observed A values
+  # For natural course, use observed A values
   predict(model, newdata = newdata, type = "response")
 }
