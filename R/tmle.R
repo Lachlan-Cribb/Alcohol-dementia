@@ -44,13 +44,16 @@ tmle <- function(
     estimator = "lmtp_tmle",
     mtp = FALSE,
     k = k,
-    folds = 10
+    folds = 5,
+    control = lmtp_control(.discrete = FALSE, .trim = 0.99)
   )
 
   data.table(
-    method = ifelse(learners == "SL.glm", "tmle_glm", "tmle_SL"),
+    method = if (identical(learners, "SL.glm")) "tmle_glm" else "tmle_SL",
     time = tidy(lmtp_out)$time,
     estimand = ifelse(is.null(strategy), "EY0", "EY1"),
-    estimate = 1 - tidy(lmtp_out)$estimate
+    estimate = 1 - tidy(lmtp_out)$estimate,
+    conf_low = tidy(lmtp_out)$conf.low,
+    conf_high = tidy(lmtp_out)$conf.high
   )
 }
