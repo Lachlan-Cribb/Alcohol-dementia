@@ -104,9 +104,16 @@ nice <- function(
   estimates <- do.call(gformula, gformula_args)
 
   # return tidy results
-  data.table(
+  dt <- data.table(
     time = estimates$result$k + 1,
-    A = as.character(estimates$result$`Interv.`),
+    interv = estimates$result$`Interv.`,
     risk = estimates$result$`g-form risk`
   )
+  result <- dcast(dt, time ~ interv, value.var = "risk")
+  setnames(result, c("time", "EYA", "EY1"))
+  result[, RR := EY1 / EYA]
+  result <- melt(result, id.vars = "time", variable.name = "estimand", value.name = "estimate")
+  result[, method := "nice"]
+  setorder(result, time)
+  result[, .(method, time, estimand, estimate)]
 }

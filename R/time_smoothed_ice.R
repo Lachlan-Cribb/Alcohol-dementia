@@ -54,8 +54,8 @@ smoothed_ice <- function(
     n_lags = num_lags
   )
   # fit model for observations that are at risk and uncensored
-  subset <- data$C == 1 & data$N == 1 & data$D == 0
-  model <- glm(form, data = data[subset], family = binomial())
+  at_risk <- data$C == 1 & data$N == 1 & data$D == 0
+  model <- glm(form, data = data[at_risk], family = binomial())
 
   # predict for those uncensored at previous time and with no event
   observed <- data$lag1_C == 1
@@ -119,9 +119,9 @@ smoothed_ice <- function(
       data <- data[s > 0]
 
       # Fit models
-      subset <- data$C_s1 == 1 & data$N_s == 1 & data$D_s1 == 0
-      model0 <- glm(form0, data = data[subset], family = quasibinomial())
-      model1 <- glm(form1, data = data[subset], family = quasibinomial())
+      at_risk <- data$C_s1 == 1 & data$N_s == 1 & data$D_s1 == 0
+      model0 <- glm(form0, data = data[at_risk], family = quasibinomial())
+      model1 <- glm(form1, data = data[at_risk], family = quasibinomial())
 
       # predict for those uncensored at previous time and with no event
       observed <- data$C_s == 1
@@ -134,12 +134,14 @@ smoothed_ice <- function(
   }
   result <- rbindlist(risk)
   result[, time := seq_len(.N)]
-  result <- melt(result, id.vars = "time", value.name = "risk")
-  result[, A := sub("Y", "", variable)]
-  result[, variable := NULL]
-  result[, risk := 1 - risk]
+  result[, `:=`(Y1 = 1 - Y1, Y0 = 1 - Y0)]
+  result[, RR := Y1 / Y0]
+  result <- melt(result, id.vars = "time", value.name = "estimate", variable.name = "estimand")
+  result[, estimand := as.character(estimand)]
+  result[, estimand := fcase(estimand == "Y0", "EYA", estimand == "Y1", "EY1", default = estimand)]
+  result[, method := "smoothed_ice"]
   setorder(result, time)
-  result[, .(time, A, risk)]
+  result[, .(method, time, estimand, estimate)]
 }
 
 get_pred <- function(

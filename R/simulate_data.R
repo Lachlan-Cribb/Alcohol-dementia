@@ -375,13 +375,11 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
 
   dag <- set.DAG(D)
 
-  ## natural simulated data
-
-  natural <- simobs(dag, n, rndseed = seed)
-  natural <- impute_events(natural)
-  setnames(natural, "ID", "id")
-
   if (!true_risk) {
+    ## natural simulated data
+    natural <- simobs(dag, n, rndseed = seed)
+    natural <- impute_events(natural)
+    setnames(natural, "ID", "id")
     natural
   } else {
     ## Intervention node
@@ -390,18 +388,25 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
     C0 <- node("C", t = 1:max_time, distr = "rbern", prob = 0)
 
     dag <- dag + action("A1", nodes = c(A1, C0))
+    dag <- dag + action("C0", nodes = C0)
 
     ## True risk
 
-    sim_A1 <- sim(dag, actions = "A1", n = 1000000, rndseed = seed)
+    sim_A1 <- sim(dag, actions = "A1", n = n, rndseed = seed)
+    sim_C0 <- sim(dag, actions = "C0", n = n, rndseed = seed)
 
     sim_A1 <- lapply(sim_A1, \(x) as.data.frame(impute_events(x)))
+    sim_C0 <- lapply(sim_C0, \(x) as.data.frame(impute_events(x)))
 
     dag <- set.targetE(dag, outcome = "Y", t = max_time, param = "A1")
+    EY1 <- eval.target(dag, data = sim_A1)$res
 
-    true_risk <- eval.target(dag, data = sim_A1)$res
+    dag <- set.targetE(dag, outcome = "Y", t = max_time, param = "C0")
+    EYA <- eval.target(dag, data = sim_C0)$res
 
-    list(data = natural, true_risk = true_risk)
+    RR <- EY1 / EYA
+
+    data.table(EY1 = EY1, EYA = EYA, RR = RR)
   }
 }
 

@@ -103,14 +103,16 @@ ipw <- function(
     )
   ]
 
-  melt(
-    result[, .(time, risk_0, risk_1)],
+  result[, RR := risk_1 / risk_0]
+  result <- melt(
+    result[, .(time, EYA = risk_0, EY1 = risk_1, RR)],
     id.vars = "time",
-    variable.name = "A",
-    value.name = "risk"
-  )[,
-    A := fifelse(A == "risk_1", 1L, 0L)
-  ][]
+    variable.name = "estimand",
+    value.name = "estimate"
+  )
+  result[, method := "ipw"]
+  setorder(result, time)
+  result[, .(method, time, estimand, estimate)]
 }
 
 estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, n_lags = NULL) {

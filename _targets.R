@@ -60,11 +60,11 @@ list(
   tar_target(
     true_risk,
     sim_data(
-      n = 1000,
+      n = 1000000,
       max_time = 9,
       seed = 1234,
       true_risk = TRUE
-    )$true_risk
+    )
   ),
   # simulated data under natural course
   tar_rep(
@@ -82,7 +82,7 @@ list(
       baseline_covs = c("W1", "W2", "W3"),
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
       covtypes = c("normal", "normal", "absorbing", "absorbing", "normal", "normal"),
-      num_lags = c(5, 5, 0, 0, 5, 5),
+      num_lags = c(8, 8, 0, 0, 8, 8),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -95,7 +95,7 @@ list(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      num_lags = c(5, 5, 0, 0, 5, 5),
+      num_lags = c(8, 8, 0, 0, 8, 8),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -108,7 +108,7 @@ list(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      num_lags = c(5, 5, 0, 0, 5, 5),
+      num_lags = c(8, 8, 0, 0, 8, 8),
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE,
       total_effect = TRUE
@@ -122,11 +122,16 @@ list(
       sim_df,
       baseline_covs = c("W1", "W2", "W3"),
       time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      num_lags = 5,
+      num_lags = 3,
       strategy = "always_treat"
     ),
     pattern = map(sim_df)
   ),
+  tar_target(
+    all_sim_estimates,
+    rbindlist(list(nice_estimates_sim, ipw_estimates_sim, smoothed_ice_estimates_sim))
+  ),
+  tar_target(sim_results, sim_summary(all_sim_estimates, true_risk)),
   ### REAL DATA ###
   # merge datasets
   tar_target(joined, make_dataset()),
