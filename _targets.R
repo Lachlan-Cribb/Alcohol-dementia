@@ -144,8 +144,8 @@ list(
         c("SL.glm", "All"),
         c("SL.bayesglm_norm", "All"),
         c("SL.mgcv", "All"),
-        c("SL.glm", "screen.glmnet"),
-        c("SL.mgcv", "screen.glmnet")
+        c("SL.glm", "screen.corP3"),
+        c("SL.mgcv", "screen.corP3")
       )
     ),
     pattern = map(sim_df)
@@ -177,8 +177,8 @@ list(
         c("SL.glm", "All"),
         c("SL.bayesglm_norm", "All"),
         c("SL.mgcv", "All"),
-        c("SL.glm", "screen.glmnet"),
-        c("SL.mgcv", "screen.glmnet")
+        c("SL.glm", "screen.corP3"),
+        c("SL.mgcv", "screen.corP3")
       )
     ),
     pattern = map(sim_df)

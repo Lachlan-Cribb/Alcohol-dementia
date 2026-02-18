@@ -31,14 +31,13 @@ fit_ensemble <- function(
     }
   }
   X <- as.data.frame(data[, ..pred_cols])
-  print(names(X))
   Y <- data[[outcome]]
 
   SuperLearner(
     Y = Y,
     X = X,
     id = data$id,
-    family = binomial(),
+    family = quasibinomial(),
     SL.library = learners,
     verbose = TRUE
   )
