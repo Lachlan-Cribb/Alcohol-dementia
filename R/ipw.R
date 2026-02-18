@@ -130,7 +130,10 @@ estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, n_la
   data[, prob_C := predict(C_model, newdata = data, type = "response")]
 
   # Truncation threshold
-  data[, threshold := sqrt(.N) * log(.N / 5), by = time]
+  data[,
+    threshold := sqrt(sum(C == 1, na.rm = TRUE)) * log(sum(C == 1, na.rm = TRUE) / 5),
+    by = time
+  ]
 
   ## Compute stabilised weights
   # Marginal treatment model for stabilization: P(A_k = 1 | Abar_{k-1}, k)
