@@ -26,6 +26,9 @@ smoothed_tmle <- function(
   # set censoring to zero if earlier event
   data[, C := fcase(D == 1 | Y == 0, 1, default = C)]
 
+  # s for tracking iterations (see Sussman paper)
+  data[, s := time]
+
   # add lags to data
   data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
   data <- create_lags(data, c("C", "Y"), fill = 1)
@@ -46,13 +49,12 @@ smoothed_tmle <- function(
     num_lags,
     superlearner = superlearner,
     learners = learners
-  )$data
+  )
 
   # add lags of weights to data
   data <- create_lags(data, c("w_C", "w_AC"), fill = 1)
 
   ## First iteration (innermost expectation)
-  data[, s := time]
   tv_covs <- c(time_varying_covs, "A")
 
   ## fit model for observations that are at risk and uncensored
@@ -67,7 +69,7 @@ smoothed_tmle <- function(
       n_lags = num_lags,
       learners = learners
     )
-    print(model$coef)
+    print(paste0("outcome at iter 0: ", paste0(names(model$coef), " ", model$coef)))
   } else {
     form <- outcome_form("s", "Y", baseline_covs, tv_covs, max_time, n_lags = num_lags)
     model <- glm(form, data = data[at_risk], family = binomial())
@@ -136,6 +138,7 @@ smoothed_tmle <- function(
           n_lags = num_lags,
           learners = learners
         )
+        print(paste0("outcome at iter ", l, ": ", paste0(names(model1$coef), " ", model1$coef)))
       } else {
         # model formulas
         form0 <- outcome_form("s", "Y0", baseline_covs, tv_covs, max_time, l, n_lags = num_lags)
@@ -227,7 +230,6 @@ predict_and_update <- function(
       weights = weights,
       family = quasibinomial()
     )
-    print(coef(update_mod))
     updated_preds[time_i] <- predict(update_mod, newdata = time_subset, type = "response")
   }
   updated_preds
@@ -244,21 +246,53 @@ estimate_g <- function(
   learners,
   truncate_threshold = 0.05
 ) {
+  # subset that is uncensored and at risk at previous time
+  observed <- data$lag1_C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
+
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
-  A_lags <- paste0("lag", 1:(max_time - 1), "_A")
-  A_form <- outcome_form("time", "A", baseline_covs, A_covs, max_time, n_lags = n_lags)
-  A_form <- update(A_form, reformulate(c(".", A_lags)))
-  A_model <- glm(A_form, data = data, family = binomial())
-  data[, prob_A := predict(A_model, newdata = data, type = "response")]
+  if (superlearner) {
+    A_model <- fit_ensemble(
+      data[observed],
+      "A",
+      baseline_covs,
+      c(A_covs, "A"),
+      iter = 0,
+      n_lags = n_lags,
+      learners = learners
+    )
+    sl_newdata <- as.data.frame(data[observed][, A_model$varNames, with = FALSE])
+    data[observed, prob_A := predict(A_model, newdata = sl_newdata, onlySL = TRUE)$pred]
+    print(paste0("treatment fit: ", paste0(names(A_model$coef), " ", A_model$coef)))
+  } else {
+    A_lags <- paste0("lag", 1:(max_time - 1), "_A")
+    A_form <- outcome_form("s", "A", baseline_covs, A_covs, max_time, n_lags = n_lags)
+    A_form <- update(A_form, reformulate(c(".", A_lags)))
+    A_model <- glm(A_form, data = data[observed], family = binomial())
+    data[observed, prob_A := predict(A_model, newdata = data[observed], type = "response")]
+  }
 
   # Censoring model: P(C_k = 1 | k, Abar, Lbar)
-  C_form <- outcome_form("time", "C", baseline_covs, C_covs, max_time, iter = 0, n_lags = n_lags)
-  C_model <- glm(C_form, data = data, family = binomial())
-  data[, prob_C := predict(C_model, newdata = data, type = "response")]
+  if (superlearner) {
+    C_model <- fit_ensemble(
+      data[observed],
+      "C",
+      baseline_covs,
+      C_covs,
+      iter = 0,
+      n_lags = n_lags,
+      learners = learners
+    )
+    sl_newdata <- as.data.frame(data[observed][, C_model$varNames, with = FALSE])
+    data[observed, prob_C := predict(C_model, newdata = sl_newdata, onlySL = TRUE)$pred]
+  } else {
+    C_form <- outcome_form("s", "C", baseline_covs, C_covs, max_time, iter = 0, n_lags = n_lags)
+    C_model <- glm(C_form, data = data[observed], family = binomial())
+    data[observed, prob_C := predict(C_model, newdata = data[observed], type = "response")]
+  }
 
   # Calculate truncated weights
   data[, w_C := pmin(cumprod(C / prob_C), 1 / truncate_threshold), by = id]
   data[, w_AC := pmin(cumprod((A * C) / (prob_A * prob_C)), 1 / truncate_threshold), by = id]
 
-  list(data = data, model = C_model)
+  data[]
 }

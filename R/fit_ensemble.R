@@ -1,12 +1,21 @@
-fit_ensemble <- function(data, outcome, baseline_covs, time_varying_covs, iter, n_lags, learners) {
+fit_ensemble <- function(
+  data,
+  outcome,
+  baseline_covs,
+  time_varying_covs,
+  iter,
+  n_lags,
+  learners,
+  tvar = "s"
+) {
   n_times <- max(data$time)
 
   # Build predictor columns following outcome_form logic
-  pred_cols <- c("s", baseline_covs)
+  pred_cols <- c(tvar, baseline_covs)
 
   # Current time-varying covariates (only at iter 0)
   if (iter == 0) {
-    pred_cols <- c(pred_cols, time_varying_covs)
+    pred_cols <- c(pred_cols, setdiff(time_varying_covs, outcome))
   }
 
   # Lagged time-varying covariates
@@ -21,9 +30,8 @@ fit_ensemble <- function(data, outcome, baseline_covs, time_varying_covs, iter, 
       pred_cols <- c(pred_cols, paste0("lag", start:end, "_", var))
     }
   }
-
-  # Build X matrix with polynomial terms for s
   X <- as.data.frame(data[, ..pred_cols])
+  print(names(X))
   Y <- data[[outcome]]
 
   SuperLearner(
@@ -31,6 +39,7 @@ fit_ensemble <- function(data, outcome, baseline_covs, time_varying_covs, iter, 
     X = X,
     id = data$id,
     family = binomial(),
-    SL.library = learners
+    SL.library = learners,
+    verbose = TRUE
   )
 }

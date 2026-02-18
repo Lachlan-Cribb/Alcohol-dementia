@@ -128,6 +128,28 @@ list(
     ),
     pattern = map(sim_df)
   ),
+  # time smoothed TMLE with superlearner
+  tar_target(
+    smoothed_tmle_SL_estimates_sim,
+    smoothed_tmle(
+      sim_df,
+      baseline_covs = c("W1", "W2", "W3"),
+      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+      num_lags = c(8, 8, 0, 0, 8, 8),
+      skip_AV2 = FALSE,
+      shift_events_forward_one = FALSE,
+      superlearner = TRUE,
+      learners = list(
+        c("SL.mean", "All"),
+        c("SL.glm", "All"),
+        c("SL.bayesglm_norm", "All"),
+        c("SL.mgcv", "All"),
+        c("SL.glm", "screen.glmnet"),
+        c("SL.mgcv", "screen.glmnet")
+      )
+    ),
+    pattern = map(sim_df)
+  ),
   # TMLE with glm's
   tar_target(
     tmle_estimates_sim,
@@ -141,7 +163,7 @@ list(
     ),
     pattern = map(sim_df)
   ),
-  # TMLE with superlearner screening
+  # TMLE with superlearner
   tar_target(
     tmle_estimates_sim_SL,
     tmle(
@@ -152,7 +174,9 @@ list(
       strategy = "always_treat",
       learners = list(
         c("SL.mean", "All"),
+        c("SL.glm", "All"),
         c("SL.bayesglm_norm", "All"),
+        c("SL.mgcv", "All"),
         c("SL.glm", "screen.glmnet"),
         c("SL.mgcv", "screen.glmnet")
       )
@@ -167,8 +191,9 @@ list(
         ipw_estimates_sim,
         smoothed_ice_estimates_sim,
         tmle_estimates_sim,
-        smoothed_tmle_estimates_sim
-        #tmle_estimates_sim_SL
+        tmle_estimates_sim_SL,
+        smoothed_tmle_estimates_sim,
+        smoothed_tmle_SL_estimates_sim
       ),
       fill = TRUE
     )

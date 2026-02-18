@@ -1,4 +1,4 @@
-SL.mgcv = function(
+SL.mgcv <- function(
   Y,
   X,
   newX,
@@ -9,7 +9,7 @@ SL.mgcv = function(
   continuous_values = 4,
   smooth_fn = "s",
   exclude_spline = NULL,
-  method = "REML",
+  method = "fREML",
   select = TRUE,
   gamma = 1,
   formula_rhs = NULL,
@@ -31,67 +31,67 @@ SL.mgcv = function(
 
   if (is.null(formula_rhs)) {
     # Identify covariates that are considered continuous based on # of unique values.
-    possible_vars = setdiff(colnames(X), exclude_spline)
-    spline_vars = names(which(apply(X[, possible_vars, drop = FALSE], 2, function(x) {
+    possible_vars <- setdiff(colnames(X), exclude_spline)
+    spline_vars <- names(which(apply(X[, possible_vars, drop = FALSE], 2, function(x) {
       length(unique(x)) >= continuous_values
     })))
 
-    standard_vars = setdiff(colnames(X), spline_vars)
+    standard_vars <- setdiff(colnames(X), spline_vars)
 
-    formula_spline = NULL
+    formula_spline <- NULL
     if (length(spline_vars) > 0) {
       # Cap k per variable at its number of unique values
-      spline_terms = vapply(
+      spline_terms <- vapply(
         spline_vars,
         function(v) {
-          n_unique = length(unique(X[[v]]))
-          k_val = if (degree == -1) min(10L, n_unique) else min(degree, n_unique)
-          paste0(smooth_fn, "(", v, ", k = ", k_val, ")")
+          n_unique <- length(unique(X[[v]]))
+          k_val <- if (degree == -1) min(10L, n_unique) else min(degree, n_unique)
+          paste0(smooth_fn, "(", v, ", bs = 'cr', k = ", k_val, ")")
         },
         character(1)
       )
-      formula_spline = paste(spline_terms, collapse = " + ")
+      formula_spline <- paste(spline_terms, collapse = " + ")
     }
 
-    formula_std = NULL
+    formula_std <- NULL
     # Check if we have any non-continuous vars.
     if (length(standard_vars) > 0) {
-      formula_std = paste(standard_vars, collapse = " + ")
+      formula_std <- paste(standard_vars, collapse = " + ")
     }
 
-    formula_rhs = paste(c(formula_spline, formula_std), collapse = " + ")
+    formula_rhs <- paste(c(formula_spline, formula_std), collapse = " + ")
   }
 
   # Combine with a + between formulas, which is skipped if one side is NULL.
   # Specify outcome name to be _Y so that a covariate can be named "Y".
   # NOTE: mgcv doesn't seem to support `_Y` in its formula interface :/
-  formula_str = paste("Y ~ ", formula_rhs)
+  formula_str <- paste("Y ~ ", formula_rhs)
 
-  exports = c("s", "te", "ti", "t2", "gam.control", "gam.fit")
+  exports <- c("s", "te", "ti", "t2", "gam.control", "gam.fit")
 
   # Copy these functions into this environment.
   # This does seem to resolve potential conflicts with package:gam.
   importIntoEnv(environment(), exports, asNamespace("mgcv"), exports)
 
-  formula = as.formula(formula_str)
+  formula <- as.formula(formula_str)
 
   # NOTE: this can generate an error if there are too few observations per
   # covariate.
-  fit = mgcv::gam(
+  fit <- mgcv::bam(
     formula,
-    #data = cbind(`_Y` = Y, X),
     data = X,
     family = family,
     weights = obsWeights,
     method = method,
     select = select,
-    gamma = gamma
+    gamma = gamma,
+    discrete = TRUE
   )
   #})
 
-  pred = mgcv::predict.gam(fit, newdata = newX, type = "response")
-  fit = list(object = fit)
-  out = list(pred = pred, fit = fit)
+  pred <- predict(fit, newdata = newX, type = "response")
+  fit <- list(object = fit)
+  out <- list(pred = pred, fit = fit)
   class(out$fit) = c("SL.mgcv")
 
   #if (reload_gam) {
@@ -101,9 +101,8 @@ SL.mgcv = function(
   return(out)
 }
 
-#' @export
-predict.SL.mgcv = function(object, newdata, ...) {
+predict.SL.mgcv <- function(object, newdata, ...) {
   # SuperLearner:::.SL.require('mgcv')
-  pred = mgcv::predict.gam(object = object$object, newdata = newdata, type = "response")
+  pred <- predict(object$object, newdata = newdata, type = "response")
   return(pred)
 }
