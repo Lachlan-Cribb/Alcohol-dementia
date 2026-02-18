@@ -40,19 +40,14 @@ smoothed_ice <- function(
   data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
   data <- create_lags(data, c("N", "C", "Y"), fill = 1)
 
+  ## First iteration (innermost expectation)
+  data[, s := time]
   # Outcome fit
   tv_covs <- c(time_varying_covs, "A")
   if (!is.null(num_lags)) {
     names(num_lags) <- time_varying_covs
   }
-  form <- outcome_form(
-    "time",
-    "Y",
-    baseline_covs,
-    tv_covs,
-    max_time,
-    n_lags = num_lags
-  )
+  form <- outcome_form("s", "Y", baseline_covs, tv_covs, max_time, n_lags = num_lags)
   # fit model for observations that are at risk and uncensored
   at_risk <- data$C == 1 & data$N == 1 & data$D == 0
   model <- glm(form, data = data[at_risk], family = binomial())
@@ -65,6 +60,7 @@ smoothed_ice <- function(
   data[observed, Y0 := fcase(lag1_Y == 0, 0, D == 1, 1, default = Y0)]
   data[observed, Y1 := fcase(lag1_Y == 0, 0, D == 1, 1, default = Y1)]
 
+  ## Next iterations
   # Loop through time points
   data[, s := time]
   times <- seq_along(unique(data$time))
@@ -150,12 +146,25 @@ get_pred <- function(
   model,
   intervention = NULL
 ) {
-  newdata <- copy(data)
-  intervene_cols <- grep("^A$|_A", names(data), value = TRUE)
-  # Set treatment to 1 for "always treat" intervention
-  if (!is.null(intervention)) {
-    newdata[, (intervene_cols) := intervention]
+  updated_preds <- vector("numeric", nrow(data))
+  for (i in seq_len(max(data$s))) {
+    time_i <- data$s == i
+    newdata <- copy(data[time_i])
+
+    # intervene on all A's from previous time points
+    if (iter == 0 && i == 1) {
+      intervene_cols <- "A"
+    } else if (iter == 0 && i > 1) {
+      intervene_cols <- c("A", paste0("lag", 1:(i - 1), "_A"))
+    } else {
+      intervene_cols <- paste0("lag", iter:(iter + i - 1), "_A")
+    }
+
+    # Set treatment to 1 for "always treat" intervention
+    if (!is.null(intervention)) {
+      newdata[, (intervene_cols) := intervention]
+    }
+    updated_preds[time_i] <- predict(model, newdata = newdata, type = "response")
   }
-  # For natural course, use observed A values
-  predict(model, newdata = newdata, type = "response")
+  updated_preds
 }
