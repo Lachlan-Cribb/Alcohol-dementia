@@ -23,7 +23,7 @@ smoothed_tmle <- function(
   # reverse censoring and outcome (for consistency with Diaz paper)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
 
-  # set censoring to zero if earlier event
+  # set uncensored (C=1) if event or competing event occurred — observed, not censored
   data[, C := fcase(D == 1 | Y == 0, 1, default = C)]
 
   # s for tracking iterations (see Sussman paper)
@@ -72,7 +72,7 @@ smoothed_tmle <- function(
     print(paste0("outcome at iter 0: ", paste0(names(model$coef), " ", model$coef)))
   } else {
     form <- outcome_form("s", "Y", baseline_covs, tv_covs, max_time, n_lags = num_lags)
-    model <- glm(form, data = data[at_risk], family = binomial())
+    model <- glm(form, data = data[at_risk], family = quasibinomial())
   }
 
   # predict for those at risk and uncensored at previous time
@@ -85,7 +85,7 @@ smoothed_tmle <- function(
     Y1 := predict_and_update(data[at_risk], outcome = "Y", iter = 0, model, intervention = 1)
   ]
 
-  # set pseudo outcome to 0 if previoue event and to 1 if previous competing event
+  # set pseudo outcome to 0 if previous event and to 1 if previous competing event
   data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
   data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
 
@@ -99,7 +99,8 @@ smoothed_tmle <- function(
       Y1 = mean(data[s == 1, Y1])
     )
     if (l < max_time) {
-      # correct s for absence of time == 2 in real data
+      # correct s for absence of time == 2 (ASPREE-specific: AV2 was not collected)
+      # NOTE: assumes exactly one time point is missing after time=1; not general
       if (skip_AV2) {
         data[, s := ifelse(time > 1 & time <= l + 2, time - l - 1, time - l)]
       } else {
@@ -163,7 +164,7 @@ smoothed_tmle <- function(
         Y1 := predict_and_update(data[at_risk], outcome = "Y1", iter = l, model1, intervention = 1)
       ]
 
-      # set pseudo outcome to 0 if previoue event and to 1 if previous competing event
+      # set pseudo outcome to 0 if previous event and to 1 if previous competing event
       data[observed, Y0 := fcase(Y_s == 0, 0, D_s == 1, 1, default = Y0)]
       data[observed, Y1 := fcase(Y_s == 0, 0, D_s == 1, 1, default = Y1)]
     }
@@ -190,6 +191,7 @@ predict_and_update <- function(
   updated_preds <- vector("numeric", nrow(data))
   for (i in seq_len(max(data$s))) {
     time_i <- data$s == i
+    if (!any(time_i)) next
     time_subset <- copy(data[time_i])
     newdata <- copy(time_subset)
 
