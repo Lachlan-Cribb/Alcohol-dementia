@@ -48,12 +48,18 @@ tmle <- function(
     control = lmtp_control(.discrete = FALSE, .trim = 0.99)
   )
 
+  method <- if (length(learners) == 1) {
+    "tmle_glm"
+  } else {
+    "tmle_SL"
+  }
+
   data.table(
-    method = if (identical(learners, "SL.glm")) "tmle_glm" else "tmle_SL",
+    method = method,
     time = tidy(lmtp_out)$time,
     estimand = ifelse(is.null(strategy), "EY0", "EY1"),
     estimate = 1 - tidy(lmtp_out)$estimate,
-    conf_low = 1 - tidy(lmtp_out)$conf.low,
-    conf_high = 1 - tidy(lmtp_out)$conf.high
+    conf_low = 1 - tidy(lmtp_out)$conf.high,
+    conf_high = 1 - tidy(lmtp_out)$conf.low
   )
 }

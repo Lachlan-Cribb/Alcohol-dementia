@@ -8,9 +8,15 @@ sim_summary <- function(estimates, true_risk) {
   true_risk[, time := 9]
   estimates <- estimates[time == 9, ]
   results <- merge(true_risk, estimates)
+
+  # plot estimate distribution
+  plot <- ggplot(results[estimand == "EY1"], aes(x = method, y = estimate)) +
+    geom_boxplot() +
+    geom_hline(aes(yintercept = mean(true)))
+
+  # result summary
   results <- results[,
     list(
-      method = unique(method),
       true = mean(true),
       mean_estimate = mean(estimate),
       percent_bias = (mean(estimate) - mean(true)) / mean(true) * 100,
@@ -21,4 +27,5 @@ sim_summary <- function(estimates, true_risk) {
     by = c("method", "estimand")
   ]
   setorder(results, method)
+  list(results = results, plot = plot)
 }

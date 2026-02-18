@@ -46,8 +46,8 @@ tar_option_set(
   ),
   format = "qs",
   controller = controller,
-  seed = 5678,
-  error = "continue"
+  seed = 5678
+  #error = "continue"
 )
 
 tar_source()
@@ -166,7 +166,8 @@ list(
         nice_estimates_sim,
         ipw_estimates_sim,
         smoothed_ice_estimates_sim,
-        tmle_estimates_sim
+        tmle_estimates_sim,
+        smoothed_tmle_estimates_sim
         #tmle_estimates_sim_SL
       ),
       fill = TRUE
