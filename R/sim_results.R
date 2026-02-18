@@ -10,7 +10,11 @@ sim_summary <- function(estimates, true_risk) {
   results <- merge(true_risk, estimates)
 
   # plot estimate distribution
-  plot <- ggplot(results[estimand == "EY1"], aes(x = method, y = estimate)) +
+  plot_data <- copy(results)[estimand == "EY1"]
+  plot_data[, sd := sd(estimate), by = method]
+  setorder(plot_data, sd)
+  plot_data[, method := factor(method, levels = unique(method))]
+  plot <- ggplot(plot_data, aes(x = method, y = estimate)) +
     geom_boxplot() +
     geom_hline(aes(yintercept = mean(true)))
 

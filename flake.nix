@@ -70,6 +70,7 @@
               simcausal
               haven
               ltmle
+              SuperLearner
             ]);
         };
       }

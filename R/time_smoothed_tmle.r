@@ -6,7 +6,8 @@ smoothed_tmle <- function(
   skip_AV2 = TRUE,
   shift_events_forward_one = TRUE,
   num_lags = NULL,
-  superlearner = FALSE
+  superlearner = FALSE,
+  learners = NULL
 ) {
   # dataset to long (person period) format
   data <- wide_to_long(
@@ -36,7 +37,16 @@ smoothed_tmle <- function(
 
   ## First estimate propensity scores from pooled over time dataset
   C_covs <- c(time_varying_covs, "A")
-  data <- estimate_g(data, baseline_covs, time_varying_covs, C_covs, max_time, num_lags)$data
+  data <- estimate_g(
+    data,
+    baseline_covs,
+    time_varying_covs,
+    C_covs,
+    max_time,
+    num_lags,
+    superlearner = superlearner,
+    learners = learners
+  )$data
 
   # add lags of weights to data
   data <- create_lags(data, c("w_C", "w_AC"), fill = 1)
@@ -44,10 +54,24 @@ smoothed_tmle <- function(
   ## First iteration (innermost expectation)
   data[, s := time]
   tv_covs <- c(time_varying_covs, "A")
-  form <- outcome_form("s", "Y", baseline_covs, tv_covs, max_time, n_lags = num_lags)
-  # fit model for observations that are at risk and uncensored
+
+  ## fit model for observations that are at risk and uncensored
   at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
-  model <- glm(form, data = data[at_risk], family = binomial())
+  if (superlearner) {
+    model <- fit_ensemble(
+      data[at_risk],
+      "Y",
+      baseline_covs,
+      tv_covs,
+      iter = 0,
+      n_lags = num_lags,
+      learners = learners
+    )
+    print(model$coef)
+  } else {
+    form <- outcome_form("s", "Y", baseline_covs, tv_covs, max_time, n_lags = num_lags)
+    model <- glm(form, data = data[at_risk], family = binomial())
+  }
 
   # predict for those at risk and uncensored at previous time
   observed <- data$lag1_C == 1
@@ -58,6 +82,7 @@ smoothed_tmle <- function(
     at_risk,
     Y1 := predict_and_update(data[at_risk], outcome = "Y", iter = 0, model, intervention = 1)
   ]
+
   # set pseudo outcome to 0 if previoue event and to 1 if previous competing event
   data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
   data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
@@ -71,31 +96,12 @@ smoothed_tmle <- function(
       Y0 = mean(data[s == 1, Y0]),
       Y1 = mean(data[s == 1, Y1])
     )
-    # loop backwards through time points
     if (l < max_time) {
-      # correct s for absence of time == 2
+      # correct s for absence of time == 2 in real data
       if (skip_AV2) {
         data[, s := ifelse(time > 1 & time <= l + 2, time - l - 1, time - l)]
       } else {
         data[, s := time - l]
-      }
-
-      # model formulas
-      form0 <- outcome_form(
-        "s",
-        "Y0",
-        baseline_covs,
-        tv_covs,
-        max_time,
-        l,
-        n_lags = num_lags
-      )
-      form1 <- update(form0, Y1 ~ .)
-
-      # drop time if final iteration
-      if (l == max_time - 1) {
-        form0 <- update(form0, Y0 ~ . - s - I(s^2) - I(s^3))
-        form1 <- update(form1, Y1 ~ . - s - I(s^2) - I(s^3))
       }
 
       # Get lagged indicators for at-risk status and events
@@ -111,8 +117,38 @@ smoothed_tmle <- function(
 
       # Fit models for those at risk and uncensored
       at_risk <- data$C_s1 == 1 & data$Y_s == 1 & data$D_s == 0
-      model0 <- glm(form0, data = data[at_risk], family = quasibinomial())
-      model1 <- glm(form1, data = data[at_risk], family = quasibinomial())
+      if (superlearner) {
+        model0 <- fit_ensemble(
+          data[at_risk],
+          "Y0",
+          baseline_covs,
+          tv_covs,
+          iter = l,
+          n_lags = num_lags,
+          learners = learners
+        )
+        model1 <- fit_ensemble(
+          data[at_risk],
+          "Y1",
+          baseline_covs,
+          tv_covs,
+          iter = l,
+          n_lags = num_lags,
+          learners = learners
+        )
+      } else {
+        # model formulas
+        form0 <- outcome_form("s", "Y0", baseline_covs, tv_covs, max_time, l, n_lags = num_lags)
+        form1 <- update(form0, Y1 ~ .)
+
+        # drop time if final iteration
+        if (l == max_time - 1) {
+          form0 <- update(form0, Y0 ~ . - s - I(s^2) - I(s^3))
+          form1 <- update(form1, Y1 ~ . - s - I(s^2) - I(s^3))
+        }
+        model0 <- glm(form0, data = data[at_risk], family = quasibinomial())
+        model1 <- glm(form1, data = data[at_risk], family = quasibinomial())
+      }
 
       # predict for those at risk and uncensored at previous time
       observed <- data$C_s == 1
@@ -123,6 +159,7 @@ smoothed_tmle <- function(
         at_risk,
         Y1 := predict_and_update(data[at_risk], outcome = "Y1", iter = l, model1, intervention = 1)
       ]
+
       # set pseudo outcome to 0 if previoue event and to 1 if previous competing event
       data[observed, Y0 := fcase(Y_s == 0, 0, D_s == 1, 1, default = Y0)]
       data[observed, Y1 := fcase(Y_s == 0, 0, D_s == 1, 1, default = Y1)]
@@ -177,7 +214,12 @@ predict_and_update <- function(
         weights <- time_subset[[paste0("lag", iter, "_w_C")]]
       }
     }
-    time_subset[, Q1 := predict(model, newdata = newdata, type = "response")]
+    if (inherits(model, "SuperLearner")) {
+      sl_newdata <- as.data.frame(newdata[, model$varNames, with = FALSE])
+      time_subset[, Q1 := predict(model, newdata = sl_newdata)$pred]
+    } else {
+      time_subset[, Q1 := predict(model, newdata = newdata, type = "response")]
+    }
     # updating model
     update_mod <- glm(
       as.formula(paste0(outcome, " ~ 1 + offset(qlogis(Q1))")),
@@ -198,7 +240,9 @@ estimate_g <- function(
   C_covs,
   max_time,
   n_lags = NULL,
-  truncate_threshold = 0.025
+  superlearner,
+  learners,
+  truncate_threshold = 0.05
 ) {
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
   A_lags <- paste0("lag", 1:(max_time - 1), "_A")
@@ -212,13 +256,9 @@ estimate_g <- function(
   C_model <- glm(C_form, data = data, family = binomial())
   data[, prob_C := predict(C_model, newdata = data, type = "response")]
 
-  # Truncation propensity scores
-  data[, prob_AC := pmax(prob_A * prob_C, truncate_threshold)]
-  data[, prob_C := pmax(prob_C, truncate_threshold)]
-
   # Calculate truncated weights
-  data[, w_C := cumprod(C / prob_C), by = id]
-  data[, w_AC := cumprod((A * C) / prob_AC), by = id]
+  data[, w_C := pmin(cumprod(C / prob_C), 1 / truncate_threshold), by = id]
+  data[, w_AC := pmin(cumprod((A * C) / (prob_A * prob_C)), 1 / truncate_threshold), by = id]
 
   list(data = data, model = C_model)
 }

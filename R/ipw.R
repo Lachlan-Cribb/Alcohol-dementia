@@ -122,7 +122,7 @@ estimate_weights <- function(
   C_covs,
   max_time,
   n_lags = NULL,
-  truncate_threshold = 40
+  truncate_threshold = 0.025
 ) {
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
   A_lags <- paste0("lag", 1:(max_time - 1), "_A")
@@ -157,11 +157,11 @@ estimate_weights <- function(
 
   # Stabilized censoring-only weights (for natural course)
   data[, w_C := cumprod(prob_C_marg / prob_C), by = id]
-  data[, w_C := pmin(w_C, truncate_threshold)]
+  data[, w_C := pmin(w_C, 1 / truncate_threshold)]
 
   # Stabilized treatment + censoring weights (for always treat)
   data[, w_A := cumprod(dens_A_marg / dens_A), by = id]
-  data[, w_AC := pmin(w_A * w_C, truncate_threshold)]
+  data[, w_AC := pmin(w_A * w_C, 1 / truncate_threshold)]
 
   list(data = data, model = C_model)
 }
