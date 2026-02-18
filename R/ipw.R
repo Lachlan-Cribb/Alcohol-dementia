@@ -115,7 +115,15 @@ ipw <- function(
   result[, .(method, time, estimand, estimate)]
 }
 
-estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, n_lags = NULL) {
+estimate_weights <- function(
+  data,
+  baseline_covs,
+  A_covs,
+  C_covs,
+  max_time,
+  n_lags = NULL,
+  truncate_threshold = 40
+) {
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
   A_lags <- paste0("lag", 1:(max_time - 1), "_A")
   A_form <- outcome_form("time", "A", baseline_covs, A_covs, max_time, n_lags = n_lags)
@@ -149,12 +157,11 @@ estimate_weights <- function(data, baseline_covs, A_covs, C_covs, max_time, n_la
 
   # Stabilized censoring-only weights (for natural course)
   data[, w_C := cumprod(prob_C_marg / prob_C), by = id]
-  data[, w_C := pmin(w_C, threshold)]
+  data[, w_C := pmin(w_C, truncate_threshold)]
 
   # Stabilized treatment + censoring weights (for always treat)
   data[, w_A := cumprod(dens_A_marg / dens_A), by = id]
-  data[, w_A := pmin(w_A, threshold)]
-  data[, w_AC := pmin(w_A * w_C, threshold)]
+  data[, w_AC := pmin(w_A * w_C, truncate_threshold)]
 
   list(data = data, model = C_model)
 }
