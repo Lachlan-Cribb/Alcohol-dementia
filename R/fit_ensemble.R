@@ -38,7 +38,6 @@ fit_ensemble <- function(
     X = X,
     id = data$id,
     family = quasibinomial(),
-    SL.library = learners,
-    verbose = TRUE
+    SL.library = learners
   )
 }

@@ -94,12 +94,6 @@ smoothed_ice <- function(
       )
       form1 <- update(form0, Y1 ~ .)
 
-      # drop time if final iteration
-      if (l == max_time - 1) {
-        form0 <- update(form0, Y0 ~ . - s - I(s^2) - I(s^3))
-        form1 <- update(form1, Y1 ~ . - s - I(s^2) - I(s^3))
-      }
-
       # Get lagged indicators for at-risk status and events
       data[, `:=`(
         C_s = get(paste0("lag", l + 1, "_C")),
@@ -148,7 +142,9 @@ get_pred <- function(
   updated_preds <- vector("numeric", nrow(data))
   for (i in seq_len(max(data$s))) {
     time_i <- data$s == i
-    if (!any(time_i)) next
+    if (!any(time_i)) {
+      next
+    }
     newdata <- copy(data[time_i])
 
     # intervene on all A's from previous time points

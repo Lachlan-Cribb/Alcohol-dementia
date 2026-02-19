@@ -191,9 +191,9 @@ list(
         ipw_estimates_sim,
         smoothed_ice_estimates_sim,
         tmle_estimates_sim,
-        tmle_estimates_sim_SL,
-        smoothed_tmle_estimates_sim,
-        smoothed_tmle_SL_estimates_sim
+        #tmle_estimates_sim_SL,
+        smoothed_tmle_estimates_sim
+        #smoothed_tmle_SL_estimates_sim
       ),
       fill = TRUE
     )

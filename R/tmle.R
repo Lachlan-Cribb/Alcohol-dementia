@@ -48,6 +48,9 @@ tmle <- function(
     control = lmtp_control(.discrete = FALSE, .trim = 0.99)
   )
 
+  lapply(lmtp_out, \(x) print(x$fits_m))
+  lapply(lmtp_out, \(x) print(x$fits_r))
+
   method <- if (length(learners) == 1) {
     "tmle_glm"
   } else {
