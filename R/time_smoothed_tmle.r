@@ -79,25 +79,35 @@ smoothed_tmle <- function(
   observed <- data$lag1_C == 1
   at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
   at_risk[is.na(at_risk)] <- TRUE
-  data[at_risk, Y0 := predict_and_update(data[at_risk], outcome = "Y", iter = 0, model)]
+  data[at_risk, Y0_1 := predict_and_update(data[at_risk], outcome = "Y", iter = 0, model)]
   data[
     at_risk,
-    Y1 := predict_and_update(data[at_risk], outcome = "Y", iter = 0, model, intervention = 1)
+    Y1_1 := predict_and_update(data[at_risk], outcome = "Y", iter = 0, model, intervention = 1)
   ]
 
   # set pseudo outcome to 0 if previous event and to 1 if previous competing event
-  data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
-  data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
+  data[observed, Y0_1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0_1)]
+  data[observed, Y1_1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1_1)]
 
   # Loop through time points
   times <- seq_along(unique(data$time))
-  risk <- list()
+  # list to store survival estimates
+  surv <- list()
+
   for (l in times) {
+    # predicted outcomes for current iteration
+    Y0 <- paste0("Y0_", l)
+    Y1 <- paste0("Y1_", l)
+    # predicted outcomes for next iteration
+    Y0_n <- paste0("Y0_", l + 1)
+    Y1_n <- paste0("Y1_", l + 1)
+
     # risk summary
-    risk[[l]] <- data.table(
-      Y0 = mean(data[s == 1, Y0]),
-      Y1 = mean(data[s == 1, Y1])
+    surv[[l]] <- data.table(
+      Y0 = mean(data[s == 1, get(paste0("Y0_", l))]),
+      Y1 = mean(data[s == 1, get(paste0("Y1_", l))])
     )
+
     if (l < max_time) {
       # correct s for absence of time == 2 (ASPREE-specific: AV2 was not collected)
       # NOTE: assumes exactly one time point is missing after time=1; not general
@@ -115,15 +125,12 @@ smoothed_tmle <- function(
         D_s = get(paste0("lag", l + 1, "_D"))
       )]
 
-      # subset to those with s > 0
-      data <- data[s > 0]
-
       # Fit models for those at risk and uncensored
       at_risk <- data$C_s1 == 1 & data$Y_s == 1 & data$D_s == 0
       if (superlearner) {
         model0 <- fit_ensemble(
-          data[at_risk],
-          "Y0",
+          data[at_risk & s > 0],
+          Y0,
           baseline_covs,
           tv_covs,
           iter = l,
@@ -131,8 +138,8 @@ smoothed_tmle <- function(
           learners = learners
         )
         model1 <- fit_ensemble(
-          data[at_risk],
-          "Y1",
+          data[at_risk & s > 0],
+          Y1,
           baseline_covs,
           tv_covs,
           iter = l,
@@ -142,43 +149,58 @@ smoothed_tmle <- function(
         print(paste0("outcome at iter ", l, ": ", paste0(names(model1$coef), " ", model1$coef)))
       } else {
         # model formulas
-        form0 <- outcome_form("s", "Y0", baseline_covs, tv_covs, max_time, l, n_lags = num_lags)
-        form1 <- update(form0, Y1 ~ .)
-
-        # drop time if final iteration
-        if (l == max_time - 1) {
-          form0 <- update(form0, Y0 ~ . - s - I(s^2) - I(s^3))
-          form1 <- update(form1, Y1 ~ . - s - I(s^2) - I(s^3))
-        }
-        model0 <- glm(form0, data = data[at_risk], family = quasibinomial())
-        model1 <- glm(form1, data = data[at_risk], family = quasibinomial())
+        form0 <- outcome_form("s", Y0, baseline_covs, tv_covs, max_time, l, n_lags = num_lags)
+        form1 <- update(form0, as.formula(paste0(Y1, " ~ .")))
+        model0 <- glm(form0, data = data[at_risk & s > 0], family = quasibinomial())
+        model1 <- glm(form1, data = data[at_risk & s > 0], family = quasibinomial())
       }
 
       # predict for those at risk and uncensored at previous time
       observed <- data$C_s == 1
       at_risk <- observed & data$Y_s == 1 & data$D_s == 0
       at_risk[is.na(at_risk)] <- TRUE
-      data[at_risk, Y0 := predict_and_update(data[at_risk], outcome = "Y0", iter = l, model0)]
       data[
-        at_risk,
-        Y1 := predict_and_update(data[at_risk], outcome = "Y1", iter = l, model1, intervention = 1)
+        at_risk & s > 0,
+        (Y0_n) := predict_and_update(data[at_risk & s > 0], outcome = Y0, iter = l, model0)
+      ]
+      data[
+        at_risk & s > 0,
+        (Y1_n) := predict_and_update(
+          data[at_risk & s > 0],
+          outcome = Y1,
+          iter = l,
+          model1,
+          intervention = 1
+        )
       ]
 
       # set pseudo outcome to 0 if previous event and to 1 if previous competing event
-      data[observed, Y0 := fcase(Y_s == 0, 0, D_s == 1, 1, default = Y0)]
-      data[observed, Y1 := fcase(Y_s == 0, 0, D_s == 1, 1, default = Y1)]
+      data[observed & s > 0, (Y0_n) := fcase(Y_s == 0, 0, D_s == 1, 1, default = get(Y0_n))]
+      data[observed & s > 0, (Y1_n) := fcase(Y_s == 0, 0, D_s == 1, 1, default = get(Y1_n))]
     }
   }
-  result <- rbindlist(risk)
+
+  ## IF based confidence intervals
+  CIs <- get_IF_CIs(data)
+
+  ## Organise and return results
+  method <- if (!superlearner) {
+    "smoothed_tmle"
+  } else {
+    "smoothed_tmle_SL"
+  }
+  result <- rbindlist(surv)
   result[, time := seq_len(.N)]
   result[, `:=`(Y1 = 1 - Y1, Y0 = 1 - Y0)]
   result[, RR := Y1 / Y0]
   result <- melt(result, id.vars = "time", value.name = "estimate", variable.name = "estimand")
   result[, estimand := as.character(estimand)]
   result[, estimand := fcase(estimand == "Y0", "EYA", estimand == "Y1", "EY1", default = estimand)]
-  result[, method := "smoothed_tmle"]
+  result[, method := method]
+  result <- merge(result, CIs)
+  result[, `:=`(conf_low = estimate - 1.96 * se, conf_high = estimate + 1.96 * se)]
   setorder(result, time)
-  result[, .(method, time, estimand, estimate)]
+  result[, .(method, time, estimand, estimate, se, conf_low, conf_high)]
 }
 
 predict_and_update <- function(
@@ -191,7 +213,9 @@ predict_and_update <- function(
   updated_preds <- vector("numeric", nrow(data))
   for (i in seq_len(max(data$s))) {
     time_i <- data$s == i
-    if (!any(time_i)) next
+    if (!any(time_i)) {
+      next
+    }
     time_subset <- copy(data[time_i])
     newdata <- copy(time_subset)
 
@@ -297,4 +321,63 @@ estimate_g <- function(
   data[, w_AC := pmin(cumprod((A * C) / (prob_A * prob_C)), 1 / truncate_threshold), by = id]
 
   data[]
+}
+
+get_IF_CIs <- function(data) {
+  max_time <- max(data$time)
+  n <- length(unique(data$id))
+  results <- list()
+
+  for (tau in seq_len(max_time)) {
+    d <- data[time == tau]
+
+    IF0 <- compute_IF(d, tau, prefix = "Y0", weight_col = "w_C")
+    IF1 <- compute_IF(d, tau, prefix = "Y1", weight_col = "w_AC")
+
+    se0 <- sd(IF0, na.rm = TRUE) / sqrt(n) # natural course
+    se1 <- sd(IF1, na.rm = TRUE) / sqrt(n) # intervention
+
+    # Point estimates (reversed coding: Y=1 means survived → flip to event scale)
+    psi0 <- 1 - mean(d[[paste0("Y0_", tau)]], na.rm = TRUE)
+    psi1 <- 1 - mean(d[[paste0("Y1_", tau)]], na.rm = TRUE)
+
+    # RR = psi1/psi0 on event scale; delta method using negated IFs (1-Y flip)
+    IF_RR <- IF1 / psi0 - psi1 * IF0 / psi0^2
+    se_RR <- sd(IF_RR, na.rm = TRUE) / sqrt(n)
+
+    results[[tau]] <- data.table(
+      time = tau,
+      estimand = c("EYA", "EY1", "RR"),
+      se = c(se0, se1, se_RR)
+    )
+  }
+
+  rbindlist(results)
+}
+
+compute_IF <- function(d, tau, prefix, weight_col) {
+  # Base term: Y_0 - mean(Y_0) where Y_0 = fully iterated pseudo outcome
+  base <- d[[paste0(prefix, "_", tau)]]
+  IF_val <- base - mean(base, na.rm = TRUE)
+
+  # sum_{k=0}^{tau-1} w_{tau-k} * (Y0_k - Y0_{k+1})
+  # k=0: w_tau * (Y - Y0_1), k=1: w_{tau-1} * (Y0_1 - Y0_2), ...
+  for (k in seq(0, tau - 1)) {
+    # Weight at actual time (tau-k): lag{k} at time=tau row
+    w <- if (k == 0) d[[weight_col]] else d[[paste0("lag", k, "_", weight_col)]]
+
+    # Left side: observed Y at k=0, pseudo outcome Y0_k otherwise
+    left <- if (k == 0) d$Y else d[[paste0(prefix, "_", k)]]
+
+    # Right side: Y0_{k+1}
+    right <- d[[paste0(prefix, "_", k + 1)]]
+
+    diff <- left - right
+    diff[is.na(diff)] <- 0
+    w[is.na(w)] <- 0
+
+    IF_val <- IF_val + w * diff
+  }
+
+  IF_val
 }
