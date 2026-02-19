@@ -1,3 +1,6 @@
+sim_baseline_covs <- c("W1", "W2", "W3")
+sim_time_varying_covs <- c("L1", "L2", "L3", "L4", "L5", "L6")
+sim_num_lags <- c(8, 8, 0, 0, 8, 8) # No lags for L3/L4 (absorbing binary covariates)
 exposures <- c(
   "Alc_21",
   "Alc_14"

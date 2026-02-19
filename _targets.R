@@ -8,7 +8,7 @@ library(qs2)
 dotenv::load_dot_env()
 data_dir <- Sys.getenv("DATA_DIR")
 cache_dir <- Sys.getenv("CACHE_DIR")
-ncpus <- 10
+ncpus <- as.integer(Sys.getenv("NCPUS"))
 
 # set system environment variables
 
@@ -79,10 +79,10 @@ list(
     nice_estimates_sim,
     nice(
       sim_df,
-      baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+      baseline_covs = sim_baseline_covs,
+      time_varying_covs = sim_time_varying_covs,
       covtypes = c("normal", "normal", "absorbing", "absorbing", "normal", "normal"),
-      num_lags = c(8, 8, 0, 0, 8, 8),
+      num_lags = sim_num_lags,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -93,9 +93,9 @@ list(
     ipw_estimates_sim,
     ipw(
       sim_df,
-      baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      num_lags = c(8, 8, 0, 0, 8, 8),
+      baseline_covs = sim_baseline_covs,
+      time_varying_covs = sim_time_varying_covs,
+      num_lags = sim_num_lags,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -106,9 +106,9 @@ list(
     smoothed_ice_estimates_sim,
     smoothed_ice(
       sim_df,
-      baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      num_lags = c(8, 8, 0, 0, 8, 8),
+      baseline_covs = sim_baseline_covs,
+      time_varying_covs = sim_time_varying_covs,
+      num_lags = sim_num_lags,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE,
       total_effect = TRUE
@@ -120,9 +120,9 @@ list(
     smoothed_tmle_estimates_sim,
     smoothed_tmle(
       sim_df,
-      baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      num_lags = c(8, 8, 0, 0, 8, 8),
+      baseline_covs = sim_baseline_covs,
+      time_varying_covs = sim_time_varying_covs,
+      num_lags = sim_num_lags,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -133,9 +133,9 @@ list(
     smoothed_tmle_SL_estimates_sim,
     smoothed_tmle(
       sim_df,
-      baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
-      num_lags = c(8, 8, 0, 0, 8, 8),
+      baseline_covs = sim_baseline_covs,
+      time_varying_covs = sim_time_varying_covs,
+      num_lags = sim_num_lags,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE,
       superlearner = TRUE,
@@ -155,8 +155,8 @@ list(
     tmle_estimates_sim,
     tmle(
       sim_df,
-      baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+      baseline_covs = sim_baseline_covs,
+      time_varying_covs = sim_time_varying_covs,
       num_lags = 8,
       strategy = "always_treat",
       learners = "SL.bayesglm_norm"
@@ -168,8 +168,8 @@ list(
     tmle_estimates_sim_SL,
     tmle(
       sim_df,
-      baseline_covs = c("W1", "W2", "W3"),
-      time_varying_covs = c("L1", "L2", "L3", "L4", "L5", "L6"),
+      baseline_covs = sim_baseline_covs,
+      time_varying_covs = sim_time_varying_covs,
       num_lags = 8,
       strategy = "always_treat",
       learners = list(
