@@ -70,7 +70,7 @@ list(
   tar_rep(
     sim_df,
     sim_data(n = 1000, max_time = 9),
-    batches = 100,
+    batches = 1,
     reps = 1
   ),
   ## Run each estimator on simulated data
@@ -191,9 +191,9 @@ list(
         ipw_estimates_sim,
         smoothed_ice_estimates_sim,
         tmle_estimates_sim,
-        #tmle_estimates_sim_SL,
-        smoothed_tmle_estimates_sim
-        #smoothed_tmle_SL_estimates_sim
+        tmle_estimates_sim_SL,
+        smoothed_tmle_estimates_sim,
+        smoothed_tmle_SL_estimates_sim
       ),
       fill = TRUE
     )
@@ -249,16 +249,31 @@ list(
       time_varying_covs = time_varying_covariates
     )
   ),
+  # time smoothed ICE
   tar_target(
     smoothed_ice_estimates,
     smoothed_ice(
       df_est,
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
+      num_lags = c(8, 8, 8, 8, 8, 8, 8, 8, 1, 1, 1, 8),
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       total_effect = TRUE
     )
+  ),
+  # time smoothed TMLE
+  tar_target(
+    smoothed_tmle_estimates,
+    smoothed_tmle(
+      sim_df,
+      baseline_covs = baseline_covariates,
+      time_varying_covs = time_varying_covariates,
+      num_lags = c(8, 8, 8, 8, 8, 8, 8, 8, 1, 1, 1, 8),
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE
+    ),
+    pattern = map(sim_df)
   ),
   tar_target(
     ipw_estimates,
@@ -266,30 +281,7 @@ list(
       df_est,
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
-      skip_AV2 = TRUE,
-      shift_events_forward_one = TRUE
-    )
-  ),
-  tar_target(
-    nice_estimates,
-    nice(
-      df_est,
-      baseline_covs = baseline_covariates,
-      time_varying_covs = time_varying_covariates,
-      covtypes = c(
-        "binary",
-        "normal",
-        "normal",
-        "bounded normal",
-        "normal",
-        "bounded normal",
-        "normal",
-        "bounded normal",
-        "absorbing",
-        "absorbing",
-        "binary",
-        "binary"
-      ),
+      num_lags = c(8, 8, 8, 8, 8, 8, 8, 8, 1, 1, 1, 8),
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
     )

@@ -43,11 +43,6 @@ wide_to_long <- function(
   # Convert time to integer
   long[, time := as.integer(time)]
 
-  # if skipping AV2, then set time = 1, 3, 4, ....
-  if (skip_AV2) {
-    long[, time := ifelse(time > 1, time + 1, time)]
-  }
-
   # Shift censoring, competing event, and outcome forward in time
   # so that they indicate event during the *next* interval
   setorder(long, id, time)

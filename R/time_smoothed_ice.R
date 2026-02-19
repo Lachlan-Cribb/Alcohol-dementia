@@ -70,17 +70,7 @@ smoothed_ice <- function(
     )
     # loop backwards through time points
     if (l < max_time) {
-      # correct s for absence of time == 2 (ASPREE-specific: AV2 was not collected)
-      # NOTE: assumes exactly one time point is missing after time=1; not general
-      if (skip_AV2) {
-        data$s <- ifelse(
-          data$time > 1 & data$time <= l + 2,
-          data$time - l - 1,
-          data$time - l
-        )
-      } else {
-        data$s <- data$time - l
-      }
+      data$s <- data$time - l
 
       # model formulas
       form0 <- outcome_form(
@@ -142,9 +132,6 @@ get_pred <- function(
   updated_preds <- vector("numeric", nrow(data))
   for (i in seq_len(max(data$s))) {
     time_i <- data$s == i
-    if (!any(time_i)) {
-      next
-    }
     newdata <- copy(data[time_i])
 
     # intervene on all A's from previous time points

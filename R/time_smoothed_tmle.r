@@ -109,13 +109,7 @@ smoothed_tmle <- function(
     )
 
     if (l < max_time) {
-      # correct s for absence of time == 2 (ASPREE-specific: AV2 was not collected)
-      # NOTE: assumes exactly one time point is missing after time=1; not general
-      if (skip_AV2) {
-        data[, s := ifelse(time > 1 & time <= l + 2, time - l - 1, time - l)]
-      } else {
-        data[, s := time - l]
-      }
+      data[, s := time - l]
 
       # Get lagged indicators for at-risk status and events
       data[, `:=`(
@@ -213,9 +207,6 @@ predict_and_update <- function(
   updated_preds <- vector("numeric", nrow(data))
   for (i in seq_len(max(data$s))) {
     time_i <- data$s == i
-    if (!any(time_i)) {
-      next
-    }
     time_subset <- copy(data[time_i])
     newdata <- copy(time_subset)
 

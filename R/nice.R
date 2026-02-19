@@ -17,9 +17,6 @@ nice <- function(
     shift_events_forward_one = shift_events_forward_one
   )
 
-  if (skip_AV2) {
-    data[, time := ifelse(time > 1, time - 1, time)]
-  }
   # start time at 0
   data[, time := time - 1]
 

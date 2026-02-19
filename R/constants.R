@@ -39,6 +39,5 @@ time_varying_covariates <- c(
   "Cancer",
   "CVD_protocol",
   "Live_Alone",
-  "Live_Others",
   "Frailty_DAI50"
 )
