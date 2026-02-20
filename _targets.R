@@ -256,34 +256,54 @@ list(
       df_est,
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
-      num_lags = c(8, 8, 8, 8, 8, 8, 8, 8, 1, 1, 1, 8),
+      num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       total_effect = TRUE
     )
   ),
-  # time smoothed TMLE
-  tar_target(
-    smoothed_tmle_estimates,
-    smoothed_tmle(
-      sim_df,
-      baseline_covs = baseline_covariates,
-      time_varying_covs = time_varying_covariates,
-      num_lags = c(8, 8, 8, 8, 8, 8, 8, 8, 1, 1, 1, 8),
-      skip_AV2 = TRUE,
-      shift_events_forward_one = TRUE
-    ),
-    pattern = map(sim_df)
-  ),
+  # IPW
   tar_target(
     ipw_estimates,
     ipw(
       df_est,
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
-      num_lags = c(8, 8, 8, 8, 8, 8, 8, 8, 1, 1, 1, 8),
+      num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
+    )
+  ),
+  # time smoothed TMLE
+  tar_target(
+    smoothed_tmle_estimates,
+    smoothed_tmle(
+      df_est,
+      baseline_covs = baseline_covariates,
+      time_varying_covs = time_varying_covariates,
+      num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE
+    )
+  ),
+  tar_target(
+    smoothed_tmle_SL_estimates,
+    smoothed_tmle(
+      df_est,
+      baseline_covs = baseline_covariates,
+      time_varying_covs = time_varying_covariates,
+      num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      superlearner = TRUE,
+      learners = list(
+        c("SL.mean", "All"),
+        c("SL.glm", "All"),
+        c("SL.bayesglm_norm", "All"),
+        c("SL.mgcv", "All"),
+        c("SL.glm", "screen.corP3"),
+        c("SL.mgcv", "screen.corP3")
+      )
     )
   )
 )

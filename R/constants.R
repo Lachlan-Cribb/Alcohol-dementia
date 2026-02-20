@@ -14,7 +14,6 @@ baseline_covariates <- c(
   "BL_SmHisFormer",
   "BL_Alc_Total",
   "Pt_Cr",
-  "DAB",
   "BL_SBP_Mean",
   "BL_BMI",
   "BL_COWAT",
@@ -22,12 +21,18 @@ baseline_covariates <- c(
   "BL_HVLT4",
   "BL_SDMT",
   "BL_CesdOverall",
-  "Pt_decileIRSAD_aus",
-  "Pt_rurality_aus",
-  "BL_Frailty_DAI50"
+  "BL_SES",
+  "BL_Frailty_DAI50",
+  "BL_Parent_Dementia",
+  "BL_Diabetes"
 )
 
 time_varying_covariates <- c(
+  "Cancer",
+  "CVD_protocol",
+  "NMeds",
+  "Diabetes",
+  "Live_Alone",
   "SmkStatus",
   "SBP_Mean",
   "BMI",
@@ -36,8 +41,5 @@ time_varying_covariates <- c(
   "HVLT4",
   "SDMT",
   "CesdOverall",
-  "Cancer",
-  "CVD_protocol",
-  "Live_Alone",
   "Frailty_DAI50"
 )
