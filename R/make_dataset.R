@@ -11,30 +11,34 @@ make_dataset <- function() {
     .SDcols = paste0(prefices, "Live")
   ]
 
-  demo[,
-    paste0(prefices, "Live_Others") := lapply(.SD, \(.x) {
-      fifelse(.x == 2, 1, 0)
-    }),
-    .SDcols = paste0(prefices, "Live")
-  ]
-
   # with other demos
 
   demo <- demo[,
     .SD,
     .SDcols = patterns(
-      "shared_monash_id|Live_Alone|Live_Others|AgeAtRand|Gender|Country|Ethnicity|Racial|Edu"
+      "shared_monash_id|Live_Alone|AgeAtRand|Gender|Country|Ethnicity|Racial|Edu"
     )
   ]
 
   # Collapse racial categories
 
-  demo[, Racial := fifelse(demo$Racial == 1, 0, 1)]
+  demo[, Racial := fifelse(Racial == 1, 0, 1)]
 
   ## SES
 
   ses <- fread(file.path(data_dir, "SectionI1_DerivedBaselineVariables_XT06_v1.csv"))
   ses <- ses[, list(shared_monash_id, Pt_decileIRSAD_aus, Pt_rurality_aus)]
+  ses2 <- fread(file.path(data_dir, "SectionI3_LongitudinalDerivedVariables_XT06_v1.csv"))
+  ses2 <- ses2[, list(shared_monash_id, Pt_SDI_usa)]
+  ses <- merge(ses, ses2, by = "shared_monash_id")
+
+  # combine Australian and US SES scores
+  ses[, Pt_SDI_usa := -1 * Pt_SDI_usa] # reverse so higher --> higher SES
+  # standardise so on common scale
+  ses[, Pt_decileIRSAD_aus := scale(Pt_decileIRSAD_aus)[, 1]]
+  ses[, Pt_SDI_usa := scale(Pt_SDI_usa)[, 1]]
+  ses[, BL_SES := fifelse(!is.na(Pt_decileIRSAD_aus), Pt_decileIRSAD_aus, Pt_SDI_usa)]
+  ses <- ses[, list(shared_monash_id, BL_SES)]
 
   ### Alcohol and smoking
 
@@ -54,11 +58,24 @@ make_dataset <- function() {
 
   medhist <- fread(file.path(data_dir, "SectionB1_MedicalHistory_XT06_v1.csv"))
 
-  medhist <- medhist[, list(shared_monash_id, Pt_Cr, DAB)]
-  medhist[, `:=`(
-    Pt_Cr = fifelse(Pt_Cr == -1, NA_integer_, Pt_Cr),
-    DAB = fifelse(DAB == -1, NA_integer_, DAB)
-  )]
+  medhist <- medhist[, list(shared_monash_id, Pt_Cr)]
+  medhist[, `:=`(Pt_Cr = fifelse(Pt_Cr == -1, NA_integer_, Pt_Cr))]
+
+  ## Parental dementia
+
+  fam_hist <- fread(file.path(data_dir, "SectionB6_FamilyMedicalHistory_XT06_v1.csv"))
+
+  fam_hist[,
+    BL_Parent_Dementia := fcase(
+      BL_FA_Dementia > 0 | BL_MO_Dementia > 0,
+      1L,
+      is.na(BL_FA_Dementia) & is.na(BL_MO_Dementia),
+      NA_integer_,
+      default = 0L
+    )
+  ]
+
+  fam_hist <- fam_hist[, list(shared_monash_id, BL_Parent_Dementia)]
 
   ### Physical exams
 
@@ -104,10 +121,6 @@ make_dataset <- function() {
       "shared_monash_id|^BL_HVLT4|^AV.*_HVLT4$|^BL_COWAT|^AV.*_COWAT$|^BL_SDMT|^AV.*_SDMT$"
     )
   ][, .SD, .SDcols = !patterns("AV12|AV13")]
-
-  ### Physical function
-
-  physfun <- fread(file.path(data_dir, "SectionD1_PhysFunction_XT06_v1.csv"))
 
   ### CESD ###
 
@@ -166,7 +179,147 @@ make_dataset <- function() {
   frailty <- frailty[, .SD, .SDcols = patterns("shared_monash_id|_DAI50$")]
   frailty <- frailty[, .SD, .SDcols = !patterns("^AV12|^AV13")]
 
-  ### Derived variables - TO DO - IRSAD ###
+  ### Polypharmacy ###
+  meds <- fread(file.path(data_dir, "SectionB5_ConMeds_XT06_v2.csv"))
+
+  # For participants not reporting any meds (and so missing from data), set their
+  #MedPres/MedOn to zero, until they do not attend an annual visit, then they get NA
+  meds <- merge(meds, visits[, list(shared_monash_id)], by = "shared_monash_id", all = TRUE)
+  meds <- merge(meds, visits, by = "shared_monash_id", all.x = TRUE)
+  meds[, ATC := fifelse(is.na(ATC), "None", ATC)]
+  meds[, Baseline_MedPres := fifelse(ATC == "None", 0, Baseline_MedPres)]
+  for (t in 1:10) {
+    meds[
+      ATC == "None",
+      (paste0("AV", t, "_MedPres")) := fcase(
+        !is.na(get(paste0("AV", t, "_Conduct"))) &
+          get(paste0("AV", t, "_Conduct")) != 2,
+        0,
+        is.na(get(paste0("AV", t, "_Conduct"))) |
+          get(paste0("AV", t, "_Conduct")) == 2,
+        NA_real_
+      )
+    ]
+  }
+
+  # columns indicating a med is active at each visit
+  visit_med_cols <- list(
+    BL = "Baseline_MedPres",
+    AV1 = c("BL_MedPres", "AV1_MedPres", "AV1_MedOn"),
+    AV2 = c("AV2_MedPres", "AV2_MedOn"),
+    AV3 = c("AV3_MedPres", "AV3_MedOn"),
+    AV4 = c("AV4_MedPres", "AV4_MedOn"),
+    AV5 = c("AV5_MedPres", "AV5_MedOn"),
+    AV6 = c("AV6_MedPres", "AV6_MedOn"),
+    AV7 = c("AV7_MedPres", "AV7_MedOn"),
+    AV8 = "AV8_MedOn",
+    AV9 = "AV9_MedOn",
+    AV10 = "AV10_MedOn"
+  )
+
+  # count meds per person per visit (one row per ATC code, so .N = total meds)
+  polypharm <- lapply(names(visit_med_cols), function(visit) {
+    cols <- visit_med_cols[[visit]]
+    col_data <- meds[, .SD, .SDcols = cols]
+    col_name <- paste0(visit, "_NMeds")
+
+    # observed: participant has at least one non-NA value in visit cols
+    observed <- unique(meds[
+      Reduce(`|`, lapply(col_data, Negate(is.na))),
+      .(shared_monash_id)
+    ])
+
+    # active: at least one visit col == 1
+    counts <- meds[
+      Reduce(`|`, lapply(col_data, `==`, 1))
+    ][, .N, by = shared_monash_id] |>
+      setnames("N", col_name)
+
+    # observed with no active meds -> 0; unobserved -> NA
+    merge(observed, counts, by = "shared_monash_id", all.x = TRUE)[
+      is.na(get(col_name)),
+      (col_name) := 0L
+    ]
+  })
+
+  polypharm <- Reduce(
+    function(x, y) merge(x, y, by = "shared_monash_id", all = TRUE),
+    polypharm
+  )
+
+  ### Diabetes ###
+
+  ##  Diabetes medication
+  diab_meds <- meds[grepl("^A10", ATC)]
+
+  diab_med <- lapply(names(visit_med_cols), function(visit) {
+    cols <- visit_med_cols[[visit]]
+    col_name <- paste0(visit, "_DiabMed")
+
+    # observed: any participant with med data at this visit (full meds, not just A10)
+    observed <- unique(meds[
+      Reduce(`|`, lapply(meds[, .SD, .SDcols = cols], Negate(is.na))),
+      .(shared_monash_id)
+    ])
+
+    # active: had at least one A10 med at this visit
+    active <- unique(diab_meds[
+      Reduce(`|`, lapply(diab_meds[, .SD, .SDcols = cols], `==`, 1)),
+      .(shared_monash_id)
+    ])[, (col_name) := 1L]
+
+    # observed without A10 med -> 0; not observed -> NA
+    merge(observed, active, by = "shared_monash_id", all.x = TRUE)[
+      is.na(get(col_name)),
+      (col_name) := 0L
+    ]
+  })
+
+  diab_med <- Reduce(
+    function(x, y) merge(x, y, by = "shared_monash_id", all = TRUE),
+    diab_med
+  )
+
+  ## Elevated glucose
+  path <- fread(file.path(data_dir, "SectionB4_LongitudinalPathology_XT06_v2.csv"))
+  path <- path[, .SD, .SDcols = patterns("shared_monash_id|BL_Glc_mmolL|^AV(10|[1-9])_Glc_mmolL$")]
+  cols <- names(path)[-1]
+  path[, (cols) := lapply(.SD, \(x) x >= 7), .SDcols = cols]
+  setnames(path, cols, sub("Glc_mmolL", "Elev_Glucose", cols))
+
+  diab <- merge(diab_med, path, by = "shared_monash_id", all = TRUE)
+  diab[,
+    BL_Diabetes := fcase(
+      BL_DiabMed == 1 | BL_Elev_Glucose == 1,
+      1L,
+      is.na(BL_DiabMed) & is.na(BL_Elev_Glucose),
+      NA_integer_,
+      default = 0L
+    )
+  ]
+
+  ## Elevated glucose or diabetes medication
+
+  for (t in 1:10) {
+    if (t == 1) {
+      prev_diab <- "BL_Diabetes"
+    } else {
+      prev_diab <- paste0("AV", t - 1, "_Diabetes")
+    }
+    med <- paste0("AV", t, "_DiabMed")
+    glc <- paste0("AV", t, "_Elev_Glucose")
+    diab[,
+      paste0("AV", t, "_Diabetes") := fcase(
+        get(med) == 1 | get(glc) == 1,
+        1L,
+        get(med) == 0 & get(glc) == 0,
+        0L,
+        default = get(prev_diab)
+      )
+    ]
+  }
+
+  diab <- diab[, .SD, .SDcols = patterns("shared_monash_id|_Diabetes$")]
 
   ### Merge data ###
 
@@ -183,7 +336,10 @@ make_dataset <- function() {
     visits,
     outcomes,
     cvd,
-    frailty
+    frailty,
+    polypharm,
+    fam_hist,
+    diab
   )
 
   joined <- Reduce(
