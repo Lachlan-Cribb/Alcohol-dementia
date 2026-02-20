@@ -11,14 +11,14 @@ wide_to_long <- function(
   # Assumes names are A, C, D, Y plus the provided covariates
   time_varying <- c(time_varying_covs, "A", "C", "D", "Y")
 
-  # Detect max time from outcome columns (Y_0, Y_1, ...)
-  time_cols <- grep("^Y\\_[0-9]+$", names(data), value = TRUE)
-  max_time <- max(as.integer(gsub("^Y\\_([0-9]+)$", "\\1", time_cols)))
-
   # if skipping AV2, then remove _2 vars
   if (skip_AV2) {
     data <- data[, .SD, .SDcols = !patterns("_2$")]
   }
+
+  # Detect max time from outcome columns (Y_0, Y_1, ...)
+  time_cols <- grep("^Y\\_[0-9]+$", names(data), value = TRUE)
+  max_time <- max(as.integer(gsub("^Y\\_([0-9]+)$", "\\1", time_cols)))
 
   # Create measure.vars list for melt
   # Pattern: {var}.{time} (e.g., A_0, A_1, L1_0, L1_1)
@@ -51,7 +51,7 @@ wide_to_long <- function(
     long[, C := shift(C, type = "lead"), by = id]
     long[, D := shift(D, type = "lead"), by = id]
     # Remove final time (redundant after shift)
-    long <- long[time < max_time, ]
+    long <- long[time < max(time), ]
   }
 
   if (at_risk_conditional) {
