@@ -70,7 +70,7 @@ list(
   tar_rep(
     sim_df,
     sim_data(n = 1000, max_time = 9),
-    batches = 1,
+    batches = 250,
     reps = 1
   ),
   ## Run each estimator on simulated data
