@@ -1,4 +1,6 @@
-add_outcome_indicators <- function(data, outcome = "Cind", max_follow_up = 11) {
+prev_visit <- function(k) ifelse(k == 3, 1, k - 1)
+
+add_outcome_indicators <- function(data, max_follow_up = 11) {
   data <- add_cogdecline_outcome(data, max_follow_up)
   data <- add_censor_competing(data, "Cind", max_follow_up)
   data <- add_censor_competing(data, "Dementia", max_follow_up)
@@ -90,10 +92,11 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
     )
   ]
 
-  # Back to wide format
+  # Back to wide format (exclude AV2 which has no scheduled visit)
+  long <- long[visit_num != 2]
   wide <- dcast(long, shared_monash_id ~ visit_num, value.var = "Decline")
-  prefices <- c("BL", paste0("AV", c(1, 3:max_follow_up)))
-  setnames(wide, c("shared_monash_id", paste0(prefices, "_Decline")))
+  prefixes <- c("BL", paste0("AV", c(1, 3:max_follow_up)))
+  setnames(wide, c("shared_monash_id", paste0(prefixes, "_Decline")))
   wide[, BL_Decline := NULL]
 
   # merge created Decline variables back into original data
@@ -101,7 +104,7 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
 
   # Cind is composite of cognitive decline and dementia
   for (k in c(1, 3:max_follow_up)) {
-    k_prev <- ifelse(k == 3, 1, k - 1)
+    k_prev <- prev_visit(k)
     prefix <- paste0("AV", k, "_")
     prefix_prev <- paste0("AV", k_prev, "_")
     decline_var <- paste0(prefix, "Decline")
@@ -129,13 +132,11 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
     }
   }
 
-  # After Cind or Decline first occurs, set all subsequent to 1
+  # After Cind first occurs, set all subsequent to 1
   for (k in 3:max_follow_up) {
-    k_prev <- ifelse(k == 3, 1, k - 1)
+    k_prev <- prev_visit(k)
     cind_var <- paste0("AV", k, "_Cind")
     prev_cind_var <- paste0("AV", k_prev, "_Cind")
-    decline_var <- paste0("AV", k, "_Decline")
-    prev_decline_var <- paste0("AV", k_prev, "_Decline")
     data[,
       (cind_var) := fcase(
         get(prev_cind_var) == 1,
@@ -143,6 +144,13 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
         default = get(cind_var)
       )
     ]
+  }
+
+  # After Decline first occurs, set all subsequent to 1
+  for (k in 3:max_follow_up) {
+    k_prev <- prev_visit(k)
+    decline_var <- paste0("AV", k, "_Decline")
+    prev_decline_var <- paste0("AV", k_prev, "_Decline")
     data[,
       (decline_var) := fcase(
         get(prev_decline_var) == 1,
@@ -172,7 +180,7 @@ annual_indicators_for_events <- function(data, event, max_follow_up) {
       (var) := fcase(
         get(event) == 1 & get(event_dsr) < limit & event_before_next_visit,
         1,
-        !get(event) == 1 & get(event_dsr) < limit,
+        get(event) != 1 & get(event_dsr) < limit,
         NA,
         default = 0
       )
@@ -226,7 +234,7 @@ add_censor_competing <- function(data, outcome, max_follow_up) {
   # Censoring and competing event are absorbing.
   # Set censoring and competing to missing after event occurs.
   for (k in 3:max_follow_up) {
-    k_prev <- ifelse(k == 3, 1, k - 1)
+    k_prev <- prev_visit(k)
     var_cens <- paste0("AV", k, "_", outcome, "_Cens")
     var_cens_prev <- paste0("AV", k_prev, "_", outcome, "_Cens")
     var_compete <- paste0("AV", k, "_", outcome, "_Compete")
@@ -270,20 +278,20 @@ prepare_for_est <- function(
   setnames(data, "shared_monash_id", "id", skip_absent = TRUE)
 
   # set exposure to "A"
-  exposure_vars <- grep(exposure, names(data), value = TRUE)
-  setnames(data, exposure_vars, gsub(exposure, "A", exposure_vars))
+  exposure_vars <- grep(exposure, names(data), value = TRUE, fixed = TRUE)
+  setnames(data, exposure_vars, sub(exposure, "A", exposure_vars, fixed = TRUE))
 
   # set outcome names to Y
   outcome_vars <- grep(paste0(outcome, "$"), names(data), value = TRUE)
-  setnames(data, outcome_vars, gsub(outcome, "Y", outcome_vars))
+  setnames(data, outcome_vars, sub(outcome, "Y", outcome_vars, fixed = TRUE))
 
   # set compete names to D
-  compete_vars <- grep(compete, names(data), value = TRUE)
-  setnames(data, compete_vars, gsub(compete, "D", compete_vars))
+  compete_vars <- grep(compete, names(data), value = TRUE, fixed = TRUE)
+  setnames(data, compete_vars, sub(compete, "D", compete_vars, fixed = TRUE))
 
   # set censoring names to C
-  cens_vars <- grep(cens, names(data), value = TRUE)
-  setnames(data, cens_vars, gsub(cens, "C", cens_vars))
+  cens_vars <- grep(cens, names(data), value = TRUE, fixed = TRUE)
+  setnames(data, cens_vars, sub(cens, "C", cens_vars, fixed = TRUE))
 
   # rename AV*_X to X_*
   setnames(data, names(data), sub("^AV([0-9]+)_(.+)$", "\\2_\\1", names(data)))
@@ -292,9 +300,9 @@ prepare_for_est <- function(
   cens_vars <- grep("^C_[0-9]", names(data), value = TRUE)
   to_keep <- paste(
     "^id$|^A_|^D_|^Y_",
-    paste(cens_vars, collapse = "|"),
-    paste(baseline_covs, collapse = "|"),
-    paste(time_varying_covs, collapse = "|"),
+    paste0("^", cens_vars, "$", collapse = "|"),
+    paste0("^", baseline_covs, "$", collapse = "|"),
+    paste0("^", time_varying_covs, "_[0-9]+$", collapse = "|"),
     sep = "|"
   )
   data <- data[, .SD, .SDcols = patterns(to_keep)]
