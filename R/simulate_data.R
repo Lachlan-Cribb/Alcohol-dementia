@@ -2,7 +2,7 @@
 # sim_data: Generate longitudinal data with time-varying confounding
 # ==============================================================================
 
-sim_data <- function(n, max_time, seed = NULL, true_risk = FALSE) {
+sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
   D <- DAG.empty()
   D <-
     D +
@@ -383,7 +383,7 @@ sim_data <- function(n, max_time, seed = NULL, true_risk = FALSE) {
             0.3 * L3[t] -
             0.2 * L5[t] +
             0.3 * L6[t] -
-            0.2 * A[t]
+            0.5 * A[t]
         ),
       EFU = TRUE
     ) +
@@ -404,10 +404,11 @@ sim_data <- function(n, max_time, seed = NULL, true_risk = FALSE) {
             0.3 * L3[t] -
             0.2 * L5[t] +
             0.3 * L6[t] -
-            0.2 * A[t] -
+            0.5 * A[t] -
             0.2 * L1[t - 1] -
             0.2 * L2[t - 1] -
-            0.2 * L5[t - 1]
+            0.2 * L5[t - 1] -
+            0.25 * A[t - 1]
         ),
       EFU = TRUE
     ) +
@@ -428,10 +429,11 @@ sim_data <- function(n, max_time, seed = NULL, true_risk = FALSE) {
             0.3 * L3[t] -
             0.2 * L5[t] +
             0.3 * L6[t] -
-            0.2 * A[t] -
+            0.5 * A[t] -
             0.2 * L1[t - 1] -
             0.2 * L2[t - 1] -
-            0.2 * L5[t - 1] +
+            0.2 * L5[t - 1] -
+            0.25 * A[t - 1] +
             0.3 * L2[t - 2] +
             0.15 * L5[t - 2] -
             0.15 * A[t - 2]
@@ -455,10 +457,11 @@ sim_data <- function(n, max_time, seed = NULL, true_risk = FALSE) {
             0.3 * L3[t] -
             0.2 * L5[t] +
             0.3 * L6[t] -
-            0.2 * A[t] -
+            0.5 * A[t] -
             0.2 * L1[t - 1] -
             0.2 * L2[t - 1] -
-            0.2 * L5[t - 1] +
+            0.2 * L5[t - 1] -
+            0.25 * A[t - 1] +
             0.3 * L2[t - 2] +
             0.15 * L5[t - 2] -
             0.15 * A[t - 2] +
