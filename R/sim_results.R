@@ -1,12 +1,13 @@
 sim_summary <- function(estimates, true_risk) {
+  max_time <- max(estimates$time)
   true_risk <- melt(
     true_risk,
     measure.vars = c("EY1", "EYA", "RR"),
     variable.name = "estimand",
     value.name = "true"
   )
-  true_risk[, time := 9]
-  estimates <- estimates[time == 9, ]
+  true_risk[, time := max_time]
+  estimates <- estimates[time == max_time, ]
   results <- merge(true_risk, estimates)
 
   # plot estimate distribution

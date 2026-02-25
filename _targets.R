@@ -42,7 +42,7 @@ tar_option_set(
     "survival",
     "gfoRmula",
     "simcausal",
-    "ltmle"
+    "earth"
   ),
   format = "qs",
   controller = controller,
@@ -52,153 +52,14 @@ tar_option_set(
 
 tar_source()
 
+# source target modules
+source("simulation_targets.R")
+
 # Analysis pipeline
 
 list(
-  ### SIMULATED DATA ###
-  # true risk under always treat intervention
-  tar_target(
-    true_risk,
-    sim_data(
-      n = 1000000,
-      max_time = 9,
-      seed = 1234,
-      true_risk = TRUE
-    )
-  ),
-  # simulated data under natural course
-  tar_rep(
-    sim_df,
-    sim_data(n = 1000, max_time = 9),
-    batches = 250,
-    reps = 1
-  ),
-  ## Run each estimator on simulated data
-  # non-iterative conditional expectation g-formula
-  tar_target(
-    nice_estimates_sim,
-    nice(
-      sim_df,
-      baseline_covs = sim_baseline_covs,
-      time_varying_covs = sim_time_varying_covs,
-      covtypes = c("normal", "normal", "absorbing", "absorbing", "normal", "normal"),
-      num_lags = sim_num_lags,
-      skip_AV2 = FALSE,
-      shift_events_forward_one = FALSE
-    ),
-    pattern = map(sim_df)
-  ),
-  # IPW
-  tar_target(
-    ipw_estimates_sim,
-    ipw(
-      sim_df,
-      baseline_covs = sim_baseline_covs,
-      time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_num_lags,
-      skip_AV2 = FALSE,
-      shift_events_forward_one = FALSE
-    ),
-    pattern = map(sim_df)
-  ),
-  #  time smoothed ice
-  tar_target(
-    smoothed_ice_estimates_sim,
-    smoothed_ice(
-      sim_df,
-      baseline_covs = sim_baseline_covs,
-      time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_num_lags,
-      skip_AV2 = FALSE,
-      shift_events_forward_one = FALSE,
-      total_effect = TRUE
-    ),
-    pattern = map(sim_df)
-  ),
-  # time smoothed TMLE
-  tar_target(
-    smoothed_tmle_estimates_sim,
-    smoothed_tmle(
-      sim_df,
-      baseline_covs = sim_baseline_covs,
-      time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_num_lags,
-      skip_AV2 = FALSE,
-      shift_events_forward_one = FALSE
-    ),
-    pattern = map(sim_df)
-  ),
-  # time smoothed TMLE with superlearner
-  tar_target(
-    smoothed_tmle_SL_estimates_sim,
-    smoothed_tmle(
-      sim_df,
-      baseline_covs = sim_baseline_covs,
-      time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_num_lags,
-      skip_AV2 = FALSE,
-      shift_events_forward_one = FALSE,
-      superlearner = TRUE,
-      learners = list(
-        c("SL.mean", "All"),
-        c("SL.glm", "All"),
-        c("SL.bayesglm_norm", "All"),
-        c("SL.mgcv", "All"),
-        c("SL.glm", "screen.corP3"),
-        c("SL.mgcv", "screen.corP3")
-      )
-    ),
-    pattern = map(sim_df)
-  ),
-  # TMLE with glm's
-  tar_target(
-    tmle_estimates_sim,
-    tmle(
-      sim_df,
-      baseline_covs = sim_baseline_covs,
-      time_varying_covs = sim_time_varying_covs,
-      num_lags = 8,
-      strategy = "always_treat",
-      learners = "SL.bayesglm_norm"
-    ),
-    pattern = map(sim_df)
-  ),
-  # TMLE with superlearner
-  tar_target(
-    tmle_estimates_sim_SL,
-    tmle(
-      sim_df,
-      baseline_covs = sim_baseline_covs,
-      time_varying_covs = sim_time_varying_covs,
-      num_lags = 8,
-      strategy = "always_treat",
-      learners = list(
-        c("SL.mean", "All"),
-        c("SL.glm", "All"),
-        c("SL.bayesglm_norm", "All"),
-        c("SL.mgcv", "All"),
-        c("SL.glm", "screen.corP3"),
-        c("SL.mgcv", "screen.corP3")
-      )
-    ),
-    pattern = map(sim_df)
-  ),
-  tar_target(
-    all_sim_estimates,
-    rbindlist(
-      list(
-        nice_estimates_sim,
-        ipw_estimates_sim,
-        smoothed_ice_estimates_sim,
-        tmle_estimates_sim,
-        tmle_estimates_sim_SL,
-        smoothed_tmle_estimates_sim,
-        smoothed_tmle_SL_estimates_sim
-      ),
-      fill = TRUE
-    )
-  ),
-  tar_target(sim_results, sim_summary(all_sim_estimates, true_risk)),
+  # Simulation
+  simulation_targets,
   ### REAL DATA ###
   # merge datasets
   tar_target(joined, make_dataset()),
@@ -217,7 +78,7 @@ list(
   #   batches = 10
   # ),
   # impute intermittently missing covariates
-  tar_target(
+  tar_rep(
     df_imp,
     impute(
       data = df,
@@ -227,7 +88,9 @@ list(
       m = 1,
       iter = 10,
       method = "cart"
-    )
+    ),
+    batches = 1,
+    reps = 1
   ),
   # add annual outcome indicators
   tar_target(df_outcomes, add_outcome_indicators(df_imp)),
@@ -296,14 +159,7 @@ list(
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       superlearner = TRUE,
-      learners = list(
-        c("SL.mean", "All"),
-        c("SL.glm", "All"),
-        c("SL.bayesglm_norm", "All"),
-        c("SL.mgcv", "All"),
-        c("SL.glm", "screen.corP3"),
-        c("SL.mgcv", "screen.corP3")
-      )
+      learners = list("SL.mean", "SL.glm", "SL.bayesglm_norm", "SL.mgcv", "SL.earth")
     )
   )
 )

@@ -306,11 +306,11 @@ prepare_for_est <- function(
     sep = "|"
   )
   data <- data[, .SD, .SDcols = patterns(to_keep)]
-  data <- data[, .SD, .SDcols = !patterns("^Cancer$|^CVD_protocol$|_DSR")]
 
   # order columns by time
-  suffix <- as.integer(sub(".*_([0-9]+)$", "\\1", names(data)))
-  suffix[!grepl("_[0-9]+$", names(data))] <- 0L # no suffix → 0
+  suffix_str <- sub(".*_([0-9]+)$", "\\1", names(data))
+  suffix_str[!grepl("_[0-9]+$", names(data))] <- "0"
+  suffix <- as.integer(suffix_str)
   setcolorder(data, order(suffix))
   data
 }

@@ -71,6 +71,7 @@
               haven
               ltmle
               SuperLearner
+              earth
             ]);
         };
       }

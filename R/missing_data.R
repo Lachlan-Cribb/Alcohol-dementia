@@ -138,13 +138,11 @@ MI <- function(data, exposures, bl_covs, covs, m, iter, method) {
   # Exclude problematic variables:
   # - Redundant event variables (DSR, standalone Cancer/CVD)
   # - AV11 cognitive vars (sparse at final visit)
-  # - AV10 smoking status (sparse)
   # - Early dementia events (AV1-3, very few events)
   exclusion_pattern <- paste(
     "DSR|^Cancer$|^CVD_protocol$|AV11_Cancer|AV11_CVD_protocol",
     "AV11_SDMT|AV11_COWAT|AV11_MMSE|AV11_HVLT4",
     "AV1_Dementia|AV2_Dementia|AV3_Dementia",
-    "AV10_SmkStatus",
     sep = "|"
   )
   to_include <- to_include[!grepl(exclusion_pattern, to_include)]
@@ -165,7 +163,7 @@ MI <- function(data, exposures, bl_covs, covs, m, iter, method) {
     predictorMatrix = predmat,
     maxit = iter
   )
-  print(mice_out$LoggedEvents)
+  write.csv(mice_out$loggedEvents, "loggedevents.csv")
 
   # Extract completed datasets
   completed <- complete(mice_out, "all")

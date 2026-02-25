@@ -130,3 +130,71 @@ SL.bayesglm_norm <- function(Y, X, newX, family, obsWeights, ...) {
 predict.SL.bayesglm <- function(object, newdata, ...) {
   predict(object$object, newdata = newdata, type = "response")
 }
+
+SL.earth <- function(
+  Y,
+  X,
+  newX,
+  family,
+  obsWeights,
+  id,
+  degree = 2,
+  penalty = 3,
+  nk = max(21, 2 * ncol(X) + 1),
+  pmethod = "backward",
+  nfold = 0,
+  ncross = 1,
+  minspan = 0,
+  endspan = 0,
+  ...
+) {
+  if (family$family == "gaussian") {
+    fit.earth <- earth::earth(
+      x = X,
+      y = Y,
+      degree = degree,
+      nk = nk,
+      penalty = penalty,
+      pmethod = pmethod,
+      nfold = nfold,
+      ncross = ncross,
+      minspan = minspan,
+      endspan = endspan
+    )
+  }
+  if (family$family == "binomial") {
+    fit.earth <- earth::earth(
+      x = X,
+      y = Y,
+      degree = degree,
+      nk = nk,
+      penalty = penalty,
+      pmethod = pmethod,
+      nfold = nfold,
+      ncross = ncross,
+      minspan = minspan,
+      endspan = endspan,
+      glm = list(family = binomial)
+    )
+  }
+  if (family$family == "quasibinomial") {
+    fit.earth <- earth::earth(
+      x = X,
+      y = Y,
+      degree = degree,
+      nk = nk,
+      penalty = penalty,
+      pmethod = pmethod,
+      nfold = nfold,
+      ncross = ncross,
+      minspan = minspan,
+      endspan = endspan,
+      glm = list(family = quasibinomial)
+    )
+  }
+  pred <- predict(fit.earth, newdata = newX, type = "response")
+  fit <- list(object = fit.earth)
+  out <- list(pred = pred, fit = fit)
+  class(out$fit) <- c("SL.earth")
+  return(out)
+}

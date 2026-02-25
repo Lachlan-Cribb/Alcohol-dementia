@@ -1,9 +1,9 @@
 plot_risks <- function(risks) {
-  risks <- risks[, list(risk = mean(risk)), by = c("time", "strategy")]
+  risks <- risks[estimand != "RR"]
   risks[,
-    strategy := ifelse(strategy == "0", "No intervention", "<21 units per week")
+    strategy := fifelse(estimand == "EYA", "No intervention", "<21 units per week")
   ]
-  plot <- ggplot(risks, aes(x = time, y = risk * 100, colour = strategy)) +
+  plot <- ggplot(risks, aes(x = time, y = estimate * 100, colour = strategy)) +
     geom_line() +
     ylim(c(0, 60)) +
     scale_x_continuous(limits = c(1, 10), breaks = 1:10) +
@@ -22,6 +22,8 @@ plot_risks <- function(risks) {
     height = 8,
     bg = "white"
   )
+
+  plot
 }
 
 compare_methods <- function(ipw, ice, dr_ice1, dr_ice2) {
