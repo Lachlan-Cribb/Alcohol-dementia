@@ -24,7 +24,7 @@ ipw <- function(
   data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
   data <- create_lags(data, c("C", "Y"), fill = 1)
 
-  # Estimate weights
+  ## Estimate weights
   if (!is.null(num_lags)) {
     names(num_lags) <- time_varying_covs
   }
@@ -39,73 +39,55 @@ ipw <- function(
   )
   data <- weights$data
 
-  # Spline params for pooled logistic model
+  # sort by id then time
   setorder(data, id, time)
-  data[, cumsum_A := cumsum(A), by = id]
-  time_knots <- quantile(data$time, c(0.1, 0.5, 0.9))
-  A_knots <- quantile(data$cumsum_A, c(0.1, 0.5, 0.9))
 
-  # Natural course: estimate hazards for event and death with weighted pooled logistic model
-  msm_Y_0 <- glm(
-    (1 - Y) ~ rcs(time, time_knots),
-    data = data,
-    weights = w_C,
-    family = quasibinomial()
-  )
-  msm_D_0 <- glm(
-    D ~ rcs(time, time_knots),
-    data = data,
-    weights = w_C,
-    family = quasibinomial()
-  )
-
-  # compute natural course risk from estimated hazards
-  newdata_0 <- data.table(time = seq_len(max_time))
-  result <- data.table(
-    time = seq_len(max_time),
-    h1_0 = predict(msm_Y_0, newdata = newdata_0, type = "response"),
-    h2_0 = predict(msm_D_0, newdata = newdata_0, type = "response")
-  )
-  result[,
-    risk_0 := cumsum(
-      h1_0 * (1 - h2_0) * cumprod((1 - shift(h1_0, fill = 0)) * (1 - shift(h2_0, fill = 0)))
-    )
+  # estimate hazards for each treatment strategy non-parametrically (see Young et al. 2021)
+  data[,
+    `:=`(
+      lag1_Y = shift(Y, fill = 1),
+      lag1_D = shift(D, fill = 0),
+      always_treat = cumprod(A * C),
+      natural_course = cumprod(C)
+    ),
+    by = id
+  ]
+  data <- data[,
+    list(
+      h_Y_1 = sum((1 - Y) * lag1_Y * (1 - lag1_D) * w_AC * always_treat, na.rm = TRUE) /
+        sum(lag1_Y * (1 - lag1_D) * w_AC * always_treat, na.rm = TRUE),
+      h_D_1 = sum(D * lag1_Y * (1 - lag1_D) * w_AC * always_treat, na.rm = TRUE) /
+        sum(lag1_Y * (1 - lag1_D) * w_AC * always_treat, na.rm = TRUE),
+      h_Y_0 = sum((1 - Y) * lag1_Y * (1 - lag1_D) * w_C * natural_course, na.rm = TRUE) /
+        sum(lag1_Y * (1 - lag1_D) * w_C * natural_course, na.rm = TRUE),
+      h_D_0 = sum(D * lag1_Y * (1 - lag1_D) * w_C * natural_course, na.rm = TRUE) /
+        sum(lag1_Y * (1 - lag1_D) * w_C * natural_course, na.rm = TRUE)
+    ),
+    by = time
   ]
 
-  # Always treat: fit weighted pooled logistic model for event and death
-  msm_Y <- glm(
-    (1 - Y) ~ rcs(time, time_knots) * rcs(cumsum_A, A_knots),
-    data = data,
-    weights = w_AC,
-    family = quasibinomial()
-  )
-  msm_D <- glm(
-    D ~ rcs(time, time_knots) * rcs(cumsum_A, A_knots),
-    data = data,
-    weights = w_AC,
-    family = quasibinomial()
-  )
-
-  # Predict hazards under always-treat (cumsum_A = time)
-  newdata <- data.table(
-    time = seq_len(max_time),
-    cumsum_A = seq_len(max_time)
-  )
-  result[, h1_1 := predict(msm_Y, newdata = newdata, type = "response")]
-  result[, h2_1 := predict(msm_D, newdata = newdata, type = "response")]
-
-  # Compute risk under always treat
-  result[,
-    risk_1 := cumsum(
-      h1_1 *
-        (1 - h2_1) *
-        cumprod((1 - shift(h1_1, fill = 0)) * (1 - shift(h2_1, fill = 0)))
+  # Estimate risk under each strategy (weighted Aalen-Johansen)
+  setorder(data, time)
+  data[, `:=`(
+    risk_1 = cumsum(
+      h_Y_1 *
+        (1 - h_D_1) *
+        cumprod((1 - shift(h_Y_1, fill = 0)) * (1 - shift(h_D_1, fill = 0)))
     )
-  ]
+  )]
+  data[, `:=`(
+    risk_0 = cumsum(
+      h_Y_0 *
+        (1 - h_D_0) *
+        cumprod((1 - shift(h_Y_0, fill = 0)) * (1 - shift(h_D_0, fill = 0)))
+    )
+  )]
 
-  result[, RR := risk_1 / risk_0]
+  # structure output
+
+  data[, RR := risk_1 / risk_0]
   result <- melt(
-    result[, .(time, EYA = risk_0, EY1 = risk_1, RR)],
+    data[, .(time, EYA = risk_0, EY1 = risk_1, RR)],
     id.vars = "time",
     variable.name = "estimand",
     value.name = "estimate"
