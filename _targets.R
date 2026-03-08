@@ -68,7 +68,10 @@ list(
   # add computed alcohol variables
   tar_target(df_alc, total_weekly_alcohol(df_events)),
   # apply alchohol eligibility criteria
-  tar_target(df_elig, df_alc[BL_Alc_Total >= 21 & BL_Alc == 1 & !is.na(AV1_Alc_Total), ]),
+  tar_target(
+    df_elig,
+    df_alc[BL_Alc_Total >= 21 & BL_Alc == 1 & !is.na(AV1_Alc_Total) & AgeAtRand <= 80]
+  ),
   # Exclude annual visit 2 (no cognition data)
   tar_target(df, df_elig[, .SD, .SDcols = !patterns("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4")]),
   # # bootstrap
