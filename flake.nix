@@ -20,6 +20,8 @@
               quarto
               air-formatter
               texliveFull
+              imagemagick
+              poppler
             ]
             ++ (with rPackages; [
               (pkgs.rPackages.buildRPackage {
@@ -72,6 +74,11 @@
               ltmle
               SuperLearner
               earth
+              tibble
+              gt
+              dplyr
+              magick
+              pdftools
             ]);
         };
       }
