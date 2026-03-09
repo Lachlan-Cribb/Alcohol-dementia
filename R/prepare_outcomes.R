@@ -1,7 +1,7 @@
 prev_visit <- function(k) ifelse(k == 3, 1, k - 1)
 
-add_outcome_indicators <- function(data, max_follow_up = 11) {
-  data <- add_cogdecline_outcome(data, max_follow_up)
+add_outcome_indicators <- function(data, max_follow_up = 11, id_col = "shared_monash_id") {
+  data <- add_cogdecline_outcome(data, max_follow_up, id_col)
   data <- add_censor_competing(data, "Cind", max_follow_up)
   data <- add_censor_competing(data, "Dementia", max_follow_up)
   data
@@ -20,7 +20,7 @@ add_event_indicators <- function(
 }
 
 # Create cognitive decline variable
-add_cogdecline_outcome <- function(data, max_follow_up) {
+add_cogdecline_outcome <- function(data, max_follow_up, id_col = "shared_monash_id") {
   get_cog_decline <- function(cog_var) {
     # Baseline standard deviation of cog var
     var_sd <- sd(data[[paste0("BL_", cog_var)]], na.rm = TRUE)
@@ -28,9 +28,9 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
     cols <- grep(cog_var, names(data), value = TRUE)
 
     long <- melt(
-      data[, .SD, .SDcols = c("shared_monash_id", cols)],
+      data[, .SD, .SDcols = c(id_col, cols)],
       measure.vars = cols,
-      id.vars = "shared_monash_id",
+      id.vars = id_col,
       variable.name = "visit",
       value.name = "value"
     )
@@ -38,10 +38,10 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
     # extract visit number for ordering
     long[, visit_num := gsub("_.*|AV", "", visit)]
     long[, visit_num := as.numeric(sub("BL", "0", visit_num))]
-    setorder(long, shared_monash_id, visit_num)
+    setorderv(long, c(id_col, "visit_num"))
 
     # meets criteria?
-    long[, BL := first(value), by = "shared_monash_id"]
+    long[, BL := first(value), by = id_col]
     long[, decline := fifelse(value < (BL - (1.5 * var_sd)), 1, 0)]
     long[, `:=`(value = NULL, BL = NULL, visit = NULL)]
     setnames(long, "decline", paste0(cog_var, "_Decline"))
@@ -53,7 +53,7 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
 
   long <- Reduce(
     function(x, y) {
-      merge(x, y, by = c("shared_monash_id", "visit_num"), all = TRUE)
+      merge(x, y, by = c(id_col, "visit_num"), all = TRUE)
     },
     lapply(c("MMSE", "SDMT", "COWAT", "HVLT4"), get_cog_decline)
   )
@@ -75,11 +75,11 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
 
   long[,
     cum_non_Decline := cumsum(fifelse(is.na(Decline), 0, 1 - Decline)),
-    by = "shared_monash_id"
+    by = id_col
   ]
   long[,
     sum_non_Decline := sum(fifelse(is.na(Decline), 0, 1 - Decline)),
-    by = "shared_monash_id"
+    by = id_col
   ]
 
   long[,
@@ -94,13 +94,13 @@ add_cogdecline_outcome <- function(data, max_follow_up) {
 
   # Back to wide format (exclude AV2 which has no scheduled visit)
   long <- long[visit_num != 2]
-  wide <- dcast(long, shared_monash_id ~ visit_num, value.var = "Decline")
+  wide <- dcast(long, paste0(id_col, " ~ visit_num"), value.var = "Decline")
   prefixes <- c("BL", paste0("AV", c(1, 3:max_follow_up)))
-  setnames(wide, c("shared_monash_id", paste0(prefixes, "_Decline")))
+  setnames(wide, c(id_col, paste0(prefixes, "_Decline")))
   wide[, BL_Decline := NULL]
 
   # merge created Decline variables back into original data
-  data <- merge(data, wide, by = "shared_monash_id")
+  data <- merge(data, wide, by = id_col)
 
   # Cind is composite of cognitive decline and dementia
   for (k in c(1, 3:max_follow_up)) {
@@ -272,10 +272,11 @@ prepare_for_est <- function(
   compete,
   outcome,
   baseline_covs,
-  time_varying_covs
+  time_varying_covs,
+  id_col = "shared_monash_id"
 ) {
   # rename id variable to id
-  setnames(data, "shared_monash_id", "id", skip_absent = TRUE)
+  setnames(data, id_col, "id", skip_absent = TRUE)
 
   # set exposure to "A"
   exposure_vars <- grep(exposure, names(data), value = TRUE, fixed = TRUE)
@@ -312,5 +313,16 @@ prepare_for_est <- function(
   suffix_str[!grepl("_[0-9]+$", names(data))] <- "0"
   suffix <- as.integer(suffix_str)
   setcolorder(data, order(suffix))
+
+  # Set Y=0 where D=1 (can't have outcome if competing event occurred)
+  # This handles cases where death occurs before cognitive testing
+  for (k in 1:11) {
+    d_var <- paste0("D_", k)
+    y_var <- paste0("Y_", k)
+    if (d_var %in% names(data) && y_var %in% names(data)) {
+      data[get(d_var) == 1 & is.na(get(y_var)), (y_var) := 0]
+    }
+  }
+
   data
 }
