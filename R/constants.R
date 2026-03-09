@@ -1,3 +1,4 @@
+#### Simulation params ####
 sim_time_points <- 8
 sim_baseline_covs <- c("W1", "W2", "W3")
 sim_time_varying_covs <- c("L1", "L2", "L3", "L4", "L5", "L6")
@@ -8,7 +9,13 @@ sim_num_lags <- c(
   0,
   sim_time_points - 1,
   sim_time_points - 1
-) # No lags for L3/L4 (absorbing binary covariates)
+)
+
+#### real data params ####
+## bootstrapping
+n_boot_samples <- 250
+
+## variables
 exposures <- c(
   "Alc_21",
   "Alc_14"

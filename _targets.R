@@ -42,7 +42,8 @@ tar_option_set(
     "survival",
     "gfoRmula",
     "simcausal",
-    "earth"
+    "earth",
+    "purrr"
   ),
   format = "qs",
   controller = controller,
@@ -54,6 +55,8 @@ tar_source()
 
 # source target modules
 source("simulation_targets.R")
+source("ice_targets.R")
+source("tmle_targets.R")
 
 # Analysis pipeline
 
@@ -74,95 +77,8 @@ list(
   ),
   # Exclude annual visit 2 (no cognition data)
   tar_target(df, df_elig[, .SD, .SDcols = !patterns("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4")]),
-  # # bootstrap
-  # tar_rep(
-  #   df_boot,
-  #   df_elig[sample(seq_len(nrow(df_elig)), nrow(df_elig), replace = TRUE)],
-  #   batches = 10
-  # ),
-  # impute intermittently missing covariates
-  tar_rep(
-    df_imp,
-    impute(
-      data = df,
-      exposures = exposures,
-      bl_covs = baseline_covariates,
-      covs = time_varying_covariates,
-      m = 1,
-      iter = 10,
-      method = "cart"
-    ),
-    batches = 1,
-    reps = 1
-  ),
-  # add annual outcome indicators
-  tar_target(df_outcomes, add_outcome_indicators(df_imp)),
-  # remove participants with prevalent events at baseline
-  tar_target(
-    df_risk,
-    df_outcomes[AV1_Death == 0 & AV1_Dementia == 0 & AV1_Cind == 0 & AV1_Cind_Cens == 0, ]
-  ),
-  # rename and select relevant variables for estimation
-  tar_target(
-    df_est,
-    prepare_for_est(
-      df_risk,
-      exposure = "Alc_21",
-      cens = "Cind_Cens",
-      compete = "Cind_Compete",
-      outcome = "Cind",
-      baseline_covs = baseline_covariates,
-      time_varying_covs = time_varying_covariates
-    )
-  ),
-  # time smoothed ICE
-  tar_target(
-    smoothed_ice_estimates,
-    smoothed_ice(
-      df_est,
-      baseline_covs = baseline_covariates,
-      time_varying_covs = time_varying_covariates,
-      num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
-      skip_AV2 = TRUE,
-      shift_events_forward_one = TRUE,
-      total_effect = TRUE
-    )
-  ),
-  # IPW
-  tar_target(
-    ipw_estimates,
-    ipw(
-      df_est,
-      baseline_covs = baseline_covariates,
-      time_varying_covs = time_varying_covariates,
-      num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
-      skip_AV2 = TRUE,
-      shift_events_forward_one = TRUE
-    )
-  ),
-  # time smoothed TMLE
-  tar_target(
-    smoothed_tmle_estimates,
-    smoothed_tmle(
-      df_est,
-      baseline_covs = baseline_covariates,
-      time_varying_covs = time_varying_covariates,
-      num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
-      skip_AV2 = TRUE,
-      shift_events_forward_one = TRUE
-    )
-  ),
-  tar_target(
-    smoothed_tmle_SL_estimates,
-    smoothed_tmle(
-      df_est,
-      baseline_covs = baseline_covariates,
-      time_varying_covs = time_varying_covariates,
-      num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
-      skip_AV2 = TRUE,
-      shift_events_forward_one = TRUE,
-      superlearner = TRUE,
-      learners = list("SL.mean", "SL.glm", "SL.bayesglm_norm", "SL.mgcv", "SL.earth")
-    )
-  )
+  # Time smoothed ICE g-formula
+  ice_targets,
+  # Time smoothed TMLE targets
+  tmle_targets
 )
