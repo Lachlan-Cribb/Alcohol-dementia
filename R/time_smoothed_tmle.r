@@ -7,7 +7,8 @@ smoothed_tmle <- function(
   shift_events_forward_one = TRUE,
   num_lags = NULL,
   superlearner = FALSE,
-  learners = NULL
+  treatment_learners = NULL,
+  outcome_learners = NULL
 ) {
   # dataset to long (person period) format
   data <- wide_to_long(
@@ -48,7 +49,7 @@ smoothed_tmle <- function(
     max_time,
     num_lags,
     superlearner = superlearner,
-    learners = learners
+    learners = treatment_learners
   )
 
   # add lags of weights to data
@@ -67,7 +68,7 @@ smoothed_tmle <- function(
       tv_covs,
       iter = 0,
       n_lags = num_lags,
-      learners = learners
+      learners = outcome_learners
     )
     print(paste0("outcome at iter 0: ", paste0(names(model$coef), " ", model$coef)))
   } else {
@@ -129,7 +130,7 @@ smoothed_tmle <- function(
           tv_covs,
           iter = l,
           n_lags = num_lags,
-          learners = learners
+          learners = outcome_learners
         )
         model1 <- fit_ensemble(
           data[at_risk & s > 0],
@@ -138,7 +139,7 @@ smoothed_tmle <- function(
           tv_covs,
           iter = l,
           n_lags = num_lags,
-          learners = learners
+          learners = outcome_learners
         )
         print(paste0("outcome at iter ", l, ": ", paste0(names(model1$coef), " ", model1$coef)))
       } else {
@@ -275,7 +276,8 @@ estimate_g <- function(
       c(A_covs, "A"),
       iter = 0,
       n_lags = n_lags,
-      learners = learners
+      learners = learners,
+      family = binomial()
     )
     sl_newdata <- as.data.frame(data[observed][, A_model$varNames, with = FALSE])
     data[observed, prob_A := predict(A_model, newdata = sl_newdata, onlySL = TRUE)$pred]
@@ -297,7 +299,8 @@ estimate_g <- function(
       C_covs,
       iter = 0,
       n_lags = n_lags,
-      learners = learners
+      learners = learners,
+      family = binomial()
     )
     sl_newdata <- as.data.frame(data[observed][, C_model$varNames, with = FALSE])
     data[observed, prob_C := predict(C_model, newdata = sl_newdata, onlySL = TRUE)$pred]

@@ -60,13 +60,8 @@ tmle_targets <- list(
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       superlearner = TRUE,
-      learners = list(
-        c("SL.mean", "All"),
-        c("SL.glm", "All"),
-        c("SL.bayesglm_norm", "All"),
-        c("SL.earth", "All"),
-        c("SL.mgcv", "All")
-      )
+      treatment_learners = treatment_learners,
+      outcome_learners = outcome_learners
     ),
     pattern = map(df_est)
   ),

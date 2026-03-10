@@ -79,6 +79,7 @@
               dplyr
               magick
               pdftools
+              tmle
             ]);
         };
       }

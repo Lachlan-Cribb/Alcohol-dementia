@@ -1,5 +1,25 @@
-screen.corP3 <- function(..., minPvalue = 0.3) screen.corP(..., minPvalue = minPvalue)
+## Treatment learners
+treatment_learners <- list(
+  c("SL.mean", "All"),
+  c("SL.glm", "All"),
+  c("SL.glm", "screen.corP"),
+  c("SL.bayesglm_norm", "All"),
+  c("SL.glmnet", "All"),
+  c("SL.earth", "All"),
+  c("SL.mgcv", "All")
+)
 
+## Outcome learners
+treatment_learners <- list(
+  c("SL.mean", "All"),
+  c("SL.glm", "All"),
+  c("SL.glm", "screen.corP"),
+  c("SL.bayesglm_norm", "All"),
+  c("SL.earth", "All"),
+  c("SL.mgcv", "All")
+)
+
+## MGCV gam wrapper
 SL.mgcv <- function(
   Y,
   X,
@@ -116,7 +136,7 @@ SL.bayesglm_norm <- function(Y, X, newX, family, obsWeights, ...) {
     data = X,
     family = family,
     weights = obsWeights,
-    prior.scale = 2,
+    prior.scale = 1,
     prior.df = Inf,
     prior.df.for.intercept = Inf
   )

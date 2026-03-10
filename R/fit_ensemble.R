@@ -6,7 +6,8 @@ fit_ensemble <- function(
   iter,
   n_lags,
   learners,
-  tvar = "s"
+  tvar = "s",
+  family = quasibinomial()
 ) {
   n_times <- max(data$time)
 
@@ -37,7 +38,7 @@ fit_ensemble <- function(
     Y = Y,
     X = X,
     id = data$id,
-    family = quasibinomial(),
+    family = family,
     SL.library = learners
   )
 }

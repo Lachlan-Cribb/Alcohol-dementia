@@ -43,7 +43,8 @@ tar_option_set(
     "gfoRmula",
     "simcausal",
     "earth",
-    "purrr"
+    "purrr",
+    "tmle"
   ),
   format = "qs",
   controller = controller,
