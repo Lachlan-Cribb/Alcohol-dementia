@@ -177,3 +177,56 @@ MI <- function(data, exposures, bl_covs, covs, m, iter, method, id_col = "shared
 
   lapply(completed, \(imp) merge(data_merge, imp, by = id_col))
 }
+
+# Pool estimates across imputations using Rubin's rules
+pool_rubin <- function(data) {
+  # Count number of imputations
+  m <- nrow(data[time == 1 & estimand == "EY1"])
+  # Input validation
+  if (m == 1) {
+    return(data)
+  }
+  if (any(data$estimate <= 0)) {
+    stop("All estimates must be positive for log-scale pooling")
+  }
+
+  method_val <- unique(data$method)
+
+  # Pool within each (time, estimand) group
+  pooled <- data[,
+    {
+      # Transform to log scale
+      log_est <- log(estimate)
+      log_var <- (se / estimate)^2 # delta method: Var(log(X)) ≈ Var(X)/E[X]^2
+
+      # Rubin's rules on log scale
+      Q_bar <- mean(log_est) # pooled log estimate
+      U_bar <- mean(log_var) # within-imputation variance
+      B <- var(log_est) # between-imputation variance
+      T_total <- U_bar + (1 + 1 / m) * B # total variance
+      estimate_pooled <- exp(Q_bar)
+
+      # CIs based on normal distribution
+      conf_low <- exp(Q_bar - 1.96 * sqrt(T_total))
+      conf_high <- exp(Q_bar + 1.96 * sqrt(T_total))
+
+      list(
+        method = method_val,
+        time = time[1],
+        estimand = estimand[1],
+        estimate = estimate_pooled,
+        conf_low = conf_low,
+        conf_high = conf_high
+      )
+    },
+    by = .(time, estimand)
+  ]
+
+  # Order by time, then estimand (EYA, EY1, RR)
+  estimand_order <- c("EYA", "EY1", "RR")
+  pooled[, estimand := factor(estimand, levels = estimand_order)]
+  setorder(pooled, time, estimand)
+  pooled[, estimand := as.character(estimand)]
+
+  pooled[]
+}

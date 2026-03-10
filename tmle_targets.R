@@ -69,5 +69,8 @@ tmle_targets <- list(
       )
     ),
     pattern = map(df_est)
-  )
+  ),
+  # combine across MI
+  tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
+  tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates))
 )
