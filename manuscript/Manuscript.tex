@@ -26,7 +26,7 @@
   {\bigskip}
 
 % === Author affiliations ===
-\usepackage{authblk}
+%\usepackage{authblk}
 
 % === Bibliography ===
 % Numeric style with superscript citations (AMA)
@@ -34,8 +34,6 @@
 \usepackage[backend=biber,style=numeric-comp,sorting=none,maxbibnames=99]{biblatex}
 \addbibresource{references.bib}
 \renewcommand{\bibfont}{\small}
-% Keep existing \parencite usage but format as AMA superscripts
-\AtBeginDocument{\let\parencite\supercite}
 
 % === Other packages ===
 \usepackage{graphicx}
@@ -69,12 +67,10 @@
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}%
 
 % === Title and author ===
-\title{Alcohol Intake in Older People and Cognitive Impairment: An Example of Causal Inference for Time-Varying Exposures}
+\title{Alcohol Intake in Older People and Cognitive Impairment: An Example of Causal Inference for a Time-Varying Exposure}
 
-\author[1]{Author Name}%\author[1]{Lachlan Cribb}%
-\affil[1]{Affiliation not available}%
-
-\vspace{-1em}
+%\author[1]{Author Name}%\author[1]{Lachlan Cribb}%
+%\affil[1]{Affiliation not available}%
 
 \date{}
 
@@ -90,6 +86,7 @@
 \begin{abstract}
 [ABSTRACT TEXT HERE - $\leq$200 words, unstructured]
 \end{abstract}
+\clearpage
 
 \setlength{\emergencystretch}{2em}
 
@@ -99,16 +96,16 @@
 
 The effectiveness of interventions for the prevention of dementia and
 cognitive impairment is a critical clinical and public health
-question \parencite{livingstonDementiaPreventionIntervention2024b}. Though we would ideally answer these
+question \supercite{livingstonDementiaPreventionIntervention2024b}. Though we would ideally answer these
 questions using randomised trials, these are not always feasible in the
 dementia and cognitive ageing fields, principally because of the long
-follow-up that is required \parencite{livingstonDementiaPreventionIntervention2024b}. It is for this reason
+follow-up that is required \supercite{livingstonDementiaPreventionIntervention2024b}. It is for this reason
 that observational cohort studies, which tend to track participants over
 many years, are commonly used to address these effectiveness questions.
 
 Most important exposures in the dementia and cognitive ageing fields are
 time-varying in nature, such as diet, sleep quality, and alcohol
-intake \parencite{livingstonDementiaPreventionIntervention2024b}. Two broad kinds of causal questions can be
+intake \supercite{livingstonDementiaPreventionIntervention2024b}. Two broad kinds of causal questions can be
 addressed in studies of these exposures, depending on whether exposure
 measurement(s) at a single time point or across multiple time points are
 used. In the former case, the single exposure measurement is used to
@@ -128,22 +125,22 @@ point intervention is followed by imperfect subsequent adherence, as is
 typically the case) and may thus reveal avenues for disease prevention
 that might not otherwise have been apparent. Another is that patients
 tend to be more interested in the effect of sustained interventions,
-when those patients expect that they will adhere \parencite{murrayPatientsInvestigatorsPrefer2018a}.
+when those patients expect that they will adhere \supercite{murrayPatientsInvestigatorsPrefer2018a}.
 Finally, because the effect of sustained interventions does not depend
 on the adherence level (which typically varies across populations and
 settings), they can be more broadly generalisable than the effect of
-point interventions \parencite{hernanPerProtocolAnalysesPragmatic2017}.
+point interventions \supercite{hernanPerProtocolAnalysesPragmatic2017}.
 
 Though studying sustained interventions has advantages, it involves
 special challenges for causal inference. Notably, the standard
 assumptions that identify a causal effect (i.e., the assumptions that
 map the causal effect to a function of the observed data) are more
-complex for time-varying exposures \parencite{hernanCausalInference2010}. There are also
+complex for time-varying exposures \supercite{hernanCausalInference2010}. There are also
 statistical challenges. Estimating the effect of a sustained
 intervention generally involves adjustment for time-varying confounding,
 which requires the use of non-standard statistical methods and is
 further complicated by the complexity and dimensionality of longitudinal
-exposure and confounder data \parencite{schomakerUsingLongitudinalTargeted2019a}. Finally, it can be
+exposure and confounder data \supercite{schomakerUsingLongitudinalTargeted2019a}. Finally, it can be
 challenging to ensure that the sustained intervention under study (and
 the broader causal question) are meaningful and relevant to decision
 making.
@@ -155,13 +152,13 @@ investigate the question: ``does maintaining alcohol intake within
 recommended levels over a 6-year period among older people who were
 formerly heavy drinkers reduce the 10-year risk of cognitive
 impairment?'' Excessive alcohol consumption is a potentially important
-dementia risk factor \parencite{livingstonDementiaPreventionIntervention2024b}. Though previous observational
+dementia risk factor \supercite{livingstonDementiaPreventionIntervention2024b}. Though previous observational
 studies have utilised longitudinal alcohol exposure data to investigate
 similar questions to that posed by us, these studies have not tended to
 apply a formal causal framework or account for time-varying confounding.
 They have also tended to use prevalent exposure designs (i.e., designs
 in which exposure does not have a clearly defined starting time), a
-source of potential selection and other biases \parencite{cribbMovingPrevalentExposure2025a}.
+source of potential selection and other biases \supercite{cribbMovingPrevalentExposure2025a}.
 
 Our application follows a structured causal roadmap consisting of four
 steps: 1) defining the causal effect of interest (the causal estimand)
@@ -169,7 +166,7 @@ by specifying the protocol for the target trial; 2) describing and
 examining the identifying assumptions for the causal estimand; 3)
 estimating the causal estimand using a statistical approach that is
 appropriate for time-varying exposures; and 4) conducting sensitivity
-analyses to examine key assumptions \parencite{cashinTransparentReportingObservational2025a}. Throughout the
+analyses to examine key assumptions \supercite{cashinTransparentReportingObservational2025a}. Throughout the
 paper, we discuss potential sources of bias, including some that could
 underlie apparently paradoxical findings in the literature, and describe
 approaches for overcoming them.
@@ -183,13 +180,13 @@ approaches for overcoming them.
 Data are obtained from the ASPREE study, a randomised,
 placebo-controlled trial investigating low dose aspirin for
 disability-free survival in 19,114 older individuals in Australia and
-the United States \parencite{aspreeinvestigatorgroupStudyDesignASPirin2013,mcneilEffectAspirinDisabilityfree2018}. Community dwelling adults from
+the United States \supercite{aspreeinvestigatorgroupStudyDesignASPirin2013,mcneilEffectAspirinDisabilityfree2018}. Community dwelling adults from
 Australia and the USA who were aged 70 years or older (or $\geq$65 years
 among Black and Hispanic participants in the USA) were recruited between
 2010 to 2014 through collaboration with their primary care physician.
 ASPREE participants were followed prospectively until the trial ended in
 2017 and thereafter at annual visits as part of an observational
-extension (ASPREE-XT) \parencite{shahAspirinHealthyLifespan2025,ernstHealthCharacteristicsAspirin2023a}.
+extension (ASPREE-XT) \supercite{shahAspirinHealthyLifespan2025,ernstHealthCharacteristicsAspirin2023a}.
 
 Alcohol consumption was measured annually using a structured
 questionnaire. Participants reported their drinking status (current,
@@ -217,7 +214,7 @@ adjudication is provided in the eMethods.
 
 The protocol for the target trial -- the hypothetical pragmatic
 randomised trial we would perform to answer our research
-question \parencite{cashinTransparentReportingObservational2025a} -- including eligibility criteria,
+question \supercite{cashinTransparentReportingObservational2025a} -- including eligibility criteria,
 treatment strategies, assignment mechanism, follow-up, outcomes, and
 causal contrasts, is presented in Table 1. We discuss key features in
 more depth below.
@@ -227,7 +224,7 @@ more depth below.
 Eligible participants are those that are older aged (65--80 years),
 cognitive impairment-free, and consume >21 standard drinks
 (>210g alcohol) in a typical week, a threshold previously
-found to be associated with elevated dementia risk \parencite{livingstonDementiaPreventionIntervention2024b}.
+found to be associated with elevated dementia risk \supercite{livingstonDementiaPreventionIntervention2024b}.
 
 \subsubsection*{Treatment strategies}
 
@@ -266,7 +263,7 @@ intervention.
 
 The causal contrasts additionally describe how competing events (i.e.,
 death) are handled. Two options are the total effect and the controlled
-direct effect \parencite{rojas-sauneroConsideringQuestionsMethods2023,youngCausalFrameworkClassical2020a}. For the controlled direct effect,
+direct effect \supercite{rojas-sauneroConsideringQuestionsMethods2023,youngCausalFrameworkClassical2020a}. For the controlled direct effect,
 death is treated as a form of censoring. This effect is interpreted as
 the effect of alcohol intake on cognitive impairment, had death been
 eliminated. The total effect represents the effect of the treatment
@@ -277,7 +274,7 @@ is necessarily protective as death prevents subsequent cognitive
 impairment occurrence. For the target trial, the total effect is of
 primary interest as it requires fewer assumptions to identify, but the
 direct effect is also investigated in a sensitivity analysis (see
-below) \parencite{rojas-sauneroConsideringQuestionsMethods2023,youngCausalFrameworkClassical2020a}.
+below) \supercite{rojas-sauneroConsideringQuestionsMethods2023,youngCausalFrameworkClassical2020a}.
 
 \subsection*{Observational data mapping}
 
@@ -356,12 +353,12 @@ intake and the covariates, such as personality and social factors.
 \(U_{D}\) represents unmeasured susceptibility factors for death and
 cognitive impairment, such as neuropathology, genetics, and biological
 age. For clarity, the DAG does not include nodes for missing data in the
-exposure or covariates \parencite{mohanGraphicalModelsProcessing2021,moreno-betancurCanonicalCausalDiagrams2018a} or for measurement error.
+exposure or covariates \supercite{mohanGraphicalModelsProcessing2021,moreno-betancurCanonicalCausalDiagrams2018a} or for measurement error.
 Missing data is discussed below, and measurement error is discussed in
 Appendix A2.
 
 For each time \(k\), the sequential exchangeability assumptions that are
-necessary to identify the \emph{total} \emph{effect} \parencite{youngCausalFrameworkClassical2020a}
+necessary to identify the \emph{total} \emph{effect} \supercite{youngCausalFrameworkClassical2020a}
 of a static treatment strategy is:
 
 \begin{align*}
@@ -495,14 +492,14 @@ drinkers in the study will be overrepresented for robust individuals and
 the estimated effects of alcohol reduction will be biased towards harm
 (or, equivalently, heavier drinking will appear protective), an
 apparently paradoxical finding that is often reported in studies of
-older people \parencite{strandbergAlcoholConsumptionMidlife2018,shimizuAlcoholConsumptionMidlife2023}. Another potential source of bias
+older people \supercite{strandbergAlcoholConsumptionMidlife2018,shimizuAlcoholConsumptionMidlife2023}. Another potential source of bias
 related to midlife heavy drinking \(U_{A}\) is confounding. This bias
 can be represented by adding the paths \(A_{k}\)\(\leftarrow\)
 \(U_{A}\)\(\rightarrow\)\(Y_{k + 1}\) to Figure 1C.
 
 Studies of older participants and studies using prevalent exposure
 designs are especially vulnerable to these two forms of
-bias \parencite{cribbMovingPrevalentExposure2025a,hernanCommentaryCigaretteSmoking2008}. A strategy to minimise them is to include
+bias \supercite{cribbMovingPrevalentExposure2025a,hernanCommentaryCigaretteSmoking2008}. A strategy to minimise them is to include
 design and/or statistical adjustments for pre-study alcohol intake. In
 our study, we do this in two ways: i) by restricting the sample to
 previously heavy drinkers and ii) by adjusting for pre-study alcohol
@@ -513,7 +510,7 @@ effect, death is treated as equivalent to censoring. Accordingly, the
 exchangeability assumption will require that there are no unmeasured
 common causes of censoring and the outcome. This does not hold under the
 graph in Figure 1A because of the unmeasured common susceptibility
-factors, \(U_{D}\) \parencite{youngCausalFrameworkClassical2020a}. Identification of the direct
+factors, \(U_{D}\) \supercite{youngCausalFrameworkClassical2020a}. Identification of the direct
 effect would thus require measurement and adjustment for these
 susceptibility factors, a difficult task even in principle as many
 likely remain unknown/unmeasurable.
@@ -522,14 +519,14 @@ likely remain unknown/unmeasurable.
 not immediately relevant to our application, a final implication of our
 proposed DAG is that dynamic treatment strategies as well as strategies
 that depend on the natural value of treatment (longitudinal modified
-treatment policies \parencite{diazNonparametricCausalEffects2023}) are not in general
-identifiable \parencite{diazNonparametricCausalEffects2023,sarvetNaturalValueTreatment2025,youngIdentificationEstimationApproximation2014}. See Appendix A1.
+treatment policies \supercite{diazNonparametricCausalEffects2023}) are not in general
+identifiable \supercite{diazNonparametricCausalEffects2023,sarvetNaturalValueTreatment2025,youngIdentificationEstimationApproximation2014}. See Appendix A1.
 
 \subsubsection*{Sequential positivity}
 
 Let \(f_{X}(x)\) represent the probability density function of the
 random variable \(X\). The sequential positivity
-assumption \parencite{youngCausalFrameworkClassical2020a} states: if
+assumption \supercite{youngCausalFrameworkClassical2020a} states: if
 \begin{multline*}
 f_{\overline{A}_{k-1},\overline{L}_{k},\overline{Y}_{k},\overline{D}_{k+1},\overline{C}_{k+1}}(\overline{a}_{k-1},\overline{l}_{k},0,0,0) \neq 0 \\
 \Rightarrow \Pr(A_{k} = a_{k} \mid \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k-1} = \overline{a}_{k-1}, \overline{D}_{k} = \overline{C}_{k} = \overline{Y}_{k} = 0) > 0.
@@ -547,7 +544,7 @@ history \({\overline{A}}_{k} = {\overline{a}}_{k}\) and
 their potential outcome \(Y_{k}^{\overline{a},\overline{c} = 0}\). A
 requirement for consistency is that the intervention \(\overline{a}\) is
 characterised with sufficiently little ambiguity so as to uniquely
-determine the outcome \parencite{hernanDoesWaterKill2016}. This is unlikely to be true
+determine the outcome \supercite{hernanDoesWaterKill2016}. This is unlikely to be true
 in our study. There are many possible ``versions'' of the alcohol
 reduction strategies, some of which could plausibly lead to different
 cognitive impairment outcomes. For example, one version of the $\leq$21
@@ -561,11 +558,11 @@ Nevertheless, despite the vagueness in our interventions, it is still
 possible to identify our causal estimand under an expanded consistency
 condition and an additional assumption that sequential exchangeability
 also holds for the \emph{version} of alcohol
-exposure \parencite{vanderweeleCausalInferenceMultiple2013a,hernanCompoundTreatmentsTransportability2011}. The causal estimand also retains a
+exposure \supercite{vanderweeleCausalInferenceMultiple2013a,hernanCompoundTreatmentsTransportability2011}. The causal estimand also retains a
 meaningful interpretation: specifically, risk estimates represent the
 risk of cognitive impairment under alcohol intervention \(\overline{a}\)
 with the versions of \(\overline{a}\) drawn from the distribution of
-those versions in the study population \parencite{vanderweeleCausalInferenceMultiple2013a}. See
+those versions in the study population \supercite{vanderweeleCausalInferenceMultiple2013a}. See
 Discussion.
 
 \subsubsection*{Missing data}
@@ -625,7 +622,7 @@ modelling assumptions:
   \item
     Our implementation is informed by previous work describing the use
     of LTMLE in settings with modest sample sizes, multiple follow-up
-    times, and progressively increasing attrition \parencite{schomakerUsingLongitudinalTargeted2019a}. We
+    times, and progressively increasing attrition \supercite{schomakerUsingLongitudinalTargeted2019a}. We
     used SuperLearner for fitting the treatment and outcome
     models\ldots{} Truncation of propensity scores\ldots SDR has two
     important properties that motivate its use over alternatives:
