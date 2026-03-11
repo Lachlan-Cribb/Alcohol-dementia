@@ -60,8 +60,7 @@ tmle_targets <- list(
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       superlearner = TRUE,
-      treatment_learners = treatment_learners,
-      outcome_learners = outcome_learners
+      learners = learners
     ),
     pattern = map(df_est)
   ),

@@ -34,6 +34,11 @@ fit_ensemble <- function(
   X <- as.data.frame(data[, ..pred_cols])
   Y <- data[[outcome]]
 
+  # Remove glmnet learners for quasibinomial family (not supported)
+  if (family$family == "quasibinomial") {
+    learners <- Filter(function(l) !grepl("glmnet", l[1]), learners)
+  }
+
   SuperLearner(
     Y = Y,
     X = X,

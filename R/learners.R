@@ -1,20 +1,10 @@
-## Treatment learners
-treatment_learners <- list(
+## learners
+learners <- list(
   c("SL.mean", "All"),
   c("SL.glm", "All"),
   c("SL.glm", "screen.corP"),
   c("SL.bayesglm_norm", "All"),
   c("SL.glmnet", "All"),
-  c("SL.earth", "All"),
-  c("SL.mgcv", "All")
-)
-
-## Outcome learners
-outcome_learners <- list(
-  c("SL.mean", "All"),
-  c("SL.glm", "All"),
-  c("SL.glm", "screen.corP"),
-  c("SL.bayesglm_norm", "All"),
   c("SL.earth", "All"),
   c("SL.mgcv", "All")
 )

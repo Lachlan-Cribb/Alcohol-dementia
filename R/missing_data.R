@@ -165,7 +165,7 @@ MI <- function(data, exposures, bl_covs, covs, m, iter, method, id_col = "shared
     predictorMatrix = predmat,
     maxit = iter
   )
-  write.csv(mice_out$loggedEvents, "loggedevents.csv")
+  write.csv(mice_out$loggedEvents, "logs/loggedevents.csv")
 
   # Extract completed datasets
   completed <- complete(mice_out, "all")

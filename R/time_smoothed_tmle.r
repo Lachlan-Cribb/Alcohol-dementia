@@ -7,8 +7,7 @@ smoothed_tmle <- function(
   shift_events_forward_one = TRUE,
   num_lags = NULL,
   superlearner = FALSE,
-  treatment_learners = NULL,
-  outcome_learners = NULL
+  learners = NULL
 ) {
   # dataset to long (person period) format
   data <- wide_to_long(
@@ -49,7 +48,7 @@ smoothed_tmle <- function(
     max_time,
     num_lags,
     superlearner = superlearner,
-    learners = treatment_learners
+    learners = learners
   )
 
   # add lags of weights to data
@@ -68,7 +67,8 @@ smoothed_tmle <- function(
       tv_covs,
       iter = 0,
       n_lags = num_lags,
-      learners = outcome_learners
+      learners = learners,
+      family = binomial()
     )
     print(paste0("outcome at iter 0: ", paste0(names(model$coef), " ", model$coef)))
   } else {
@@ -130,7 +130,7 @@ smoothed_tmle <- function(
           tv_covs,
           iter = l,
           n_lags = num_lags,
-          learners = outcome_learners
+          learners = learners
         )
         model1 <- fit_ensemble(
           data[at_risk & s > 0],
@@ -139,7 +139,7 @@ smoothed_tmle <- function(
           tv_covs,
           iter = l,
           n_lags = num_lags,
-          learners = outcome_learners
+          learners = learners
         )
         print(paste0("outcome at iter ", l, ": ", paste0(names(model1$coef), " ", model1$coef)))
       } else {
