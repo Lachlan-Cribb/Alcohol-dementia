@@ -10,7 +10,7 @@ treatment_learners <- list(
 )
 
 ## Outcome learners
-treatment_learners <- list(
+outcome_learners <- list(
   c("SL.mean", "All"),
   c("SL.glm", "All"),
   c("SL.glm", "screen.corP"),
@@ -39,14 +39,14 @@ SL.mgcv <- function(
 ) {
   #SuperLearner:::.SL.require("mgcv")
 
-  reload_gam = FALSE
+  reload_gam <- FALSE
 
   # Check for GAM package's namespace and unload to ensure proper formula handling.
   # This is not ideal because it adds extra unnecessary computation, and may
   # not be 100% reversible.
-  if (F && isNamespaceLoaded("gam") && "package:gam" %in% search()) {
+  if (FALSE && isNamespaceLoaded("gam") && "package:gam" %in% search()) {
     #gam_ns = getNamespace("gam")
-    reload_gam = TRUE
+    reload_gam <- TRUE
     # Unload gam namespace to avoid any function name conflicts.
     unloadNamespace("gam")
   }
@@ -114,7 +114,7 @@ SL.mgcv <- function(
   pred <- predict(fit, newdata = newX, type = "response")
   fit <- list(object = fit)
   out <- list(pred = pred, fit = fit)
-  class(out$fit) = c("SL.mgcv")
+  class(out$fit) <- c("SL.mgcv")
 
   #if (reload_gam) {
   #  loadNamespace("gam")
@@ -126,7 +126,7 @@ SL.mgcv <- function(
 predict.SL.mgcv <- function(object, newdata, ...) {
   # SuperLearner:::.SL.require('mgcv')
   pred <- predict(object$object, newdata = newdata, type = "response")
-  return(pred)
+  pred
 }
 
 SL.bayesglm_norm <- function(Y, X, newX, family, obsWeights, ...) {

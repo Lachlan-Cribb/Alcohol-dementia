@@ -1,0 +1,122 @@
+
+\textbf{APPENDIX}
+
+\textbf{A1. Directed acyclic graph extended to two time points}
+
+\emph{Figure A1.}
+
+\includegraphics[width=6.26806in,height=1.51597in,alt={A black background with a black square AI-generated content may be incorrect.}]{media/image2.png}
+
+Identifiability of LMTPs\ldots.
+
+\textbf{A2. Measurement error}
+
+\emph{Figure A2}
+
+Our assumptions concerning measurement error are displayed in the single
+time point directed acyclic graph in Figure A2. Nodes\ldots{} We assume
+that measurement error in the alcohol exposure is
+\emph{non-differential} with respect to future cognitive impairment
+status. This may seem a strong assumption, given that those who are
+trending towards cognitive impairment may be more likely to misreport
+their typical drinking habits. Given that we adjust for cognitive
+function at time of alcohol measurement, however, it is plausible that
+measurement error in the alcohol exposure is conditionally independent
+of future outcomes.
+
+\textbf{A3. Missing data and identification}
+
+m-DAG\ldots{}
+
+Define joint distribution as p\_L. Key independence assumptions of the
+m-DAG. Given positivity for missingness (i.e., missing propensity is
+non-zero for all subgroups) and other DAG rules, joint distribution can
+be recovered using the missing data equivalent of the counterfactual
+g-formula: \ldots. By term cancellation, this is equivalent to \ldots.,
+the classic g-formula, with missingness indicators treated as additional
+intervention variables.
+
+\textbf{\hfill\break
+}
+
+\textbf{Discussion}
+
+\emph{Actual and hypothetical interventions}
+
+For the former, for instance, we may be interested in whether 10-year
+cognitive impairment risk would be reduced if heavy drinkers were to
+participate in an established cognitive behavioural therapy program for
+alcohol reduction. Or, for the latter, we may be interested in whether
+the 10-year cognitive impairment risk would be reduced if heavy drinkers
+reduced their typical weekly alcohol intake (through unspecified means)
+below some threshold, such as 210 grams. Most causally motivated studies
+with continuous exposures investigate hypothetical, rather than actual,
+interventions (either explicitly or implicitly). For example, there have
+been investigating the effect on cognitive impairment risk of setting
+average daily step count to 10,000 steps or of maintaining systolic
+blood pressure below 130 mmHg.
+
+A special challenge facing these types of studies is the requirement for
+\emph{consistency}. That is, that different means of achieving the
+intervention would result in the same cognitive impairment outcome.
+Consider a study investigating whether sustaining air pollution below X
+threshold reduces cognitive impairment risk. If different means of
+achieving this pollution reduction, such as, for example,
+pandemic-related economic disruption or the strengthening of vehicle
+emissions standards, would result in different cognitive impairment
+outcomes, then consistency does not hold. As a consequence, there is no
+single causal effect of this air pollution intervention (it depends on
+how it would be achieved) and any study estimates would have a vague
+interpretation. Nevertheless, while the consistency condition may
+plausibly hold in some settings, the absence of sufficient data on
+actual interventions, or the nonexistence of such interventions, often
+necessitates consideration of hypothetical ones.
+
+\textbf{Table 1.} Target trial and hypothetical observational emulation
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1837}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4026}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4137}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Protocol component}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Target trial}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Observational emulation}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Eligibility criteria & \begin{minipage}[t]{\linewidth}\raggedright
+\begin{itemize}
+\item
+  Aged 60 to 75
+\item
+  Moderate or greater alcohol intake (\textgreater210g in a typical
+  week)
+\item
+  Cognitive impairment free
+\item
+  Absence of liver toxicity
+\end{itemize}
+\end{minipage} & Eligibility was ascertained based on measurements
+(e.g., age, cognitive impairment status) collected at cohort entry. \\
+Treatment strategies & See main text & - \\
+Assignment procedures & Participants are randomly assigned to strategies
+and are aware of their assigned strategy. & Participants are classified
+into treatment strategies consistent with their questionnaire-reported
+typical weekly alcohol intake at the second cohort study wave \\
+Follow-up & Follow-up commences at assignment and ends at the occurrence
+of death, cognitive impairment, loss to follow-up, or after 10 years,
+whichever occurs first. & Follow-up commences at the second annual wave
+of the cohort study (when participants were allocated into strategies).
+Follow-up ends in the same manner as the target trial. \\
+Outcomes & Cognitive impairment diagnosed according to DSM-5 criteria by
+an expert panel based on annual neuropsychological testing & Same as
+target trial \\
+Causal contrasts & Intention-to-treat and per-protocol effect &
+Per-protocol effect \\
+\end{longtable}

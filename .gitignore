@@ -22,3 +22,13 @@ scratch.R
 R/make_frailty.R
 *.docx
 slides/
+AJE_style_guide.md
+*.bbl*
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.run.xml
+*.aux
+*.out

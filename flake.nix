@@ -18,6 +18,7 @@
             [
               R
               quarto
+              pandoc
               air-formatter
               texliveFull
               imagemagick
