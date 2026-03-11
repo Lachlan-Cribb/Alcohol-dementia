@@ -83,14 +83,7 @@ simulation_targets <- list(
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE,
       superlearner = TRUE,
-      learners = list(
-        c("SL.mean", "All"),
-        c("SL.glm", "All"),
-        c("SL.bayesglm_norm", "All"),
-        c("SL.mgcv", "All"),
-        c("SL.glm", "screen.corP3"),
-        c("SL.mgcv", "screen.corP3")
-      )
+      learners = learners
     ),
     pattern = map(sim_df)
   ),
@@ -103,14 +96,7 @@ simulation_targets <- list(
       time_varying_covs = sim_time_varying_covs,
       num_lags = sim_time_points - 1,
       strategy = "always_treat",
-      learners = list(
-        c("SL.mean", "All"),
-        c("SL.glm", "All"),
-        c("SL.bayesglm_norm", "All"),
-        c("SL.mgcv", "All"),
-        c("SL.glm", "screen.corP3"),
-        c("SL.mgcv", "screen.corP3")
-      )
+      learners = learners
     ),
     pattern = map(sim_df)
   ),
