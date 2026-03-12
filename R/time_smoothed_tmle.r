@@ -3,12 +3,33 @@ smoothed_tmle <- function(
   data,
   baseline_covs,
   time_varying_covs,
+  exposure = NULL,
+  cens = NULL,
+  compete = NULL,
+  outcome = NULL,
+  id_col = "id",
+  has_competing_events = TRUE,
   skip_AV2 = TRUE,
+  total_effect = TRUE,
   shift_events_forward_one = TRUE,
   num_lags = NULL,
   superlearner = FALSE,
   learners = NULL
 ) {
+  # If outcome parameters provided, prepare data; otherwise assume already prepared
+  if (!is.null(outcome)) {
+    data <- prepare_for_est(
+      data,
+      exposure = exposure,
+      cens = cens,
+      compete = compete,
+      outcome = outcome,
+      baseline_covs = baseline_covs,
+      time_varying_covs = time_varying_covs,
+      id_col = id_col
+    )
+  }
+
   # dataset to long (person period) format
   data <- wide_to_long(
     data = data,
@@ -16,21 +37,37 @@ smoothed_tmle <- function(
     time_varying_covs = time_varying_covs,
     at_risk_conditional = FALSE,
     skip_AV2 = skip_AV2,
-    shift_events_forward_one = shift_events_forward_one
+    shift_events_forward_one = shift_events_forward_one,
+    has_competing_events = has_competing_events
   )
   max_time <- length(unique(data$time))
+
+  # If direct effect, treat death as censoring
+  if (!total_effect && has_competing_events) {
+    data[, C := fifelse(D == 1 & !is.na(D), 1, C)]
+    data[, Y := fifelse(C == 1 & !is.na(C), NA, Y)]
+    data[, D := fifelse(C == 1 & !is.na(C), NA, D)]
+  }
 
   # reverse censoring and outcome (for consistency with Diaz paper)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
 
   # set uncensored (C=1) if event or competing event occurred — observed, not censored
-  data[, C := fcase(D == 1 | Y == 0, 1, default = C)]
+  if (has_competing_events) {
+    data[, C := fcase(D == 1 | Y == 0, 1, default = C)]
+  } else {
+    data[, C := fifelse(Y == 0, 1, C)]
+  }
 
   # s for tracking iterations (see Sussman paper)
   data[, s := time]
 
   # add lags to data
-  data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
+  if (has_competing_events) {
+    data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
+  } else {
+    data <- create_lags(data, c(time_varying_covs, c("A")), fill = 0)
+  }
   data <- create_lags(data, c("C", "Y"), fill = 1)
 
   # set up number of lags for each covariate
@@ -48,7 +85,8 @@ smoothed_tmle <- function(
     max_time,
     num_lags,
     superlearner = superlearner,
-    learners = learners
+    learners = learners,
+    has_competing_events = has_competing_events
   )
 
   # add lags of weights to data
@@ -58,7 +96,11 @@ smoothed_tmle <- function(
   tv_covs <- c(time_varying_covs, "A")
 
   ## fit model for observations that are at risk and uncensored
-  at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
+  if (has_competing_events) {
+    at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
+  } else {
+    at_risk <- data$C == 1 & data$lag1_Y == 1
+  }
   if (superlearner) {
     model <- fit_ensemble(
       data[at_risk],
@@ -78,7 +120,11 @@ smoothed_tmle <- function(
 
   # predict for those at risk and uncensored at previous time
   observed <- data$lag1_C == 1
-  at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
+  if (has_competing_events) {
+    at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
+  } else {
+    at_risk <- observed & data$lag1_Y == 1
+  }
   at_risk[is.na(at_risk)] <- TRUE
   data[at_risk, Y0_1 := predict_and_update(data[at_risk], outcome = "Y", iter = 0, model)]
   data[
@@ -87,8 +133,13 @@ smoothed_tmle <- function(
   ]
 
   # set pseudo outcome to 0 if previous event and to 1 if previous competing event
-  data[observed, Y0_1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0_1)]
-  data[observed, Y1_1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1_1)]
+  if (has_competing_events) {
+    data[observed, Y0_1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0_1)]
+    data[observed, Y1_1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1_1)]
+  } else {
+    data[observed, Y0_1 := fifelse(lag1_Y == 0, 0, Y0_1)]
+    data[observed, Y1_1 := fifelse(lag1_Y == 0, 0, Y1_1)]
+  }
 
   # Loop through time points
   times <- seq_along(unique(data$time))
@@ -113,15 +164,27 @@ smoothed_tmle <- function(
       data[, s := time - l]
 
       # Get lagged indicators for at-risk status and events
-      data[, `:=`(
-        C_s = get(paste0("lag", l + 1, "_C")),
-        C_s1 = get(paste0("lag", l, "_C")),
-        Y_s = get(paste0("lag", l + 1, "_Y")),
-        D_s = get(paste0("lag", l + 1, "_D"))
-      )]
+      if (has_competing_events) {
+        data[, `:=`(
+          C_s = get(paste0("lag", l + 1, "_C")),
+          C_s1 = get(paste0("lag", l, "_C")),
+          Y_s = get(paste0("lag", l + 1, "_Y")),
+          D_s = get(paste0("lag", l + 1, "_D"))
+        )]
+      } else {
+        data[, `:=`(
+          C_s = get(paste0("lag", l + 1, "_C")),
+          C_s1 = get(paste0("lag", l, "_C")),
+          Y_s = get(paste0("lag", l + 1, "_Y"))
+        )]
+      }
 
       # Fit models for those at risk and uncensored
-      at_risk <- data$C_s1 == 1 & data$Y_s == 1 & data$D_s == 0
+      if (has_competing_events) {
+        at_risk <- data$C_s1 == 1 & data$Y_s == 1 & data$D_s == 0
+      } else {
+        at_risk <- data$C_s1 == 1 & data$Y_s == 1
+      }
       if (superlearner) {
         model0 <- fit_ensemble(
           data[at_risk & s > 0],
@@ -152,7 +215,11 @@ smoothed_tmle <- function(
 
       # predict for those at risk and uncensored at previous time
       observed <- data$C_s == 1
-      at_risk <- observed & data$Y_s == 1 & data$D_s == 0
+      if (has_competing_events) {
+        at_risk <- observed & data$Y_s == 1 & data$D_s == 0
+      } else {
+        at_risk <- observed & data$Y_s == 1
+      }
       at_risk[is.na(at_risk)] <- TRUE
       data[
         at_risk & s > 0,
@@ -170,8 +237,13 @@ smoothed_tmle <- function(
       ]
 
       # set pseudo outcome to 0 if previous event and to 1 if previous competing event
-      data[observed & s > 0, (Y0_n) := fcase(Y_s == 0, 0, D_s == 1, 1, default = get(Y0_n))]
-      data[observed & s > 0, (Y1_n) := fcase(Y_s == 0, 0, D_s == 1, 1, default = get(Y1_n))]
+      if (has_competing_events) {
+        data[observed & s > 0, (Y0_n) := fcase(Y_s == 0, 0, D_s == 1, 1, default = get(Y0_n))]
+        data[observed & s > 0, (Y1_n) := fcase(Y_s == 0, 0, D_s == 1, 1, default = get(Y1_n))]
+      } else {
+        data[observed & s > 0, (Y0_n) := fifelse(Y_s == 0, 0, get(Y0_n))]
+        data[observed & s > 0, (Y1_n) := fifelse(Y_s == 0, 0, get(Y1_n))]
+      }
     }
   }
 
@@ -191,11 +263,11 @@ smoothed_tmle <- function(
   result <- melt(result, id.vars = "time", value.name = "estimate", variable.name = "estimand")
   result[, estimand := as.character(estimand)]
   result[, estimand := fcase(estimand == "Y0", "EYA", estimand == "Y1", "EY1", default = estimand)]
-  result[, method := method]
+  result[, `:=`(method = method, exposure = exposure, outcome = outcome)]
   result <- merge(result, CIs)
   result[, `:=`(conf_low = estimate - 1.96 * se, conf_high = estimate + 1.96 * se)]
   setorder(result, time)
-  result[, .(method, time, estimand, estimate, se, conf_low, conf_high)]
+  result[, .(exposure, outcome, method, time, estimand, estimate, se, conf_low, conf_high)]
 }
 
 predict_and_update <- function(
@@ -262,10 +334,15 @@ estimate_g <- function(
   n_lags = NULL,
   superlearner,
   learners,
-  truncate_threshold = 0.05
+  truncate_threshold = 0.05,
+  has_competing_events = TRUE
 ) {
   # subset that is uncensored and at risk at previous time
-  observed <- data$lag1_C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
+  if (has_competing_events) {
+    observed <- data$lag1_C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
+  } else {
+    observed <- data$lag1_C == 1 & data$lag1_Y == 1
+  }
 
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
   if (superlearner) {

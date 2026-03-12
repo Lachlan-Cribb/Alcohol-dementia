@@ -9,7 +9,7 @@ ice_targets <- list(
     },
     batches = n_boot_samples
   ),
-  # impute intermittently missing covariates
+  # impute missing covariates and intermittently missing cognitive outcomes
   tar_target(
     df_boot_imp,
     impute(
@@ -38,11 +38,11 @@ ice_targets <- list(
     }),
     pattern = map(df_boot_outcomes)
   ),
-  # rename and select relevant variables for estimation
+  # time smoothed ICE
   tar_target(
-    df_boot_est,
+    smoothed_ice_estimates_boot,
     lapply(df_boot_risk, \(x) {
-      prepare_for_est(
+      smoothed_ice(
         x,
         exposure = "Alc_21",
         cens = "Cind_Cens",
@@ -50,27 +50,41 @@ ice_targets <- list(
         outcome = "Cind",
         baseline_covs = baseline_covariates,
         time_varying_covs = time_varying_covariates,
-        id_col = "boot_id"
-      )
-    }),
-    pattern = map(df_boot_risk)
-  ),
-  # time smoothed ICE
-  tar_target(
-    smoothed_ice_estimates_boot,
-    lapply(df_boot_est, \(x) {
-      smoothed_ice(
-        x,
-        baseline_covs = baseline_covariates,
-        time_varying_covs = time_varying_covariates,
-        num_lags = c(1, 1, 8, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8), # ONE LAG SMK
+        id_col = "boot_id",
+        num_lags = c(1, 1, 8, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8),
         skip_AV2 = TRUE,
         shift_events_forward_one = TRUE,
         total_effect = TRUE
       )
     }),
-    pattern = map(df_boot_est),
+    pattern = map(df_boot_risk),
     iteration = "list"
   ),
-  tar_target(smoothed_ice_summary, combine_boots(smoothed_ice_estimates_boot))
+  tar_target(smoothed_ice_summary, combine_boots(smoothed_ice_estimates_boot)),
+
+  ## DEATH OUTCOME ##
+
+  tar_target(
+    smoothed_ice_estimates_boot_death,
+    lapply(df_boot_risk, \(x) {
+      smoothed_ice(
+        x,
+        exposure = "Alc_21",
+        cens = "Death_Cens",
+        compete = "Death_Compete",
+        outcome = "Death",
+        baseline_covs = baseline_covariates,
+        time_varying_covs = time_varying_covariates,
+        id_col = "boot_id",
+        has_competing_events = FALSE,
+        num_lags = c(1, 1, 8, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8),
+        skip_AV2 = TRUE,
+        shift_events_forward_one = TRUE,
+        total_effect = TRUE
+      )
+    }),
+    pattern = map(df_boot_risk),
+    iteration = "list"
+  ),
+  tar_target(smoothed_ice_summary_death, combine_boots(smoothed_ice_estimates_boot_death))
 )

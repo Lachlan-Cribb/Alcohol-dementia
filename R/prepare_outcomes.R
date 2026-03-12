@@ -4,6 +4,7 @@ add_outcome_indicators <- function(data, max_follow_up = 11, id_col = "shared_mo
   data <- add_cogdecline_outcome(data, max_follow_up, id_col)
   data <- add_censor_competing(data, "Cind", max_follow_up)
   data <- add_censor_competing(data, "Dementia", max_follow_up)
+  data <- add_death_censoring(data, max_follow_up)
   data
 }
 
@@ -260,6 +261,43 @@ add_censor_competing <- function(data, outcome, max_follow_up) {
         default = get(var_compete)
       )
     ]
+  }
+
+  data
+}
+
+# Add censoring for death outcome (no competing events - death is terminal)
+add_death_censoring <- function(data, max_follow_up) {
+  for (k in c(1, 3:max_follow_up)) {
+    var_cens <- paste0("AV", k, "_Death_Cens")
+    var_compete <- paste0("AV", k, "_Death_Compete")
+    var_death <- paste0("AV", k, "_Death")
+
+    # No competing events for death - always 0
+    data[, (var_compete) := 0]
+
+    # Censoring: lost to follow-up (no death observed and no death occurred)
+    data[, (var_cens) := fcase(
+      is.na(get(var_death)),
+      1,
+      default = 0
+    )]
+  }
+
+  # Censoring is absorbing, set to missing after death occurs
+  for (k in 3:max_follow_up) {
+    k_prev <- prev_visit(k)
+    var_cens <- paste0("AV", k, "_Death_Cens")
+    var_cens_prev <- paste0("AV", k_prev, "_Death_Cens")
+    var_death_prev <- paste0("AV", k_prev, "_Death")
+
+    data[, (var_cens) := fcase(
+      get(var_cens_prev) == 1,
+      1,
+      get(var_death_prev) == 1,
+      NA,
+      default = get(var_cens)
+    )]
   }
 
   data

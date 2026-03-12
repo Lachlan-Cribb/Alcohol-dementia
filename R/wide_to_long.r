@@ -5,11 +5,16 @@ wide_to_long <- function(
   time_varying_covs,
   at_risk_conditional,
   skip_AV2 = TRUE,
-  shift_events_forward_one = TRUE
+  shift_events_forward_one = TRUE,
+  has_competing_events = TRUE
 ) {
   # All time-varying variables (base names)
-  # Assumes names are A, C, D, Y plus the provided covariates
-  time_varying <- c(time_varying_covs, "A", "C", "D", "Y")
+  # Assumes names are A, C, Y (and D if has_competing_events) plus the provided covariates
+  if (has_competing_events) {
+    time_varying <- c(time_varying_covs, "A", "C", "D", "Y")
+  } else {
+    time_varying <- c(time_varying_covs, "A", "C", "Y")
+  }
 
   # if skipping AV2, then remove _2 vars
   if (skip_AV2) {
@@ -49,14 +54,20 @@ wide_to_long <- function(
   if (shift_events_forward_one) {
     long[, Y := shift(Y, type = "lead"), by = id]
     long[, C := shift(C, type = "lead"), by = id]
-    long[, D := shift(D, type = "lead"), by = id]
+    if (has_competing_events) {
+      long[, D := shift(D, type = "lead"), by = id]
+    }
     # Remove final time (redundant after shift)
     long <- long[time < max(time), ]
   }
 
   if (at_risk_conditional) {
     # Remove rows after any event occurs
-    long[, any_event := cumsum(pmax(Y, D, C, na.rm = TRUE)), by = id]
+    if (has_competing_events) {
+      long[, any_event := cumsum(pmax(Y, D, C, na.rm = TRUE)), by = id]
+    } else {
+      long[, any_event := cumsum(pmax(Y, C, na.rm = TRUE)), by = id]
+    }
     long[, prev_event := shift(any_event, fill = 0), by = id]
     long <- long[prev_event == 0, ]
     long[, `:=`(any_event = NULL, prev_event = NULL)]
