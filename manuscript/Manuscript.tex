@@ -84,7 +84,7 @@
 
 \selectlanguage{american}
 \begin{abstract}
-[ABSTRACT TEXT HERE - $\leq$200 words, unstructured]
+  [ABSTRACT TEXT HERE - $\leq$200 words, unstructured]
 \end{abstract}
 \clearpage
 
@@ -94,82 +94,16 @@
 
 \label{sec:introduction}
 
-The effectiveness of interventions for the prevention of dementia and
-cognitive impairment is a critical clinical and public health
-question \supercite{livingstonDementiaPreventionIntervention2024b}. Though we would ideally answer these
-questions using randomised trials, these are not always feasible in the
-dementia and cognitive ageing fields, principally because of the long
-follow-up that is required \supercite{livingstonDementiaPreventionIntervention2024b}. It is for this reason
-that observational cohort studies, which tend to track participants over
-many years, are commonly used to address these effectiveness questions.
+For many potential dementia risk factors, including heavy alcohol intake,\supercite{livingstonDementiaPreventionIntervention2024b} performing randomised trials to investigate interventions on these factors is difficult, principally because of ethical constraints, cost, and the long follow-up required.\supercite{livingstonDementiaPreventionIntervention2024b} In the absence of the availability of such trials, most previous studies have used either traditional observational analyses or approaches like Mendelian randomisation (MR) to answer questions about alcohol intake and dementia.
 
-Most important exposures in the dementia and cognitive ageing fields are
-time-varying in nature, such as diet, sleep quality, and alcohol
-intake \supercite{livingstonDementiaPreventionIntervention2024b}. Two broad kinds of causal questions can be
-addressed in studies of these exposures, depending on whether exposure
-measurement(s) at a single time point or across multiple time points are
-used. In the former case, the single exposure measurement is used to
-estimate the effect of a (hypothetical) \emph{point} intervention on the
-exposure. For example, the effect of setting alcohol intake to within
-recommended levels at the study baseline. For the latter, multiple
-measurements of the time-varying exposure are used to estimate the
-effect of a (hypothetical) \emph{sustained} intervention on the
-exposure. For example, the effect of reducing alcohol intake to within
-recommended levels at baseline and maintaining this level over a 6-year
-period.
+Large MR studies have tended to find that increasing alcohol intake either has little association with dementia and cognitive decline,\supercite{larssonModifiablePathwaysAlzheimers2017} or is associated with modestly and monotonically increasing risk.\supercite{topiwalaAlcoholUseRisk2026,zhengAssociationAlcoholConsumption2024} Other observational evidence, by contrast,  has tended to find a J-shaped relationship between alcohol intake and dementia risk, wherein risk is lowest for those with light to moderate intake and relatively higher for non- and heavy-drinkers.\supercite{ilomakiAlcoholConsumptionDementia2015,visontayAreThereNonlinear2022} As the MR studies rely on a different set of assumptions than the traditional observational analyses, these are often regarded as providing a higher standard of causal evidence. Nevertheless, though this approach has distinct advantages, it is ill-suited to addressing clinical questions about time-varying exposures like alcohol intake. MR estimates typically reflect the effect of genetically influenced differences in alcohol consumption over the life course, rather than the effect of specific behavioural changes initiated at a particular time. As a result, they provide limited insight into questions such as the potential benefits of reducing alcohol intake among formerly heavy drinkers in midlife, for example. Traditional observational analyses remain the primary avenue for addressing these clinically relevant questions.
 
-There are advantages to investigating sustained, rather than point,
-interventions. For one, interventions that are sustained over time often
-have a greater biological effect than point interventions (assuming the
-point intervention is followed by imperfect subsequent adherence, as is
-typically the case) and may thus reveal avenues for disease prevention
-that might not otherwise have been apparent. Another is that patients
-tend to be more interested in the effect of sustained interventions,
-when those patients expect that they will adhere \supercite{murrayPatientsInvestigatorsPrefer2018a}.
-Finally, because the effect of sustained interventions does not depend
-on the adherence level (which typically varies across populations and
-settings), they can be more broadly generalisable than the effect of
-point interventions \supercite{hernanPerProtocolAnalysesPragmatic2017}.
+Of the previous observational studies, relatively few have employed a formal causal framework.\supercite{visontayAreThereNonlinear2022,visontayAlcoholUseDementia2021} Many of these studies, for example, have investigated effects of long-term patterns of alcohol intake without accounting for time-varying confounding. They have also tended to use prevalent exposure designs (i.e., designs in which participants alcohol exposure level was initiated some time before study baseline).\supercite{cribbMovingPrevalentExposure2025a} These designs, in addition to implicitly addressing an ill-defined causal question,\supercite{cribbMovingPrevalentExposure2025a} are vulnerable to two important sources of bias. Firstly, those who are lifelong abstainers or consumers of little alcohol are treated equivalently with those who formerly drank relatively heavily but reduced their alcohol intake because of ill-health (``sick quitters''). Secondly, pre-study alcohol intake can influence who survives and remains event-free and therefore influences selection into the sample (resulting in a ``depletion of susceptibles'' selection bias).\supercite{cribbMovingPrevalentExposure2025a,stovitzDepletionSusceptiblesTaught2018b} The latter is an especially important source of bias in cohorts of older people.\supercite{hernanCommentaryCigaretteSmoking2008}
 
-Though studying sustained interventions has advantages, it involves
-special challenges for causal inference. Notably, the standard
-assumptions that identify a causal effect (i.e., the assumptions that
-map the causal effect to a function of the observed data) are more
-complex for time-varying exposures \supercite{hernanCausalInference2010}. There are also
-statistical challenges. Estimating the effect of a sustained
-intervention generally involves adjustment for time-varying confounding,
-which requires the use of non-standard statistical methods and is
-further complicated by the complexity and dimensionality of longitudinal
-exposure and confounder data \supercite{schomakerUsingLongitudinalTargeted2019a}. Finally, it can be
-challenging to ensure that the sustained intervention under study (and
-the broader causal question) are meaningful and relevant to decision
-making.
+The goal of this study is to investigate the effect of reduced alcohol consumption on the risk of cognitive impairment within a formal causal framework. Specifically, we investigate the question: ``does maintaining alcohol intake within recommended levels ($\leq 210$ grams/week) among older people who were formerly heavy drinkers reduce the 10-year risk of cognitive impairment?'' Our application follows a structured causal roadmap consisting of the following steps: 1) clarifying the causal effect of interest (the causal estimand) by specifying the protocol for the target trial; 2) mapping  the target trial protocol to the available observational data; 3) assessing the assumptions required to identify the causal effect; 4) defining the statistical estimand; 5) choosing a statistical estimator based on its performance in simulated data; 6) performing the statistical analysis; and 7) conducting sensitivity analyses to examine key assumptions.\supercite{cashinTransparentReportingObservational2025a}
 
-The goal of this study is to draw on recent methodological developments
-in the causal inference literature and illustrate their application in
-an observational study with a time-varying exposure. Specifically, we
-investigate the question: ``does maintaining alcohol intake within
-recommended levels over a 6-year period among older people who were
-formerly heavy drinkers reduce the 10-year risk of cognitive
-impairment?'' Excessive alcohol consumption is a potentially important
-dementia risk factor \supercite{livingstonDementiaPreventionIntervention2024b}. Though previous observational
-studies have utilised longitudinal alcohol exposure data to investigate
-similar questions to that posed by us, these studies have not tended to
-apply a formal causal framework or account for time-varying confounding.
-They have also tended to use prevalent exposure designs (i.e., designs
-in which exposure does not have a clearly defined starting time), a
-source of potential selection and other biases \supercite{cribbMovingPrevalentExposure2025a}.
+Throughout the paper, we describe challenges for causal inference for longitudinal time-varying exposures like alcohol intake. These include challenges for identification, including some sources of bias that could underlie apparently paradoxical findings common in the literature, and statistical challenges related to high-dimensional time-varying confounding. Additionally, we describe the implementation of several statistical estimators in the a realistic ageing context (including substantial censoring, competing events), and contrast their performance theoretically and empirically.
 
-Our application follows a structured causal roadmap consisting of four
-steps: 1) defining the causal effect of interest (the causal estimand)
-by specifying the protocol for the target trial; 2) describing and
-examining the identifying assumptions for the causal estimand; 3)
-estimating the causal estimand using a statistical approach that is
-appropriate for time-varying exposures; and 4) conducting sensitivity
-analyses to examine key assumptions \supercite{cashinTransparentReportingObservational2025a}. Throughout the
-paper, we discuss potential sources of bias, including some that could
-underlie apparently paradoxical findings in the literature, and describe
-approaches for overcoming them.
 
 \section*{Methods}
 
@@ -216,7 +150,7 @@ The protocol for the target trial -- the hypothetical pragmatic
 randomised trial we would perform to answer our research
 question \supercite{cashinTransparentReportingObservational2025a} -- including eligibility criteria,
 treatment strategies, assignment mechanism, follow-up, outcomes, and
-causal contrasts, is presented in Table 1. We discuss key features in
+causal contrasts -- is presented in Table 1. We discuss key features in
 more depth below.
 
 \subsubsection*{Eligibility criteria}
@@ -362,8 +296,8 @@ necessary to identify the \emph{total} \emph{effect} \supercite{youngCausalFrame
 of a static treatment strategy is:
 
 \begin{align*}
-\underline{Y}_{k+1}^{\overline{a},\overline{c}=0} &\perp\!\!\!\perp A_{k} \mid \overline{D}_{k} = \overline{d}_{k}, \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k-1} = \overline{a}_{k-1}, \overline{Y}_{k} = \overline{C}_{k} = 0 \\
-\underline{Y}_{k+1}^{\overline{a},\overline{c}=0} &\perp\!\!\!\perp C_{k+1} \mid \overline{D}_{k} = \overline{d}_{k}, \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k} = \overline{a}_{k}, \overline{Y}_{k} = \overline{C}_{k} = 0
+  \underline{Y}_{k+1}^{\overline{a},\overline{c}=0} & \perp\!\!\!\perp A_{k} \mid \overline{D}_{k} = \overline{d}_{k}, \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k-1} = \overline{a}_{k-1}, \overline{Y}_{k} = \overline{C}_{k} = 0 \\
+  \underline{Y}_{k+1}^{\overline{a},\overline{c}=0} & \perp\!\!\!\perp C_{k+1} \mid \overline{D}_{k} = \overline{d}_{k}, \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k} = \overline{a}_{k}, \overline{Y}_{k} = \overline{C}_{k} = 0
 \end{align*}
 
 Informally, the measured alcohol and covariate history are sufficient
@@ -397,87 +331,87 @@ the collider, \(S_{0}\)) is displayed in red.
 \textbf{Figure 1.} Directed acyclic graph for year \(k\) representing assumptions about structural relations between alcohol intake, covariates, and cognitive impairment. ASPREE study, Australia and United States, 2010--2023.
 
 \begin{tikzpicture}[every node/.style={font=\large}]
-    % Subfigure A
-    \begin{scope}
-        \node [draw=none, anchor=north west] at (0,3) {\textbf{A.}};
-        \node [draw] (S0) at (4,2) {$S_0$};
-        \node [draw=none] (L0) at (0,0) {$L_k$};
-        \node [draw=none] (A0) at (2,0) {$A_k$};
-        \node [draw=none] (C1) at (4,0) {$C_{k+1}$};
-        \node [draw=none] (D1) at (6,0) {$D_{k+1}$};
-        \node [draw=none] (Y1) at (8,0) {$Y_{k+1}$};
-        \node [draw=none] (UP) at (2,-2) {$U_P$};
-        \node [draw=none] (UD) at (6,2) {$U_D$};
+  % Subfigure A
+  \begin{scope}
+    \node [draw=none, anchor=north west] at (0,3) {\textbf{A.}};
+    \node [draw] (S0) at (4,2) {$S_0$};
+    \node [draw=none] (L0) at (0,0) {$L_k$};
+    \node [draw=none] (A0) at (2,0) {$A_k$};
+    \node [draw=none] (C1) at (4,0) {$C_{k+1}$};
+    \node [draw=none] (D1) at (6,0) {$D_{k+1}$};
+    \node [draw=none] (Y1) at (8,0) {$Y_{k+1}$};
+    \node [draw=none] (UP) at (2,-2) {$U_P$};
+    \node [draw=none] (UD) at (6,2) {$U_D$};
 
-        \draw [-latex] (L0) edge (A0);
-        \draw [-latex] (L0) edge [bend left=15](C1);
-        \draw [-latex] (L0) edge [bend left=15](D1);
-        \draw [-latex] (L0) edge [bend left=15](Y1);
-        \draw [-latex] (A0) edge [bend right=15] (D1);
-        \draw [-latex] (A0) edge [bend right=15] (Y1);
-        \draw [-latex] (D1) edge (Y1);
-        \draw [-latex] (UP) edge (A0);
-        \draw [-latex] (UP) edge (L0);
-        \draw [-latex] (UD) edge (Y1);
-        \draw [-latex] (UD) edge (D1);
-        \draw [-latex] (UD) edge (S0);
-    \end{scope}
+    \draw [-latex] (L0) edge (A0);
+    \draw [-latex] (L0) edge [bend left=15](C1);
+    \draw [-latex] (L0) edge [bend left=15](D1);
+    \draw [-latex] (L0) edge [bend left=15](Y1);
+    \draw [-latex] (A0) edge [bend right=15] (D1);
+    \draw [-latex] (A0) edge [bend right=15] (Y1);
+    \draw [-latex] (D1) edge (Y1);
+    \draw [-latex] (UP) edge (A0);
+    \draw [-latex] (UP) edge (L0);
+    \draw [-latex] (UD) edge (Y1);
+    \draw [-latex] (UD) edge (D1);
+    \draw [-latex] (UD) edge (S0);
+  \end{scope}
 
-    % Subfigure B
-    \begin{scope}[yshift=-6cm]
-        \node [draw=none, anchor=north west] at (0,3) {\textbf{B.}};
-        \node [draw] (S0) at (4,2) {$S_0$};
-        \node [draw=none] (L0) at (0,0) {$L_k$};
-        \node [draw=none] (A0) at (2,0) {$A_k$};
-        \node [draw=none] (C1) at (4,0) {$C_{k+1}$};
-        \node [draw=none] (D1) at (6,0) {$D_{k+1}$};
-        \node [draw=none] (Y1) at (8,0) {$Y_{k+1}$};
-        \node [draw=none] (UP) at (2,-2) {$U_P$};
-        \node [draw=none] (UD) at (6,2) {$U_D$};
+  % Subfigure B
+  \begin{scope}[yshift=-6cm]
+    \node [draw=none, anchor=north west] at (0,3) {\textbf{B.}};
+    \node [draw] (S0) at (4,2) {$S_0$};
+    \node [draw=none] (L0) at (0,0) {$L_k$};
+    \node [draw=none] (A0) at (2,0) {$A_k$};
+    \node [draw=none] (C1) at (4,0) {$C_{k+1}$};
+    \node [draw=none] (D1) at (6,0) {$D_{k+1}$};
+    \node [draw=none] (Y1) at (8,0) {$Y_{k+1}$};
+    \node [draw=none] (UP) at (2,-2) {$U_P$};
+    \node [draw=none] (UD) at (6,2) {$U_D$};
 
-        \draw [-latex] (L0) edge (A0);
-        \draw [-latex] (L0) edge [bend left=15](C1);
-        \draw [-latex] (L0) edge [bend left=15](D1);
-        \draw [-latex] (L0) edge [bend left=15](Y1);
-        \draw [-latex] (A0) edge [bend right=15] (D1);
-        \draw [-latex] (A0) edge [bend right=15] (Y1);
-        \draw [-latex] (D1) edge (Y1);
-        \draw [-latex] (UP) edge (A0);
-        \draw [-latex] (UP) edge (L0);
-        \draw [-latex, red] (UD) edge (Y1);
-        \draw [-latex] (UD) edge (D1);
-        \draw [-latex] (UD) edge (S0);
-        \draw [-latex, red, dashed] (UD) edge (A0);
-    \end{scope}
+    \draw [-latex] (L0) edge (A0);
+    \draw [-latex] (L0) edge [bend left=15](C1);
+    \draw [-latex] (L0) edge [bend left=15](D1);
+    \draw [-latex] (L0) edge [bend left=15](Y1);
+    \draw [-latex] (A0) edge [bend right=15] (D1);
+    \draw [-latex] (A0) edge [bend right=15] (Y1);
+    \draw [-latex] (D1) edge (Y1);
+    \draw [-latex] (UP) edge (A0);
+    \draw [-latex] (UP) edge (L0);
+    \draw [-latex, red] (UD) edge (Y1);
+    \draw [-latex] (UD) edge (D1);
+    \draw [-latex] (UD) edge (S0);
+    \draw [-latex, red, dashed] (UD) edge (A0);
+  \end{scope}
 
-    % Subfigure C
-    \begin{scope}[yshift=-12cm]
-        \node [draw=none, anchor=north west] at (0,3) {\textbf{C.}};
-        \node [draw] (S0) at (4,2) {$S_0$};
-        \node [draw=none] (L0) at (0,0) {$L_k$};
-        \node [draw=none] (A0) at (2,0) {$A_k$};
-        \node [draw=none] (C1) at (4,0) {$C_{k+1}$};
-        \node [draw=none] (D1) at (6,0) {$D_{k+1}$};
-        \node [draw=none] (Y1) at (8,0) {$Y_{k+1}$};
-        \node [draw=none] (UP) at (2,-2) {$U_P$};
-        \node [draw=none] (UD) at (6,2) {$U_D$};
-        \node [draw=none] (UA) at (2,1.5) {$U_A$};
+  % Subfigure C
+  \begin{scope}[yshift=-12cm]
+    \node [draw=none, anchor=north west] at (0,3) {\textbf{C.}};
+    \node [draw] (S0) at (4,2) {$S_0$};
+    \node [draw=none] (L0) at (0,0) {$L_k$};
+    \node [draw=none] (A0) at (2,0) {$A_k$};
+    \node [draw=none] (C1) at (4,0) {$C_{k+1}$};
+    \node [draw=none] (D1) at (6,0) {$D_{k+1}$};
+    \node [draw=none] (Y1) at (8,0) {$Y_{k+1}$};
+    \node [draw=none] (UP) at (2,-2) {$U_P$};
+    \node [draw=none] (UD) at (6,2) {$U_D$};
+    \node [draw=none] (UA) at (2,1.5) {$U_A$};
 
-        \draw [-latex] (L0) edge (A0);
-        \draw [-latex] (L0) edge [bend left=15](C1);
-        \draw [-latex] (L0) edge [bend left=15](D1);
-        \draw [-latex] (L0) edge [bend left=15](Y1);
-        \draw [-latex] (A0) edge [bend right=15] (D1);
-        \draw [-latex] (A0) edge [bend right=15] (Y1);
-        \draw [-latex] (D1) edge (Y1);
-        \draw [-latex] (UP) edge (A0);
-        \draw [-latex] (UP) edge (L0);
-        \draw [-latex, red] (UD) edge (Y1);
-        \draw [-latex] (UD) edge (D1);
-        \draw [-latex, red] (UD) edge (S0);
-        \draw [-latex, red, dashed] (UA) edge (S0);
-        \draw [-latex, red, dashed] (UA) edge (A0);
-    \end{scope}
+    \draw [-latex] (L0) edge (A0);
+    \draw [-latex] (L0) edge [bend left=15](C1);
+    \draw [-latex] (L0) edge [bend left=15](D1);
+    \draw [-latex] (L0) edge [bend left=15](Y1);
+    \draw [-latex] (A0) edge [bend right=15] (D1);
+    \draw [-latex] (A0) edge [bend right=15] (Y1);
+    \draw [-latex] (D1) edge (Y1);
+    \draw [-latex] (UP) edge (A0);
+    \draw [-latex] (UP) edge (L0);
+    \draw [-latex, red] (UD) edge (Y1);
+    \draw [-latex] (UD) edge (D1);
+    \draw [-latex, red] (UD) edge (S0);
+    \draw [-latex, red, dashed] (UA) edge (S0);
+    \draw [-latex, red, dashed] (UA) edge (A0);
+  \end{scope}
 
 \end{tikzpicture}
 
@@ -528,8 +462,8 @@ Let \(f_{X}(x)\) represent the probability density function of the
 random variable \(X\). The sequential positivity
 assumption \supercite{youngCausalFrameworkClassical2020a} states: if
 \begin{multline*}
-f_{\overline{A}_{k-1},\overline{L}_{k},\overline{Y}_{k},\overline{D}_{k+1},\overline{C}_{k+1}}(\overline{a}_{k-1},\overline{l}_{k},0,0,0) \neq 0 \\
-\Rightarrow \Pr(A_{k} = a_{k} \mid \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k-1} = \overline{a}_{k-1}, \overline{D}_{k} = \overline{C}_{k} = \overline{Y}_{k} = 0) > 0.
+  f_{\overline{A}_{k-1},\overline{L}_{k},\overline{Y}_{k},\overline{D}_{k+1},\overline{C}_{k+1}}(\overline{a}_{k-1},\overline{l}_{k},0,0,0) \neq 0 \\
+  \Rightarrow \Pr(A_{k} = a_{k} \mid \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k-1} = \overline{a}_{k-1}, \overline{D}_{k} = \overline{C}_{k} = \overline{Y}_{k} = 0) > 0.
 \end{multline*}
 Informally, at each time point, every subgroup of participants that is
 event free and uncensored has a positive probability of receiving the
@@ -601,7 +535,7 @@ confidence interval limits. We provide an R package with a simple
 interface for implementing the estimation approach at [URL].
 
 R version [VERSION] was used for all analyses. Analysis code is available at
-[URL].
+  [URL].
 
 \subsection*{Sensitivity analyses}
 
@@ -615,28 +549,28 @@ We perform the following to assess sensitivity to identifiability and
 modelling assumptions:
 
 \begin{itemize}
-\item
-  Sequentially doubly robust estimator.
-
-  \begin{itemize}
   \item
-    Our implementation is informed by previous work describing the use
-    of LTMLE in settings with modest sample sizes, multiple follow-up
-    times, and progressively increasing attrition \supercite{schomakerUsingLongitudinalTargeted2019a}. We
-    used SuperLearner for fitting the treatment and outcome
-    models\ldots{} Truncation of propensity scores\ldots SDR has two
-    important properties that motivate its use over alternatives:
-    sequential double robustness and rate double robustness.
-  \end{itemize}
-\item
-  Negative treatment control
-\item
-  Adjustment for baseline biomarkers
-\item
-  Multiple imputation for missing covariate and exposure data
-\item
-  Use the parametric g-formula and inverse probability treatment
-  weighting using rich parametric models. See appendix for details.
+        Sequentially doubly robust estimator.
+
+        \begin{itemize}
+          \item
+                Our implementation is informed by previous work describing the use
+                of LTMLE in settings with modest sample sizes, multiple follow-up
+                times, and progressively increasing attrition \supercite{schomakerUsingLongitudinalTargeted2019a}. We
+                used SuperLearner for fitting the treatment and outcome
+                models\ldots{} Truncation of propensity scores\ldots SDR has two
+                important properties that motivate its use over alternatives:
+                sequential double robustness and rate double robustness.
+        \end{itemize}
+  \item
+        Negative treatment control
+  \item
+        Adjustment for baseline biomarkers
+  \item
+        Multiple imputation for missing covariate and exposure data
+  \item
+        Use the parametric g-formula and inverse probability treatment
+        weighting using rich parametric models. See appendix for details.
 \end{itemize}
 
 \section*{Results}
