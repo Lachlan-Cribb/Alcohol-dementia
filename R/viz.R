@@ -15,7 +15,7 @@ plot_risks <- function(risks) {
     bayesplot::theme_default()
 
   ggsave(
-    "ICE_risks.png",
+    "plots/ICE_risks.png",
     plot,
     device = "png",
     width = 12,

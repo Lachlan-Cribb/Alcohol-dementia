@@ -12,12 +12,33 @@ sim_summary <- function(estimates, true_risk) {
 
   # plot estimate distribution
   plot_data <- copy(results)[estimand == "EY1"]
+  plot_data[,
+    method := fcase(
+      method == "ipw",
+      "IPW.pooled",
+      method == "nice",
+      "NICE.pooled",
+      method == "smoothed_ice",
+      "ICE.pooled",
+      method == "smoothed_tmle",
+      "TMLE.pooled",
+      method == "smoothed_tmle_SL",
+      "TMLE.SL.pooled",
+      method == "tmle_SL",
+      "TMLE.SL"
+    )
+  ]
   plot_data[, sd := sd(estimate), by = method]
   setorder(plot_data, sd)
   plot_data[, method := factor(method, levels = unique(method))]
+
   plot <- ggplot(plot_data, aes(x = method, y = estimate)) +
     geom_boxplot() +
-    geom_hline(aes(yintercept = mean(true)))
+    geom_hline(aes(yintercept = mean(true))) +
+    labs(y = "Estimated risk under intervention", x = "Estimator") +
+    bayesplot::theme_default()
+
+  ggsave("plots/sim_results.png", plot, device = "png", bg = "white", height = 6, width = 8)
 
   # result summary
   results <- results[,
