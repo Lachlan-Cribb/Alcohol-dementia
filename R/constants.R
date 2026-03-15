@@ -5,8 +5,8 @@ sim_time_varying_covs <- c("L1", "L2", "L3", "L4", "L5", "L6")
 sim_num_lags <- c(
   sim_time_points - 1,
   sim_time_points - 1,
-  1,
-  1,
+  0,
+  0,
   sim_time_points - 1,
   sim_time_points - 1
 )
@@ -29,8 +29,6 @@ baseline_covariates <- c(
   "BL_SmHisFormer",
   "BL_Alc_Total",
   "Pt_Cr",
-  "BL_SBP_Mean",
-  "BL_BMI",
   "BL_COWAT",
   "BL_MMSE",
   "BL_HVLT4",
@@ -56,5 +54,8 @@ time_varying_covariates <- c(
   "HVLT4",
   "SDMT",
   "CesdOverall",
-  "Frailty_DAI50"
+  "Frailty_DAI50",
+  "life_score",
+  "MCS",
+  "PCS"
 )

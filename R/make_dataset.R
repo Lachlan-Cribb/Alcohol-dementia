@@ -131,6 +131,69 @@ make_dataset <- function() {
     .SDcols = patterns("shared_monash_id|^BL_CesdOverall|^AV.*_CesdOverall")
   ][, .SD, .SDcols = !patterns("AV11|AV12|AV13|Reassess")]
 
+  ### SF-12 ###
+
+  sf <- fread(file.path(data_dir, "SectionE3_SF12_XT06_v1.csv"))
+
+  sf <- sf[, .SD, .SDcols = !patterns("^C_")]
+  visit_vars <- c("BL", paste0("AV", 1:10))
+
+  # calculate SF-12 summary scores (see R/sf12.R)
+  sf_scores <- lapply(visit_vars, \(visit) sf12(visit, sf))
+
+  scores_dt <- Reduce(
+    function(x, y) {
+      merge(
+        x,
+        y,
+        by = "shared_monash_id",
+        all = TRUE
+      )
+    },
+    sf_scores
+  )
+
+  ### LIFE questionnaire score ###
+
+  life <- fread(file.path(data_dir, "SectionE1_LIFE_XT06_v1.csv"))
+
+  life_vars <- c(
+    "Housework",
+    "WalkBlocks",
+    "Lifting",
+    "PrepMeals",
+    "CommunityAct",
+    "Walk1Block",
+    "Lift10pounds",
+    "MngMoney",
+    "Gripping",
+    "Telephone",
+    "GetInCar",
+    "FamilyCare",
+    "RaiseArms",
+    "Errands",
+    "ClimbStairs"
+  )
+
+  for (t in 0:10) {
+    visit <- if (t == 0) "BL" else paste0("AV", t)
+    vars <- paste0(visit, "_", life_vars)
+
+    life[, (vars) := lapply(.SD, function(x) ifelse(x %in% c(-1, 6), NA, x)), .SDcols = vars]
+
+    score_col <- paste0(visit, "_life_score")
+
+    life[,
+      (score_col) := {
+        all_na <- rowSums(is.na(.SD)) == length(vars)
+        out <- rowMeans(.SD, na.rm = TRUE)
+        out[all_na] <- NA_real_
+        out
+      },
+      .SDcols = vars
+    ]
+  }
+
   ### Visits ###
 
   visits <- fread(file.path(data_dir, "SectionH1_Visits_XT06_v1.csv"))
@@ -329,6 +392,7 @@ make_dataset <- function() {
     alc,
     medhist,
     phys,
+    scores_dt,
     screen,
     ms,
     cog,
