@@ -17,6 +17,9 @@ impute <- function(
   # Create indices marking which cog_cov cells are intermittently missing
   data_with_indices <- identify_intermittent_missing(data, cog_covs, id_col)
 
+  # Ensure consistent row order for safe positional indexing later
+  setorderv(data_with_indices, id_col)
+
   # MI
   imp_list <- MI(data_with_indices, exposures, bl_covs, covs, m, iter, method, id_col)
 
@@ -175,13 +178,18 @@ MI <- function(data, exposures, bl_covs, covs, m, iter, method, id_col = "shared
   non_imputed_cols <- c(id_col, non_imputed_cols)
   data_merge <- data[, non_imputed_cols, with = FALSE]
 
-  lapply(completed, \(imp) merge(data_merge, imp, by = id_col))
+  lapply(completed, \(imp) {
+    result <- merge(data_merge, imp, by = id_col)
+    # Ensure consistent row order for safe positional indexing
+    setorderv(result, id_col)
+    result
+  })
 }
 
 # Pool estimates across imputations using Rubin's rules
 pool_rubin <- function(data) {
   # Count number of imputations
-  m <- nrow(data[time == 1 & estimand == "EY1"])
+  m <- nrow(data[time == 1 & estimand == "EY1" & exposure == first(exposure)])
   # Input validation
   if (m == 1) {
     return(data)
@@ -191,9 +199,8 @@ pool_rubin <- function(data) {
   }
 
   method_val <- unique(data$method)
-  exposure_val <- unique(data$exposure)
 
-  # Pool within each (time, estimand) group
+  # Pool within each (exposure, time, estimand) group
   pooled <- data[,
     {
       # Transform to log scale
@@ -212,7 +219,6 @@ pool_rubin <- function(data) {
       conf_high <- exp(Q_bar + 1.96 * sqrt(T_total))
 
       list(
-        exposure = exposure_val,
         method = method_val,
         time = time[1],
         estimand = estimand[1],
