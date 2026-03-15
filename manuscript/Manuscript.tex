@@ -94,15 +94,18 @@
 
 \label{sec:introduction}
 
-For many potential dementia risk factors, including heavy alcohol intake,\supercite{livingstonDementiaPreventionIntervention2024b} performing randomised trials to investigate interventions on these factors is difficult, principally because of ethical constraints, cost, and the long follow-up required.\supercite{livingstonDementiaPreventionIntervention2024b} In the absence of the availability of such trials, most previous studies have used either traditional observational analyses or approaches like Mendelian randomisation (MR) to answer questions about alcohol intake and dementia.
+For many potential dementia risk factors, including heavy alcohol intake, performing randomised trials to investigate interventions on these factors is difficult, principally because of ethical constraints, cost, and the long follow-up required.\supercite{livingstonDementiaPreventionIntervention2024b} In the absence of the availability of such trials, most previous studies have used either traditional observational analyses or approaches like Mendelian randomisation (MR) to answer questions about alcohol intake and dementia.
 
-Large MR studies have tended to find that increasing alcohol intake either has little association with dementia and cognitive decline,\supercite{larssonModifiablePathwaysAlzheimers2017} or is associated with modestly and monotonically increasing risk.\supercite{topiwalaAlcoholUseRisk2026,zhengAssociationAlcoholConsumption2024} Other observational evidence, by contrast,  has tended to find a J-shaped relationship between alcohol intake and dementia risk, wherein risk is lowest for those with light to moderate intake and relatively higher for non- and heavy-drinkers.\supercite{ilomakiAlcoholConsumptionDementia2015,visontayAreThereNonlinear2022} As the MR studies rely on a different set of assumptions than the traditional observational analyses, these are often regarded as providing a higher standard of causal evidence. Nevertheless, though this approach has distinct advantages, it is ill-suited to addressing clinical questions about time-varying exposures like alcohol intake. MR estimates typically reflect the effect of genetically influenced differences in alcohol consumption over the life course, rather than the effect of specific behavioural changes initiated at a particular time. As a result, they provide limited insight into questions such as the potential benefits of reducing alcohol intake among formerly heavy drinkers in midlife, for example. Traditional observational analyses remain the primary avenue for addressing these clinically relevant questions.
+Large MR studies have tended to find that increasing alcohol intake either has little association with dementia and cognitive decline,\supercite{larssonModifiablePathwaysAlzheimers2017} or is associated with modestly and monotonically increasing risk.\supercite{topiwalaAlcoholUseRisk2026,zhengAssociationAlcoholConsumption2024} Other observational evidence, by contrast,  has tended to find a J-shaped relationship between alcohol intake and dementia risk, wherein risk is lowest for those with light to moderate intake and relatively higher for non- and heavy-drinkers.\supercite{ilomakiAlcoholConsumptionDementia2015,visontayAreThereNonlinear2022} The MR approach, though it has the advantage of relying on a different set of assumptions (and may consequently provide causal evidence where other approaches fail), targets estimands that reflect lifetime differences in alcohol consumption influenced by genetic variation, rather than the effect of initiating a behavioural intervention at a specific
+time. As a result, they provide limited insight the effect of reducing alcohol intake in formerly heavy drinkers in older age, for example. Traditional observational analyses remain the primary avenue for addressing these clinically relevant questions.
 
-Of the previous observational studies, relatively few have employed a formal causal framework.\supercite{visontayAreThereNonlinear2022,visontayAlcoholUseDementia2021} Many of these studies, for example, have investigated effects of long-term patterns of alcohol intake without accounting for time-varying confounding. They have also tended to use prevalent exposure designs (i.e., designs in which participants alcohol exposure level was initiated some time before study baseline).\supercite{cribbMovingPrevalentExposure2025a} These designs, in addition to implicitly addressing an ill-defined causal question,\supercite{cribbMovingPrevalentExposure2025a} are vulnerable to two important sources of bias. Firstly, those who are lifelong abstainers or consumers of little alcohol are treated equivalently with those who formerly drank relatively heavily but reduced their alcohol intake because of ill-health (``sick quitters''). Secondly, pre-study alcohol intake can influence who survives and remains event-free and therefore influences selection into the sample (resulting in a ``depletion of susceptibles'' selection bias).\supercite{cribbMovingPrevalentExposure2025a,stovitzDepletionSusceptiblesTaught2018b} The latter is an especially important source of bias in cohorts of older people.\supercite{hernanCommentaryCigaretteSmoking2008}
+Of the previous traditional observational studies, relatively few have employed a formal causal framework.\supercite{visontayAreThereNonlinear2022,visontayAlcoholUseDementia2021} Many of these studies, for example, have investigated effects of long-term patterns of alcohol intake without accounting for time-varying confounding. They have also tended to use prevalent exposure designs (i.e., designs in which participants alcohol exposure level was initiated some time before study baseline).\supercite{cribbMovingPrevalentExposure2025a} These designs, in addition to implicitly addressing an ill-defined causal question,\supercite{cribbMovingPrevalentExposure2025a} are vulnerable to two important sources of bias. Firstly, those who are lifelong abstainers or consumers of little alcohol are treated equivalently with those who formerly drank heavily but reduced their alcohol intake because of ill-health (``sick quitters''), a source of confounding. Secondly, pre-study alcohol intake can influence who survives and remains event-free and therefore influences selection into the sample (resulting in a ``depletion of susceptibles'' selection bias).\supercite{cribbMovingPrevalentExposure2025a,stovitzDepletionSusceptiblesTaught2018b} The latter is an especially important source of bias in cohorts of older people, wherein heavy drinkers who survive and are selected into the study are an especially ``robust'' subgroup.\supercite{hernanCommentaryCigaretteSmoking2008}
 
-The goal of this study is to investigate the effect of reduced alcohol consumption on the risk of cognitive impairment within a formal causal framework. Specifically, we investigate the question: ``does maintaining alcohol intake within recommended levels ($\leq 210$ grams/week) among older people who were formerly heavy drinkers reduce the 10-year risk of cognitive impairment?'' Our application follows a structured causal roadmap consisting of the following steps: 1) clarifying the causal effect of interest (the causal estimand) by specifying the protocol for the target trial; 2) mapping  the target trial protocol to the available observational data; 3) assessing the assumptions required to identify the causal effect; 4) defining the statistical estimand; 5) choosing a statistical estimator based on its performance in simulated data; 6) performing the statistical analysis; and 7) conducting sensitivity analyses to examine key assumptions.\supercite{cashinTransparentReportingObservational2025a}
+Adopting an explicitly causal framework, with a clearly defined causal question and clarity around required assumptions, helps to overcome these design-related limitations. In this study, our goal of this study is to investigate the question: ``does reducing and maintaining alcohol intake within recommended levels ($\leq 210$ grams/week) among older people who were formerly heavy drinkers reduce the 10-year risk of cognitive impairment?''
 
-Throughout the paper, we describe challenges for causal inference for longitudinal time-varying exposures like alcohol intake. These include challenges for identification, including some sources of bias that could underlie apparently paradoxical findings common in the literature, and statistical challenges related to high-dimensional time-varying confounding. Additionally, we describe the implementation of several statistical estimators in the a realistic ageing context (including substantial censoring, competing events), and contrast their performance theoretically and empirically.
+To answer this question, we employ a structured causal roadmap consisting of the following steps: 1) defining the causal question of interest by specifying the protocol for the target trial, the pragmatic randomised trial that would be performed to answer this question, were it feasible to do so\supercite{hernanUsingBigData2016,cashinTransparentReportingObservational2025a}; 2) mapping each component of the target trial to the available observational data (for example, describing how the eligibility criteria of the target trial are implemented using observed data variables); 3) assessing the identifying assumptions for the causal effect; 4) choosing and implementing a statistical estimator based on its statistical properties; and 5) conducting sensitivity analyses to examine key assumptions.
+
+Beyond our substantive research question, this application also provides an opportunity to illustrate several methodological challenges for causal inference with time-varying lifestyle exposures. First, we address statistical challenges arising from high-dimensional time-varying confounding and describe the implementation of several singly and doubly robust statistical estimators, comparing their performance on data simulated to reflect our study context. Second, we examine the implications for identification and interpretation of effects posed by competing events. Third, we describe sources of bias related to unmeasured pre-study exposure which may underlie apparently paradoxical findings in the field.
 
 
 \section*{Methods}
@@ -111,64 +114,26 @@ Throughout the paper, we describe challenges for causal inference for longitudin
 
 \subsection*{The observational data}
 
-Data are obtained from the ASPREE study, a randomised,
-placebo-controlled trial investigating low dose aspirin for
-disability-free survival in 19,114 older individuals in Australia and
-the United States \supercite{aspreeinvestigatorgroupStudyDesignASPirin2013,mcneilEffectAspirinDisabilityfree2018}. Community dwelling adults from
-Australia and the USA who were aged 70 years or older (or $\geq$65 years
-among Black and Hispanic participants in the USA) were recruited between
-2010 to 2014 through collaboration with their primary care physician.
-ASPREE participants were followed prospectively until the trial ended in
-2017 and thereafter at annual visits as part of an observational
-extension (ASPREE-XT) \supercite{shahAspirinHealthyLifespan2025,ernstHealthCharacteristicsAspirin2023a}.
+Data are obtained from the ASPREE study, a randomised, placebo-controlled trial investigating low dose aspirin for disability-free survival in 19,114 older individuals in Australia and the United States \supercite{aspreeinvestigatorgroupStudyDesignASPirin2013,mcneilEffectAspirinDisabilityfree2018}. Community dwelling adults from Australia and the USA who were aged 70 years or older (or $\geq$65 years among Black and Hispanic participants in the USA) were recruited between 2010 to 2014 through collaboration with their primary care physician. ASPREE participants were followed prospectively until the trial ended in 2017 and thereafter at annual visits as part of an observational extension (ASPREE-XT) \supercite{shahAspirinHealthyLifespan2025,ernstHealthCharacteristicsAspirin2023a}.
 
-Alcohol consumption was measured annually using a structured
-questionnaire. Participants reported their drinking status (current,
-former never), their typical drinking frequency (<1, 1--2, 3--4,
-5--6, or 7 days per week), and the typical number of standard units
-consumed on a drinking day (1--2, 3--4, 5--8, 9--12, 13--20, or
->20 drinks). To estimate overall typical weekly standard
-drinks, we assigned <1 days per week a value of 0.5 days and
-assigned >20 drinks per drinking day a value of 24 drinks.
-All other categories were assigned their midpoint. Typical weekly
-alcohol intake was then calculated as drinking frequency multiplied by
-the typical number of drinks consumed on a drinking day.
+Alcohol consumption was measured annually using a structured questionnaire. Participants reported their drinking status (current, former never), their typical drinking frequency (<1, 1--2, 3--4, 5--6, or 7 days per week), and the typical number of standard units consumed on a drinking day (1--2, 3--4, 5--8, 9--12, 13--20, or >20 drinks). To estimate overall typical weekly standard drinks, we assigned <1 days per week a value of 0.5 days and assigned >20 drinks per drinking day a value of 24 drinks. All other categories were assigned their midpoint. Typical weekly alcohol intake was then calculated as drinking frequency multiplied by typical number of drinks consumed on a drinking day.
 
-Cognitive assessments were conducted semi-annually as part of ASPREE and
-ASPREE-XT. Cognitive impairment was defined as a composite of dementia
-and cognitive decline. Dementia was diagnosed by a panel of
-neurologists, neuropsychologists, and geriatricians according to DSM-IV
-criteria. Cognitive decline was defined as a reduction of 1.5 sample
-standard deviations in performance on the HVLT-R delayed Recall, SDMT,
-or COWAT for an individual, relative to their baseline, which was
-sustained for at least two assessments. Further detail on dementia
-adjudication is provided in the eMethods.
+Cognitive assessments were conducted semi-annually as part of ASPREE and ASPREE-XT. Cognitive impairment was defined as a composite of dementia and cognitive decline. Dementia was diagnosed by a panel of neurologists, neuropsychologists, and geriatricians according to DSM-IV criteria. Cognitive decline was defined as a reduction of 1.5 sample standard deviations in performance on the HVLT-R delayed Recall, SDMT, or COWAT for an individual, relative to their baseline, which did not subsequently return to non-decline levels (CITE).  Further detail on dementia adjudication is provided in the eMethods.
 
 \subsection*{The target trial}
 
-The protocol for the target trial -- the hypothetical pragmatic
-randomised trial we would perform to answer our research
-question \supercite{cashinTransparentReportingObservational2025a} -- including eligibility criteria,
-treatment strategies, assignment mechanism, follow-up, outcomes, and
-causal contrasts -- is presented in Table 1. We discuss key features in
-more depth below.
+The protocol for the target trial -- including eligibility criteria, treatment strategies, assignment mechanism, follow-up, outcomes, and causal contrasts -- is presented in Table 1. We discuss key features in more depth below.
 
 \subsubsection*{Eligibility criteria}
 
 Eligible participants are those that are older aged (65--80 years),
 cognitive impairment-free, and consume >21 standard drinks
 (>210g alcohol) in a typical week, a threshold previously
-found to be associated with elevated dementia risk \supercite{livingstonDementiaPreventionIntervention2024b}.
+found to be associated with elevated dementia risk.\supercite{livingstonDementiaPreventionIntervention2024b}
 
 \subsubsection*{Treatment strategies}
 
-The first treatment strategy is ``reduce alcohol intake to $\leq$21 drinks
-per week and maintain this level throughout follow-up''. The second
-strategy is ``reduce alcohol intake to $\leq$14 drinks and maintain this
-level throughout follow-up.'' As these strategies do not depend on
-evolving covariates (e.g., on the emergence of liver disease, for
-example), they are \emph{static} rather than \emph{dynamic} treatment
-strategies. The comparator strategy is no intervention.
+The first treatment strategy is ``reduce alcohol intake to $\leq$21 drinks per week (210 grams) and maintain this level throughout follow-up''. The second strategy is ``reduce alcohol intake to $\leq$14 drinks and maintain this level throughout follow-up.'' As these strategies do not depend on evolving covariates (e.g., on the emergence of liver disease, for example), they are \emph{static} rather than \emph{dynamic} treatment strategies. The comparator strategy is no intervention.
 
 \subsubsection*{Assignment}
 
@@ -197,138 +162,108 @@ intervention.
 
 The causal contrasts additionally describe how competing events (i.e.,
 death) are handled. Two options are the total effect and the controlled
-direct effect \supercite{rojas-sauneroConsideringQuestionsMethods2023,youngCausalFrameworkClassical2020a}. For the controlled direct effect,
-death is treated as a form of censoring. This effect is interpreted as
-the effect of alcohol intake on cognitive impairment, had death been
-eliminated. The total effect represents the effect of the treatment
-through two pathways: a direct effect on cognitive impairment and an
-indirect effect on cognitive impairment through the competing event of
-death. The latter pathway (i.e., alcohol $\rightarrow$ death $\rightarrow$ cognitive impairment)
-is necessarily protective as death prevents subsequent cognitive
-impairment occurrence. For the target trial, the total effect is of
-primary interest as it requires fewer assumptions to identify, but the
-direct effect is also investigated in a sensitivity analysis (see
-below) \supercite{rojas-sauneroConsideringQuestionsMethods2023,youngCausalFrameworkClassical2020a}.
+direct effect.\supercite{rojas-sauneroConsideringQuestionsMethods2023,youngCausalFrameworkClassical2020a} For the controlled direct effect,  death is treated as a form of censoring. This effect is interpreted as the effect of alcohol intake on cognitive impairment, had death been eliminated. The total effect represents the effect of the treatment through two pathways: a direct effect on cognitive impairment and an indirect effect on cognitive impairment through the competing event of death. The latter pathway (i.e., alcohol $\rightarrow$ death $\rightarrow$ cognitive impairment) is necessarily protective as death prevents subsequent cognitive impairment occurrence. For the target trial, the total effect is of primary interest as it requires fewer assumptions to identify (see below).\supercite{rojas-sauneroConsideringQuestionsMethods2023,youngCausalFrameworkClassical2020a}
 
 \subsection*{Observational data mapping}
 
-The mapping of the observational data to each protocol component of the
-target trial is described in Table 1. In brief, data collected at ASPREE
-study baseline (e.g., age and estimated weekly alcohol intake) were used
-to emulate the eligibility criteria of the target trial. Typical weekly
-alcohol consumption measured at the second annual wave of the ASPREE
-study and at each annual wave thereafter was used to emulate the
-treatment strategies. To emulate treatment assignment, we classified
-participants into treatment groups consistent with their observed
-exposure level at the second wave of the ASPREE study.
+The mapping of each protocol component of the target trial to the observational data to  is described in Table 1. In brief, data collected at ASPREE study baseline (e.g., age and estimated weekly alcohol intake) were used to emulate the eligibility criteria of the target trial. Typical weekly alcohol consumption measured at the second annual wave of the ASPREE study and at each annual wave thereafter was used to emulate the treatment strategies. To emulate treatment assignment, we classified participants into treatment groups consistent with their observed exposure level at the second wave of the ASPREE study.
 
-Follow-up commenced at the time of treatment assignment (the second wave
-of the ASPREE study) and ended in the same manner as the target trial.
-The administrative end of follow-up was 10 years after time zero (i.e.,
-the 11\textsuperscript{th} year of the ASPREE study). We defined
-non-attendance at an annual ASPREE assessment as loss to follow-up.
-Finally, the causal contrast of interest was the per-protocol effect
-(the effect of initiating and maintaining the intervention from the
-second wave of the ASPREE study throughout follow-up).
+Follow-up commenced at the time of treatment assignment (the second wave of the ASPREE study) and ended in the same manner as the target trial. The administrative end of follow-up was 10 years after time zero (i.e., the 11\textsuperscript{th} year of the ASPREE study). We defined non-attendance at an annual ASPREE assessment as loss to follow-up. Finally, the causal contrast of interest was the per-protocol effect (the effect of initiating and maintaining the intervention from the second wave of the ASPREE study throughout follow-up).
 
-\subsection*{Identifying assumptions}
+\subsection*{Observed data structure}
 
-We introduce notation to describe the observed data structure. Let
-\(k = 0,\ldots,K + 1\) represent annual follow-up times, with \(k = 0\)
-representing time zero and \(K + 1\) representing the end of follow-up
-(year 10 in our study). Let \(A_{k}\) denote the typical weekly alcohol
-intake measured at annual visit \(k\). For \(k > 0\), let \(L_{k}\)
-denote a vector of time-varying covariates, with \(L_{0}\) the baseline
-covariates. Let \(C_{k}\), \(D_{k}\) and \(Y_{k}\) denote censoring,
-death, and cognitive impairment by time \(k\), respectively. By
-definition, and by the inclusion criteria, \(D_{0} = Y_{0} = 0\) (i.e.,
-participants are alive and cognitive impairment-free at time zero). We
-assume the temporal ordering
-\(L_{0} \rightarrow A_{0} \rightarrow D_{1} \rightarrow C_{1} \rightarrow Y_{1} \rightarrow L_{2} \rightarrow A_{2} \rightarrow \ldots \rightarrow Y_{K + 1}\).
-We denote the history of a variable using overbars, e.g.,
-\({\overline{A}}_{k} = (A_{0},\ldots,A_{k})\) and the future of a
-variable through follow-up using underbars, e.g.,
-\({\underline{A}}_{k} = (A_{k},\ldots,A_{K}\)). If the time index is
-omitted, the overbar denotes history to the final time point, e.g.,
-\(\overline{a} = (a_{0},\ldots,a_{K})\).
+We introduce notation to describe the observed data structure. We use capital letters to indicate random variables and lower-case letters to indicate realisations of random variables. Let \(k = 0,\ldots,K + 1\) represent annual follow-up times, with \(k = 0\) representing time zero and \(K + 1\) representing the end of follow-up (year 10 in our study). Let \(A_{k}\) denote the alcohol exposure at annual visit \(k\). For \(k > 0\), let \(L_{k}\) denote a vector of time-varying covariates, with \(L_{0}\) the baseline covariates. Let \(C_{k}\), \(D_{k}\) and \(Y_{k}\) denote censoring, death, and cognitive impairment by time \(k\), respectively. By definition, and by the inclusion criteria, \(D_{0} = Y_{0} = 0\) (i.e., participants are alive and cognitive impairment-free at time zero). We assume the temporal ordering \(L_{0} \rightarrow A_{0} \rightarrow C_{1} \rightarrow D_{1} \rightarrow Y_{1} \rightarrow L_{1} \rightarrow A_{1} \rightarrow \ldots \rightarrow Y_{K + 1}\).
+We denote the history of a variable using overbars, e.g., \({\overline{A}}_{k} = (A_{0},\ldots,A_{k})\) and the future of a variable using underbars, e.g., \({\underline{A}}_{k} = (A_{k},\ldots,A_{K}\)). If the time index is omitted, the overbar denotes history to the final time point, e.g., \(\overline{a} = (a_{0},\ldots,a_{K})\).
 
-The time-varying covariates \(L_{k}\) include smoking status,
-cardiovascular disease (coronary heart disease, stroke, atrial
-fibrillation, or heart failure), cognition (3MS overall score, COWAT,
-SDMT, and HVLT-R delayed recall), systolic blood pressure, BMI, frailty,
-polypharmacy, and depression symptoms. In addition, the baseline
-covariates \(L_{0}\) include age, sex, ethnicity, education, APOE-\(\varepsilon\)4
-genotype, neighbourhood socioeconomic status, and cognition and alcohol
-intake measured one year before time zero. See eTable 1 for covariate
-definitions.
+The time-varying covariates \(L_{k}\) include smoking status, cardiovascular disease (coronary heart disease, stroke, atrial fibrillation, or heart failure), cancer, diabetes, deficit accumulation frailty index,\supercite{ryanValidationDeficitAccumulationFrailty2022a} living alone, cognition (3MS score, COWAT, SDMT, and HVLT-R delayed recall), systolic blood pressure, BMI, polypharmacy, and depression symptoms. In addition, the baseline covariates \(L_{0}\) include age, sex, education, parental history of dementia, neighbourhood socioeconomic status, and cognition and alcohol intake measured one year before time zero. See eTable 1 for covariate definitions.
+
+\subsection*{Causal model}
+
+Our assumptions about the structural relations between variables are presented in the directed acyclic graph (DAG) in Figure 1. For visual clarity, nodes for censoring are not displayed. The variable \(S_{0}\) represents selection into the study (i.e., being alive and cognitive impairment free at baseline) and the rectangle around this node represents restriction to \(S_{0} = 1\). \(U_{A}\) represents unmeasured common causes of alcohol intake and the covariates, such as personality and social factors. \(U_{D}\) represents unmeasured susceptibility factors for death and cognitive impairment, such as neuropathology, genetics, and biological age. For now, we assume that all variables are perfectly measured. Missing data and measurement error are discussed below.
+
+\textbf{Figure 1.} Directed acyclic graph
+
+\begin{tikzpicture}[every node/.style={font=\large}]
+  \node [draw] (S0) at (4,2) {$S_0$};
+  \node [draw=none] (L0) at (0,0) {$L_k$};
+  \node [draw=none] (A0) at (2,0) {$A_k$};
+  \node [draw=none] (D1) at (4,0) {$D_{k+1}$};
+  \node [draw=none] (Y1) at (6,0) {$Y_{k+1}$};
+  \node [draw=none] (L1) at (8,0) {$L_{k+1}$};
+  \node [draw=none] (A1) at (10,0) {$A_{k+1}$};
+  \node [draw=none] (D2) at (12,0) {$D_{k+2}$};
+  \node [draw=none] (Y2) at (14,0) {$Y_{k+2}$};
+  \node [draw=none] (UA) at (6,-2) {$U_A$};
+  \node [draw=none] (UD) at (9,2) {$U_D$};
+
+  \draw [-latex] (L0) edge (A0);
+  \draw [-latex] (L0) edge [bend right=15](D1);
+  \draw [-latex] (L0) edge [bend right=15](Y1);
+  \draw [-latex] (L0) edge [bend right=15](L1);
+  \draw [-latex] (L0) edge [bend right=15](D2);
+  \draw [-latex] (L0) edge [bend right=15](Y2);
+
+  \draw [-latex] (A0) edge (D1);
+  \draw [-latex] (A0) edge [bend left=15] (Y1);
+  \draw [-latex] (A0) edge [bend left=15] (L1);
+  \draw [-latex] (A0) edge [bend left=15] (A1);
+  \draw [-latex] (A0) edge [bend left=15] (D2);
+  \draw [-latex] (A0) edge [bend left=15] (Y2);
+
+  \draw [-latex] (D1) edge (Y1);
+  \draw [-latex] (D1) edge [bend right=15] (L1);
+  \draw [-latex] (D1) edge [bend right=15] (A1);
+  \draw [-latex] (D1) edge [bend right=15] (D2);
+
+  \draw [-latex] (Y1) edge (L1);
+  \draw [-latex] (Y1) edge [bend left=15] (A1);
+  \draw [-latex] (Y1) edge [bend left=15] (D2);
+  \draw [-latex] (Y1) edge [bend left=15] (Y2);
+
+  \draw [-latex] (L1) edge (A1);
+  \draw [-latex] (L1) edge [bend right=15] (D2);
+  \draw [-latex] (L1) edge [bend right=15] (Y2);
+
+  \draw [-latex] (A1) edge [bend right=15] (D2);
+  \draw [-latex] (A1) edge [bend right=15] (Y2);
+
+  \draw [-latex] (D2) edge (Y2);
+
+  \draw [-latex] (UA) edge (A0);
+  \draw [-latex] (UA) edge (A1);
+  \draw [-latex] (UA) edge (L0);
+  \draw [-latex] (UA) edge (L1);
+
+  \draw [-latex] (UD) edge (Y1);
+  \draw [-latex] (UD) edge (Y2);
+  \draw [-latex] (UD) edge (D1);
+  \draw [-latex] (UD) edge (D2);
+  \draw [-latex] (UD) edge (S0);
+
+
+\end{tikzpicture}
 
 \subsubsection*{Causal estimand}
 
 Our target estimand is
-\(\Psi = Pr\left\lbrack Y_{10}^{\overline{a},\overline{c} = 0} = 1 \right\rbrack - Pr\lbrack Y_{10}^{\overline{c} = 0} = 1\rbrack\),
-the difference in risk of cognitive impairment by the
-10\textsuperscript{th} year of follow-up had all participants followed
-\textbf{strategy} \(\overline{\mathbf{a}}\) (e.g., maintaining \(\leq\)21
-drinks per typical week throughout follow-up) compared to the risk under
-\textbf{no intervention}, had censoring been eliminated in both cases.
-The assumptions required to identify the effect of this sustained
-intervention are described below.
+\(\Psi = Pr\left\lbrack Y_{10}^{\overline{a},\overline{c} = 0} = 1 \right\rbrack - Pr\lbrack Y_{10}^{\overline{c} = 0} = 1\rbrack\), the difference in risk of cognitive impairment by the 10\textsuperscript{th} year of follow-up had all participants followed \textbf{strategy} \(\overline{\mathbf{a}}\) (e.g., maintaining \(\leq\)21 drinks per typical week throughout follow-up) compared to the risk under \textbf{no intervention}, had censoring been eliminated.
+
+\subsection*{Identifying assumptions}
 
 \subsubsection*{Sequential exchangeability}
 
-Our assumptions about the structural relations between variables are
-presented in the DAG in Figure 1A. For visual clarity, only a single
-time point is displayed. In Appendix A1, we present an extended graph
-for two time points. The variable \(S_{0}\) represents selection into
-the study (i.e., being alive and cognitive impairment free at baseline)
-and the rectangle around this node represents restriction to
-\(S_{0} = 1\). \(U_{P}\) represents unmeasured common causes of alcohol
-intake and the covariates, such as personality and social factors.
-\(U_{D}\) represents unmeasured susceptibility factors for death and
-cognitive impairment, such as neuropathology, genetics, and biological
-age. For clarity, the DAG does not include nodes for missing data in the
-exposure or covariates \supercite{mohanGraphicalModelsProcessing2021,moreno-betancurCanonicalCausalDiagrams2018a} or for measurement error.
-Missing data is discussed below, and measurement error is discussed in
-Appendix A2.
-
-For each time \(k\), the sequential exchangeability assumptions that are
-necessary to identify the \emph{total} \emph{effect} \supercite{youngCausalFrameworkClassical2020a}
-of a static treatment strategy is:
+For each time \(k\), the sequential exchangeability assumptions that are necessary to identify the \emph{total effect}\supercite{youngCausalFrameworkClassical2020a} of a static treatment strategy are:
 
 \begin{align*}
   \underline{Y}_{k+1}^{\overline{a},\overline{c}=0} & \perp\!\!\!\perp A_{k} \mid \overline{D}_{k} = \overline{d}_{k}, \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k-1} = \overline{a}_{k-1}, \overline{Y}_{k} = \overline{C}_{k} = 0 \\
   \underline{Y}_{k+1}^{\overline{a},\overline{c}=0} & \perp\!\!\!\perp C_{k+1} \mid \overline{D}_{k} = \overline{d}_{k}, \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k} = \overline{a}_{k}, \overline{Y}_{k} = \overline{C}_{k} = 0
 \end{align*}
 
-Informally, the measured alcohol and covariate history are sufficient
-to control for confounding and informative censoring at all time points.
-This assumption is represented in the graph in Figure 1A by the absence
-of any unblocked backdoor path connecting exposure \(A_{k}\) and the
-outcome \(Y_{k + 1}\) or censoring \(C_{k + 1}\) and the outcome
-\(Y_{k + 1}\). Under the expanded graph in eFigure 1, sequential
-exchangeability holds across time.
+Informally, the measured alcohol and covariate history are sufficient to control for confounding and informative censoring at all time points. This assumption is represented in the graph in Figure 1A by the absence of any unblocked backdoor path connecting exposure \(A\) and future outcomes (or censoring \(C_{k + 1}\) and future outcomes; not shown in the graph).
 
-Certain implications of the graph in Figure 1A warrant further
-discussion.
+Figure 2 displays a directed acyclic graph for a single time point $k$ and highlights alternative causal models that would lead to violations of the sequential exchangeability assumption.
 
-\textbf{No reverse causation.} This graph encodes the assumption that
-unmeasured susceptibility factors \(U_{D}\) (e.g., preclinical
-neuropathology due to Alzheimer's disease) do not
-influence alcohol intake. Figure 1B displays a graph that extends Figure
-1A by adding a path between \(U_{D}\) and \(A_{k}\). The resulting
-unblocked backdoor path connecting treatment and the outcome is
-highlighted in red. We examine this assumption in a sensitivity analysis
-(see below).
-
-\textbf{No bias due to pre-study alcohol intake.} Figure 1A encodes
-the assumption that pre-study alcohol intake is not a source of
-selection bias. This selection bias is represented in Figure 1C by the
-addition of the node \(U_{A}\) (unmeasured heavy alcohol intake in
-midlife) and paths from \(U_{A}\) into selection \(S_{0}\) and exposure
-\(A_{k}\). The resulting unblocked backdoor path (due to conditioning on
-the collider, \(S_{0}\)) is displayed in red.
-
-\textbf{Figure 1.} Directed acyclic graph for year \(k\) representing assumptions about structural relations between alcohol intake, covariates, and cognitive impairment. ASPREE study, Australia and United States, 2010--2023.
+\textbf{Figure 2.} Alternative causal models
 
 \begin{tikzpicture}[every node/.style={font=\large}]
   % Subfigure A
@@ -415,60 +350,26 @@ the collider, \(S_{0}\)) is displayed in red.
 
 \end{tikzpicture}
 
-An intuitive explanation for this selection bias is as follows: if those
-with heavy alcohol intake in midlife were more likely to die or develop
-cognitive impairment before the study began, then the ones who survived
-and were eligible for inclusion in the sample will be an especially
-``robust'' subgroup of heavy drinkers (i.e., they will tend to have low
-latent susceptibility, \(U_{D}\)). Assuming that midlife heavy drinkers
-are more likely to drink heavily during the study period, then the heavy
-drinkers in the study will be overrepresented for robust individuals and
-the estimated effects of alcohol reduction will be biased towards harm
-(or, equivalently, heavier drinking will appear protective), an
-apparently paradoxical finding that is often reported in studies of
-older people \supercite{strandbergAlcoholConsumptionMidlife2018,shimizuAlcoholConsumptionMidlife2023}. Another potential source of bias
-related to midlife heavy drinking \(U_{A}\) is confounding. This bias
-can be represented by adding the paths \(A_{k}\)\(\leftarrow\)
-\(U_{A}\)\(\rightarrow\)\(Y_{k + 1}\) to Figure 1C.
+\textit{Reverse causation.} Figure 2B extends Figure 2A to allow for \(U_{D}\) (e.g., preclinical
+neuropathology due to Alzheimer's disease) to influence alcohol intake \(A_{k}\). The resulting biasing path is highlighted in red.
 
-Studies of older participants and studies using prevalent exposure
-designs are especially vulnerable to these two forms of
-bias \supercite{cribbMovingPrevalentExposure2025a,hernanCommentaryCigaretteSmoking2008}. A strategy to minimise them is to include
-design and/or statistical adjustments for pre-study alcohol intake. In
-our study, we do this in two ways: i) by restricting the sample to
-previously heavy drinkers and ii) by adjusting for pre-study alcohol
-intake, though only from the year before time zero.
+\textit{Bias due to pre-study alcohol intake.} Figure 1C includes an additional node \(U_{A}\) (unmeasured heavy alcohol intake in midlife) and paths from \(U_{A}\) into selection \(S_{0}\) and exposure \(A_{k}\). The biasing path (due to conditioning on the collider, \(S_{0}\)) is displayed in red. intuitively, if those with heavy alcohol intake in midlife were more likely to die or develop cognitive impairment before the study began, then the ones who survived and were eligible for inclusion in the sample are an especially ``robust'' subgroup (i.e., they will tend to have low latent susceptibility, \(U_{D}\)). The heavy drinkers in the study will be overrepresented for robust individuals and the estimated effects of alcohol reduction will be biased towards harm (or, equivalently, heavier drinking will appear protective), an apparently paradoxical finding often reported in studies of older people \supercite{strandbergAlcoholConsumptionMidlife2018,shimizuAlcoholConsumptionMidlife2023}. Studies of older people and studies using prevalent exposure designs are especially vulnerable to this form of bias \supercite{cribbMovingPrevalentExposure2025a,hernanCommentaryCigaretteSmoking2008}. It can be addressed using design and/or statistical adjustments for pre-study alcohol intake \(U_{A}\). In our study, we do this in two ways: i) by restricting the sample to previously heavy drinkers and ii) by adjusting for pre-study alcohol intake, though only from the year before time zero, which is unlikely to be sufficient.
 
-\textbf{The total effect is identifiable, but the controlled direct effect is not.} When the target estimand is the controlled direct
-effect, death is treated as equivalent to censoring. Accordingly, the
-exchangeability assumption will require that there are no unmeasured
-common causes of censoring and the outcome. This does not hold under the
-graph in Figure 1A because of the unmeasured common susceptibility
-factors, \(U_{D}\) \supercite{youngCausalFrameworkClassical2020a}. Identification of the direct
-effect would thus require measurement and adjustment for these
-susceptibility factors, a difficult task even in principle as many
-likely remain unknown/unmeasurable.
+\textit{The total effect is identifiable, but the controlled direct effect is not.} When the target estimand is the controlled direct effect, death is treated as equivalent to censoring. Accordingly, the exchangeability assumption will require that there are no unmeasured common causes of censoring and the outcome. This does not hold under the graph in Figure 1A because of the unmeasured common susceptibility factors \(U_{D}\).\supercite{youngCausalFrameworkClassical2020a} Identification of the direct effect would thus require measurement and adjustment for these susceptibility factors, a difficult task even in principle as many likely remain unknown and unmeasurable.
 
-\textbf{Identifiability of certain more complex strategies.} Though
-not immediately relevant to our application, a final implication of our
-proposed DAG is that dynamic treatment strategies as well as strategies
-that depend on the natural value of treatment (longitudinal modified
-treatment policies \supercite{diazNonparametricCausalEffects2023}) are not in general
-identifiable \supercite{diazNonparametricCausalEffects2023,sarvetNaturalValueTreatment2025,youngIdentificationEstimationApproximation2014}. See Appendix A1.
+\textit{Identifiability of more complex strategies.} A final implication of the DAG in Figure 1 is that certain more complex strategies, including strategies that depend on the natural value of treatment (longitudinal modified
+treatment policies \supercite{diazNonparametricCausalEffects2023}) and certain dynamic strategies are not
+identifiable.\supercite{diazNonparametricCausalEffects2023,sarvetNaturalValueTreatment2025,youngIdentificationEstimationApproximation2014} See Appendix A1.
 
 \subsubsection*{Sequential positivity}
 
 Let \(f_{X}(x)\) represent the probability density function of the
-random variable \(X\). The sequential positivity
-assumption \supercite{youngCausalFrameworkClassical2020a} states: if
+random variable \(X\). The sequential positivity assumption \supercite{youngCausalFrameworkClassical2020a} states: if
 \begin{multline*}
   f_{\overline{A}_{k-1},\overline{L}_{k},\overline{Y}_{k},\overline{D}_{k+1},\overline{C}_{k+1}}(\overline{a}_{k-1},\overline{l}_{k},0,0,0) \neq 0 \\
   \Rightarrow \Pr(A_{k} = a_{k} \mid \overline{L}_{k} = \overline{l}_{k}, \overline{A}_{k-1} = \overline{a}_{k-1}, \overline{D}_{k} = \overline{C}_{k} = \overline{Y}_{k} = 0) > 0.
 \end{multline*}
-Informally, at each time point, every subgroup of participants that is
-event free and uncensored has a positive probability of receiving the
-exposure. An equivalent positivity assumption is also required for
-remaining uncensored.
+Informally, at each time point, every subgroup of participants that is event free and uncensored has a positive probability of receiving the exposure. An equivalent assumption is required for remaining uncensored.
 
 \subsubsection*{Sequential consistency}
 
@@ -501,7 +402,7 @@ Discussion.
 
 \subsubsection*{Missing data}
 
-[MISSING DATA TEXT HERE - discuss missingness indicators in DAG, treatment variable conceptualization, identifiability conditions, and complete case analysis justification. See Appendix A3 for details.]
+[MISSING DATA TEXT HERE - discuss missingness indicators in DAG,\supercite{mohanGraphicalModelsProcessing2021,moreno-betancurCanonicalCausalDiagrams2018a} treatment variable conceptualization, identifiability conditions, and complete case analysis justification. See Appendix A3 for details.]
 
 \subsection*{Statistical estimation}
 
