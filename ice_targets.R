@@ -51,7 +51,7 @@ ice_targets <- list(
         baseline_covs = baseline_covariates,
         time_varying_covs = time_varying_covariates,
         id_col = "boot_id",
-        num_lags = c(1, 1, 8, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8),
+        num_lags = cov_lags,
         skip_AV2 = TRUE,
         shift_events_forward_one = TRUE,
         total_effect = TRUE
@@ -77,7 +77,7 @@ ice_targets <- list(
         time_varying_covs = time_varying_covariates,
         id_col = "boot_id",
         has_competing_events = FALSE,
-        num_lags = c(1, 1, 8, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8),
+        num_lags = cov_lags,
         skip_AV2 = TRUE,
         shift_events_forward_one = TRUE,
         total_effect = TRUE

@@ -194,6 +194,8 @@ make_dataset <- function() {
     ]
   }
 
+  life <- life[, .SD, .SDcols = patterns("shared_monash_id|life_score")]
+
   ### Visits ###
 
   visits <- fread(file.path(data_dir, "SectionH1_Visits_XT06_v1.csv"))
@@ -393,6 +395,7 @@ make_dataset <- function() {
     medhist,
     phys,
     scores_dt,
+    life,
     screen,
     ms,
     cog,

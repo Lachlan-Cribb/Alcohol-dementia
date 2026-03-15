@@ -59,3 +59,6 @@ time_varying_covariates <- c(
   "MCS",
   "PCS"
 )
+
+## Number of lags for each time-varying covariate
+cov_lags <- c(1, 1, 8, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8)
