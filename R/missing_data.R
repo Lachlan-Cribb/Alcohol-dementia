@@ -191,6 +191,7 @@ pool_rubin <- function(data) {
   }
 
   method_val <- unique(data$method)
+  exposure_val <- unique(data$exposure)
 
   # Pool within each (time, estimand) group
   pooled <- data[,
@@ -211,6 +212,7 @@ pool_rubin <- function(data) {
       conf_high <- exp(Q_bar + 1.96 * sqrt(T_total))
 
       list(
+        exposure = exposure_val,
         method = method_val,
         time = time[1],
         estimand = estimand[1],
@@ -219,13 +221,13 @@ pool_rubin <- function(data) {
         conf_high = conf_high
       )
     },
-    by = .(time, estimand)
+    by = .(exposure, time, estimand)
   ]
 
   # Order by time, then estimand (EYA, EY1, RR)
   estimand_order <- c("EYA", "EY1", "RR")
   pooled[, estimand := factor(estimand, levels = estimand_order)]
-  setorder(pooled, time, estimand)
+  setorder(pooled, exposure, time, estimand)
   pooled[, estimand := as.character(estimand)]
 
   pooled[]

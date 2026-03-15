@@ -27,27 +27,29 @@ tmle_targets <- list(
     smoothed_tmle_estimates,
     smoothed_tmle(
       df_risk,
-      exposure = "Alc_21",
+      exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
       outcome = "Cind",
+      id_col = "shared_monash_id",
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
       num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
     ),
-    pattern = map(df_risk)
+    pattern = cross(df_risk, exposure_vars)
   ),
   # time smoothed TMLE with superlearning
   tar_target(
     smoothed_tmle_SL_estimates,
     smoothed_tmle(
       df_risk,
-      exposure = "Alc_21",
+      exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
       outcome = "Cind",
+      id_col = "shared_monash_id",
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
       num_lags = c(1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8),
@@ -56,7 +58,7 @@ tmle_targets <- list(
       superlearner = TRUE,
       learners = learners
     ),
-    pattern = map(df_risk)
+    pattern = cross(df_risk, exposure_vars)
   ),
   # combine across MI
   tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
@@ -68,10 +70,11 @@ tmle_targets <- list(
     smoothed_tmle_estimates_death,
     smoothed_tmle(
       df_risk,
-      exposure = "Alc_21",
+      exposure = exposure_vars,
       cens = "Death_Cens",
       compete = "Death_Compete",
       outcome = "Death",
+      id_col = "shared_monash_id",
       has_competing_events = FALSE,
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
@@ -79,17 +82,18 @@ tmle_targets <- list(
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
     ),
-    pattern = map(df_risk)
+    pattern = cross(df_risk, exposure_vars)
   ),
   # time smoothed TMLE with superlearning
   tar_target(
     smoothed_tmle_SL_estimates_death,
     smoothed_tmle(
       df_risk,
-      exposure = "Alc_21",
+      exposure = exposure_vars,
       cens = "Death_Cens",
       compete = "Death_Compete",
       outcome = "Death",
+      id_col = "shared_monash_id",
       has_competing_events = FALSE,
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
@@ -99,7 +103,7 @@ tmle_targets <- list(
       superlearner = TRUE,
       learners = learners
     ),
-    pattern = map(df_risk)
+    pattern = cross(df_risk, exposure_vars)
   ),
   # combine across MI
   tar_target(smoothed_tmle_summary_death, pool_rubin(smoothed_tmle_estimates_death)),

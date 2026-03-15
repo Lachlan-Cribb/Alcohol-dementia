@@ -44,7 +44,7 @@ ice_targets <- list(
     lapply(df_boot_risk, \(x) {
       smoothed_ice(
         x,
-        exposure = "Alc_21",
+        exposure = exposure_vars,
         cens = "Cind_Cens",
         compete = "Cind_Compete",
         outcome = "Cind",
@@ -57,7 +57,7 @@ ice_targets <- list(
         total_effect = TRUE
       )
     }),
-    pattern = map(df_boot_risk),
+    pattern = cross(df_boot_risk, exposure_vars),
     iteration = "list"
   ),
   tar_target(smoothed_ice_summary, combine_boots(smoothed_ice_estimates_boot)),
@@ -69,7 +69,7 @@ ice_targets <- list(
     lapply(df_boot_risk, \(x) {
       smoothed_ice(
         x,
-        exposure = "Alc_21",
+        exposure = exposure_vars,
         cens = "Death_Cens",
         compete = "Death_Compete",
         outcome = "Death",
@@ -83,7 +83,7 @@ ice_targets <- list(
         total_effect = TRUE
       )
     }),
-    pattern = map(df_boot_risk),
+    pattern = cross(df_boot_risk, exposure_vars),
     iteration = "list"
   ),
   tar_target(smoothed_ice_summary_death, combine_boots(smoothed_ice_estimates_boot_death))

@@ -78,6 +78,8 @@ list(
   ),
   # Exclude annual visit 2 (no cognition data)
   tar_target(df, df_elig[, .SD, .SDcols = !patterns("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4")]),
+  # Exposure vars
+  tar_target(exposure_vars, c("Alc_21", "Alc_14")),
   # Time smoothed ICE g-formula
   ice_targets,
   # Time smoothed TMLE targets
