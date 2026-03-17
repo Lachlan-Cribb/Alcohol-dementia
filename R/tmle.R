@@ -2,67 +2,68 @@ tmle <- function(
   data,
   baseline_covs,
   time_varying_covs,
-  num_lags = NULL,
-  strategy,
-  learners
+  exposure = NULL,
+  cens = NULL,
+  compete = NULL,
+  outcome = NULL,
+  id_col = "id",
+  learners = "SL.glm",
+  folds = 10,
+  trim = 0.95,
+  discrete = FALSE
 ) {
-  # arguments
-  trt_vars <- grep("A_", names(data), value = TRUE)
-  outcome_vars <- grep("Y_", names(data), value = TRUE)
-  cens_vars <- grep("C_", names(data), value = TRUE)
-  compete_vars <- grep("D_", names(data), value = TRUE)
-  times <- as.integer(sub("Y_", "", outcome_vars))
+  # If outcome parameters provided, prepare data; otherwise assume already prepared
+  if (!is.null(outcome)) {
+    data <- prepare_for_est(
+      data,
+      exposure = exposure,
+      cens = cens,
+      compete = compete,
+      outcome = outcome,
+      baseline_covs = baseline_covs,
+      time_varying_covs = time_varying_covs,
+      id_col = id_col
+    )
+  }
+
+  # remove AV2 for exposure and AV1 for outcomes
+  data <- data[, !c("A_2", "C_1", "D_1", "Y_1")]
+
+  # arguments - use anchored patterns to avoid matching CVD_* as D_*
+  trt_vars <- grep("^A_[0-9]+$", names(data), value = TRUE)
+  outcome_vars <- grep("^Y_[0-9]+$", names(data), value = TRUE)
+  cens_vars <- grep("^C_[0-9]+$", names(data), value = TRUE)
+  compete_vars <- grep("^D_[0-9]+$", names(data), value = TRUE)
+  times <- c(1, 3:10)
   time_vary <- lapply(times, \(k) paste0(time_varying_covs, "_", k))
-  if (is.null(strategy)) {
-    intervention <- NULL
-  } else {
-    intervention <- static_binary_on
-  }
-  if (is.null(num_lags)) {
-    k <- Inf
-  } else {
-    k <- num_lags
-  }
 
   # reverse censoring (C = 1 is uncensored)
   data[, (cens_vars) := lapply(.SD, \(x) 1 - x), .SDcols = cens_vars]
 
   data <- as.data.frame(data)
 
-  # LMTP
-  lmtp_out <- lmtp_survival(
-    data,
-    trt = trt_vars,
-    outcome = outcome_vars,
-    baseline = baseline_covs,
-    time_vary = time_vary,
-    cens = cens_vars,
-    compete = compete_vars,
-    shift = intervention,
-    learners_outcome = learners,
-    learners_trt = learners,
-    estimator = "lmtp_tmle",
-    mtp = FALSE,
-    k = k,
-    folds = 1,
-    control = lmtp_control(.discrete = FALSE, .trim = 0.99)
-  )
-
-  lapply(lmtp_out, \(x) print(x$fits_m))
-  lapply(lmtp_out, \(x) print(x$fits_r))
-
-  method <- if (length(learners) == 1) {
-    "tmle_glm"
-  } else {
-    "tmle_SL"
+  # Helper for LMTP estimation
+  run_lmtp <- function(shift) {
+    lmtp_survival(
+      data,
+      trt = trt_vars,
+      outcome = outcome_vars,
+      baseline = baseline_covs,
+      time_vary = time_vary,
+      cens = cens_vars,
+      compete = compete_vars,
+      shift = shift,
+      learners_outcome = learners,
+      learners_trt = learners,
+      estimator = "lmtp_tmle",
+      mtp = FALSE,
+      folds = folds,
+      control = lmtp_control(.discrete = discrete, .trim = trim)
+    )
   }
 
-  data.table(
-    method = method,
-    time = tidy(lmtp_out)$time,
-    estimand = ifelse(is.null(strategy), "EY0", "EY1"),
-    estimate = 1 - tidy(lmtp_out)$estimate,
-    conf_low = 1 - tidy(lmtp_out)$conf.high,
-    conf_high = 1 - tidy(lmtp_out)$conf.low
+  list(
+    reference = run_lmtp(shift = NULL),
+    intervention = run_lmtp(shift = static_binary_on)
   )
 }

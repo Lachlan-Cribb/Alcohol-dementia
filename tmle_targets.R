@@ -60,6 +60,28 @@ tmle_targets <- list(
     ),
     pattern = cross(df_risk, exposure_vars)
   ),
+  tar_target(
+    tmle_SL_estimates,
+    tmle(
+      df_risk,
+      exposure = exposure_vars,
+      cens = "Cind_Cens",
+      compete = "Cind_Compete",
+      outcome = "Cind",
+      id_col = "shared_monash_id",
+      baseline_covs = baseline_covariates,
+      time_varying_covs = time_varying_covariates,
+      learners = c(
+        "SL.mean",
+        "SL.glm",
+        "SL.elastic_net",
+        "SL.earth",
+        "SL.ranger_1",
+        "SL.xgboost_1"
+      )
+    ),
+    pattern = cross(df_risk, exposure_vars)
+  ),
   # combine across MI
   tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
   tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates))
