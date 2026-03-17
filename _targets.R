@@ -44,7 +44,9 @@ tar_option_set(
     "simcausal",
     "earth",
     "purrr",
-    "tmle"
+    "tmle",
+    "dbarts",
+    "patchwork"
   ),
   format = "qs",
   controller = controller,
@@ -83,5 +85,7 @@ list(
   # Time smoothed ICE g-formula
   ice_targets,
   # Time smoothed TMLE targets
-  tmle_targets
+  tmle_targets,
+  # risk plot
+  tar_target(risk_plot, plot_risks(smoothed_ice_summary, smoothed_tmle_SL_summary))
 )

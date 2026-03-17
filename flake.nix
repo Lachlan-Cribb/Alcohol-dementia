@@ -17,6 +17,7 @@
             with pkgs;
             [
               R
+              radian
               quarto
               pandoc
               air-formatter
@@ -81,6 +82,9 @@
               magick
               pdftools
               tmle
+              dbarts
+              ranger
+              patchwork
             ]);
         };
       }
