@@ -74,11 +74,13 @@ tmle_targets <- list(
       learners = c(
         "SL.mean",
         "SL.glm",
-        "SL.elastic_net",
+        "SL.elasticnet",
         "SL.earth",
         "SL.ranger_1",
         "SL.xgboost_1"
-      )
+      ),
+      folds = 5,
+      trim = 0.98
     ),
     pattern = cross(df_risk, exposure_vars)
   ),
