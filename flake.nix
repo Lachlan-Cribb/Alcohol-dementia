@@ -81,9 +81,8 @@
               dplyr
               magick
               pdftools
-              tmle
-              dbarts
               ranger
+              xgboost
               patchwork
             ]);
         };

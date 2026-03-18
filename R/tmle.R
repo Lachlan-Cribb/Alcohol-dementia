@@ -63,7 +63,92 @@ tmle <- function(
   }
 
   list(
+    exposure = exposure,
     reference = run_lmtp(shift = NULL),
     intervention = run_lmtp(shift = static_binary_on)
   )
+}
+
+tidy_tmle <- function(fits) {
+  fit_names <- names(fits)
+  branch_id <- sub("_(exposure|reference|intervention)$", "", fit_names)
+  ids <- branch_id[grepl("_exposure$", fit_names)]
+
+  tidy_risk <- function(fit, exposure, estimand) {
+    out <- as.data.table(lmtp::tidy(fit))
+    setnames(
+      out,
+      c("std.error", "conf.low", "conf.high"),
+      c("se", "conf_low", "conf_high")
+    )
+    out[, `:=`(
+      exposure = exposure,
+      estimand = estimand,
+      estimate = 1 - estimate,
+      conf_low = 1 - conf_high,
+      conf_high = 1 - conf_low
+    )]
+    out[]
+  }
+
+  tidy_rr <- function(int_fit, ref_fit, exposure) {
+    rr <- lapply(seq_along(int_fit), \(time) {
+      int_estimate <- int_fit[[time]]$estimate
+      ref_estimate <- ref_fit[[time]]$estimate
+
+      eif_dt <- merge(
+        data.table(id = ref_estimate@id, eif_ref = ref_estimate@eif),
+        data.table(id = int_estimate@id, eif_int = int_estimate@eif),
+        by = "id"
+      )
+
+      risk_ref <- 1 - ref_estimate@x
+      risk_int <- 1 - int_estimate@x
+      rr_estimate <- risk_int / risk_ref
+      rr_eif <- -eif_dt$eif_int / risk_ref + risk_int * eif_dt$eif_ref / risk_ref^2
+
+      out <- as.data.table(
+        tidy(
+          ife(
+            x = rr_estimate,
+            eif = rr_eif,
+            id = eif_dt$id,
+            critical_value = ref_estimate@critical_value
+          )
+        )
+      )
+      setnames(
+        out,
+        c("std.error", "conf.low", "conf.high"),
+        c("se", "conf_low", "conf_high")
+      )
+      out[, `:=`(time = time, exposure = exposure, estimand = "RR")]
+      out[]
+    })
+
+    rbindlist(rr)
+  }
+
+  result <- rbindlist(lapply(ids, \(id) {
+    exposure <- fits[[paste0(id, "_exposure")]]
+    ref_fit <- fits[[paste0(id, "_reference")]]
+    int_fit <- fits[[paste0(id, "_intervention")]]
+
+    rbindlist(
+      list(
+        tidy_risk(ref_fit, exposure, "EYA"),
+        tidy_risk(int_fit, exposure, "EY1"),
+        tidy_rr(int_fit, ref_fit, exposure)
+      ),
+      use.names = TRUE
+    )
+  }))
+
+  result[, `:=`(outcome = "Cind", method = "TMLE")]
+  result[, estimand := factor(estimand, levels = c("EYA", "EY1", "RR"))]
+  setorder(result, exposure, time, estimand)
+  result[, estimand := as.character(estimand)]
+
+  # Rubin's rules to pool across imputations
+  pool_rubin(result)
 }

@@ -44,9 +44,8 @@ tar_option_set(
     "simcausal",
     "earth",
     "purrr",
-    "tmle",
-    "dbarts",
-    "patchwork"
+    "patchwork",
+    "ife"
   ),
   format = "qs",
   controller = controller,

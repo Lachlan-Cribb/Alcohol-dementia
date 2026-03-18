@@ -60,6 +60,11 @@ tmle_targets <- list(
     ),
     pattern = cross(df_risk, exposure_vars)
   ),
+  # Pool estimates using Rubin's rules
+  tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
+  tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates)),
+
+  # Non-time smoothed estimator using LMTP package and more flexible learners
   tar_target(
     tmle_SL_estimates,
     tmle(
@@ -84,7 +89,6 @@ tmle_targets <- list(
     ),
     pattern = cross(df_risk, exposure_vars)
   ),
-  # combine across MI
-  tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
-  tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates))
+  # pool estimates using Rubin's rules
+  tar_target(tmle_summary, tidy_tmle(tmle_SL_estimates))
 )

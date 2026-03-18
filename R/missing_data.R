@@ -220,8 +220,6 @@ pool_rubin <- function(data) {
 
       list(
         method = method_val,
-        time = time[1],
-        estimand = estimand[1],
         estimate = estimate_pooled,
         conf_low = conf_low,
         conf_high = conf_high
