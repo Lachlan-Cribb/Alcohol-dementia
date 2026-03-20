@@ -115,7 +115,7 @@ smoothed_tmle <- function(
     print(paste0("outcome at iter 0: ", paste0(names(model$coef), " ", model$coef)))
   } else {
     form <- outcome_form("s", "Y", baseline_covs, tv_covs, max_time, n_lags = num_lags)
-    model <- glm(form, data = data[at_risk], family = quasibinomial())
+    model <- glm(form, data = data[at_risk], family = binomial())
   }
 
   # predict for those at risk and uncensored at previous time
