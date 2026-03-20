@@ -10,7 +10,6 @@ total_weekly_alcohol <- function(
     old_freq_var <- paste0(k, "_AlcDays")
     total_var <- paste0(k, "_Alc_Total")
     alc_21 <- paste0(k, "_Alc_21")
-    alc_14 <- paste0(k, "_Alc_14")
 
     # Quantity per standard drinking day
     data[,
@@ -53,8 +52,9 @@ total_weekly_alcohol <- function(
     ]
 
     data[, (total_var) := get(new_quantity_var) * get(new_freq_var)]
-    data[, (alc_21) := fifelse(get(total_var) <= 21, 1, 0)]
-    data[, (alc_14) := fifelse(get(total_var) <= 14, 1, 0)]
+    # Alcohol intake <= 168 grams per week (Lancet Commission threshold)
+    # Equivalent to 21 UK standard drinks or 16.8 Australian standards
+    data[, (alc_21) := fifelse(get(total_var) <= 16.8, 1, 0)]
   }
 
   data

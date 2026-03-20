@@ -75,12 +75,12 @@ list(
   # apply alchohol eligibility criteria
   tar_target(
     df_elig,
-    df_alc[BL_Alc_Total >= 21 & BL_Alc == 1 & !is.na(AV1_Alc_Total) & AgeAtRand <= 80]
+    df_alc[BL_Alc_Total > 16.8 & BL_Alc == 1 & !is.na(AV1_Alc_Total) & AgeAtRand <= 80]
   ),
   # Exclude annual visit 2 (no cognition data)
   tar_target(df, df_elig[, .SD, .SDcols = !patterns("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4")]),
   # Exposure vars
-  tar_target(exposure_vars, c("Alc_21", "Alc_14")),
+  tar_target(exposure_vars, c("Alc_21")),
   # Time smoothed ICE g-formula
   ice_targets,
   # Time smoothed TMLE targets
