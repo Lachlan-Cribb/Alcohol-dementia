@@ -386,6 +386,11 @@ make_dataset <- function() {
 
   diab <- diab[, .SD, .SDcols = patterns("shared_monash_id|_Diabetes$")]
 
+  ### eGFR and LDL ###
+  path <- fread(file.path(data_dir, "SectionB4_LongitudinalPathology_XT06_v2.csv"))
+  path <- path[, .SD, .SDcols = patterns("shared_monash_id|eGFR_CKD|LDL_mmolL")]
+  path <- path[, .SD, .SDcols = !patterns("^C_|^AV11_|^AV12_|^AV13_|^CO_")]
+
   ### Merge data ###
 
   joined <- list(
@@ -406,7 +411,8 @@ make_dataset <- function() {
     frailty,
     polypharm,
     fam_hist,
-    diab
+    diab,
+    path
   )
 
   joined <- Reduce(

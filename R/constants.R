@@ -17,8 +17,7 @@ n_boot_samples <- 250
 
 ## variables
 exposures <- c(
-  "Alc_21",
-  "Alc_14"
+  "Alc_21"
 )
 
 baseline_covariates <- c(
@@ -29,6 +28,7 @@ baseline_covariates <- c(
   "BL_SmHisFormer",
   "BL_Alc_Total",
   "Pt_Cr",
+  "BL_Diabetes",
   "BL_COWAT",
   "BL_MMSE",
   "BL_HVLT4",
@@ -36,19 +36,20 @@ baseline_covariates <- c(
   "BL_CesdOverall",
   "BL_SES",
   "BL_Frailty_DAI50",
-  "BL_Parent_Dementia",
-  "BL_Diabetes"
+  "BL_Parent_Dementia"
 )
 
 time_varying_covariates <- c(
   "Cancer",
   "CVD_protocol",
-  "NMeds",
   "Diabetes",
+  "NMeds",
   "Live_Alone",
   "SmkStatus",
   "SBP_Mean",
   "BMI",
+  "LDL_mmolL",
+  "eGFR_CKD",
   "MMSE",
   "COWAT",
   "HVLT4",
@@ -61,4 +62,4 @@ time_varying_covariates <- c(
 )
 
 ## Number of lags for each time-varying covariate
-cov_lags <- c(1, 1, 8, 1, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8)
+cov_lags <- c(1, 1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8)
