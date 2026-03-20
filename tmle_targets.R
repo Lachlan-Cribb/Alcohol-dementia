@@ -62,33 +62,5 @@ tmle_targets <- list(
   ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
-  tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates)),
-
-  # Non-time smoothed estimator using LMTP package and more flexible learners
-  tar_target(
-    tmle_SL_estimates,
-    tmle(
-      df_risk,
-      exposure = exposure_vars,
-      cens = "Cind_Cens",
-      compete = "Cind_Compete",
-      outcome = "Cind",
-      id_col = "shared_monash_id",
-      baseline_covs = baseline_covariates,
-      time_varying_covs = time_varying_covariates,
-      learners = c(
-        "SL.mean",
-        "SL.glm",
-        "SL.elasticnet",
-        "SL.earth",
-        "SL.ranger_1",
-        "SL.xgboost_1"
-      ),
-      folds = 5,
-      trim = 0.98
-    ),
-    pattern = cross(df_risk, exposure_vars)
-  ),
-  # pool estimates using Rubin's rules
-  tar_target(tmle_summary, tidy_tmle(tmle_SL_estimates))
+  tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates))
 )

@@ -1,34 +1,17 @@
-## Ranger wrapper
-SL.ranger_1 <- function(...) {
-  SL.ranger(..., min.node.size = 10, replace = FALSE, sample.fraction = 0.8)
-}
-
-## XGBoost wrapper
-SL.xgboost_1 <- function(...) {
-  SL.xgboost(
-    ...,
-    ntrees = 300,
-    max_depth = 2,
-    shrinkage = 0.05,
-    minobspernode = 10,
-    params = list(subsample = 0.8, colsample_bytree = 0.8)
-  )
-}
+## learners
+learners <- list(
+  c("SL.mean", "All"),
+  c("SL.glm", "All"),
+  c("SL.bayesglm_norm", "All"),
+  c("SL.elasticnet", "All"),
+  c("SL.mgcv", "All"),
+  c("SL.earth", "all")
+)
 
 ## elastic net wrapper
 SL.elasticnet <- function(...) {
   SL.glmnet(..., alpha = 0.5)
 }
-
-## learners
-learners <- list(
-  c("SL.mean", "All"),
-  c("SL.glm", "All"),
-  c("SL.glm", "screen.corP"),
-  c("SL.bayesglm_norm", "All"),
-  c("SL.glmnet", "All"),
-  c("SL.mgcv", "All")
-)
 
 ## MGCV gam wrapper
 SL.mgcv <- function(
