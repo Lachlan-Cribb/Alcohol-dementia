@@ -2,18 +2,9 @@
 sim_time_points <- 9
 sim_baseline_covs <- c("W1", "W2", "W3")
 sim_time_varying_covs <- c("L1", "L2", "L3", "L4", "L5", "L6")
-sim_num_lags <- c(
-  sim_time_points - 1,
-  sim_time_points - 1,
-  0,
-  0,
-  sim_time_points - 1,
-  sim_time_points - 1
-)
 sim_cov_histories <- list(
   covs = c(sim_time_varying_covs, "A"),
-  lags = c(3, 3, 3, 3, 3, 3, sim_time_points - 1),
-  cumavg = NULL
+  lags = c(3, 3, 3, 3, 3, 3, sim_time_points - 1)
 )
 
 #### real data params ####

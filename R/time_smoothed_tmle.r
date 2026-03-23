@@ -1,4 +1,4 @@
-# ICE g-formula
+# TMLE with pooling over time for fitting nuissance models
 smoothed_tmle <- function(
   data,
   baseline_covs,
@@ -211,6 +211,8 @@ smoothed_tmle <- function(
   result <- melt(result, id.vars = "time", value.name = "estimate", variable.name = "estimand")
   result[, estimand := as.character(estimand)]
   result[, estimand := fcase(estimand == "Y0", "EYA", estimand == "Y1", "EY1", default = estimand)]
+
+  # Add influence curve standard errors and meta-data
   result <- get_IF_SEs(weights, weights, preds, max_time, result)
   result[, `:=`(method = method, exposure = exposure_value, outcome = outcome_value)]
   result[, .(exposure, outcome, method, time, estimand, estimate, se)]

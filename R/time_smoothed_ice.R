@@ -1,4 +1,4 @@
-# ICE g-formula
+# Smoothed over time ICE g-formula
 smoothed_ice <- function(
   data,
   baseline_covs,

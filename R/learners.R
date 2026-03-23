@@ -1,4 +1,12 @@
-## learners
+## Learners for simulation (trimmed for speed)
+sim_learners <- list(
+  c("SL.mean", "All"),
+  c("SL.glm_custom", "All"),
+  c("SL.elasticnet", "All"),
+  c("SL.earth", "All")
+)
+
+## learners for real analysis
 learners <- list(
   c("SL.mean", "All"),
   c("SL.glm", "All"),
