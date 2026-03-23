@@ -13,25 +13,11 @@ simulation_targets <- list(
   # simulated data under natural course
   tar_rep(
     sim_df,
-    sim_data(n = 1000, max_time = sim_time_points),
-    batches = 300,
+    sim_data(n = 1300, max_time = sim_time_points),
+    batches = 10,
     reps = 1
   ),
   ## Run each estimator on simulated data
-  # non-iterative conditional expectation g-formula
-  tar_target(
-    nice_estimates_sim,
-    nice(
-      sim_df,
-      baseline_covs = sim_baseline_covs,
-      time_varying_covs = sim_time_varying_covs,
-      covtypes = c("normal", "normal", "absorbing", "absorbing", "normal", "normal"),
-      num_lags = sim_num_lags,
-      skip_AV2 = FALSE,
-      shift_events_forward_one = FALSE
-    ),
-    pattern = map(sim_df)
-  ),
   # IPW
   tar_target(
     ipw_estimates_sim,
@@ -39,7 +25,7 @@ simulation_targets <- list(
       sim_df,
       baseline_covs = sim_baseline_covs,
       time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_num_lags,
+      cov_histories = sim_cov_histories,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -52,10 +38,9 @@ simulation_targets <- list(
       sim_df,
       baseline_covs = sim_baseline_covs,
       time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_num_lags,
+      cov_histories = sim_cov_histories,
       skip_AV2 = FALSE,
-      shift_events_forward_one = FALSE,
-      total_effect = TRUE
+      shift_events_forward_one = FALSE
     ),
     pattern = map(sim_df)
   ),
@@ -66,7 +51,7 @@ simulation_targets <- list(
       sim_df,
       baseline_covs = sim_baseline_covs,
       time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_num_lags,
+      cov_histories = sim_cov_histories,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE
     ),
@@ -79,40 +64,53 @@ simulation_targets <- list(
       sim_df,
       baseline_covs = sim_baseline_covs,
       time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_num_lags,
+      cov_histories = sim_cov_histories,
       skip_AV2 = FALSE,
       shift_events_forward_one = FALSE,
-      superlearner = TRUE,
-      learners = learners
+      learners = sim_learners
     ),
     pattern = map(sim_df)
   ),
-  # TMLE with superlearner
+  ## Time-stratified TMLE with superlearner
   tar_target(
     tmle_estimates_sim_SL,
     tmle(
       sim_df,
       baseline_covs = sim_baseline_covs,
       time_varying_covs = sim_time_varying_covs,
-      num_lags = sim_time_points - 1,
-      strategy = "always_treat",
-      learners = learners
+      num_lags = 3,
+      learners = sim_learners,
+      folds = 1
     ),
     pattern = map(sim_df)
   ),
+  # Combine estimates from LMTP fits
+  tar_target(
+    tmle_estimates_sim_SL_combined,
+    rbindlist(
+      list(
+        tidy_risk(tmle_estimates_sim_SL[[2]], "A", "EY0"),
+        tidy_risk(tmle_estimates_sim_SL[[3]], "A", "EY1"),
+        tidy_rr(tmle_estimates_sim_SL[[3]], tmle_estimates_sim_SL[[2]], "A")
+      )
+    ),
+    pattern = map(tmle_estimates_sim_SL)
+  ),
+
+  ## Combine estimates from all estimators
   tar_target(
     all_sim_estimates,
     rbindlist(
       list(
-        nice_estimates_sim,
         ipw_estimates_sim,
         smoothed_ice_estimates_sim,
-        tmle_estimates_sim_SL,
         smoothed_tmle_estimates_sim,
-        smoothed_tmle_SL_estimates_sim
+        smoothed_tmle_SL_estimates_sim,
+        tmle_estimates_sim_SL_combined
       ),
       fill = TRUE
     )
   ),
+  ## Summary comparison of estimators
   tar_target(sim_results, sim_summary(all_sim_estimates, true_risk))
 )
