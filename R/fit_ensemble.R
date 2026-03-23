@@ -3,40 +3,33 @@ fit_ensemble <- function(
   outcome,
   baseline_covs,
   time_varying_covs,
-  iter,
-  n_lags,
   learners,
-  tvar = "s",
+  tvar = "time",
+  folds = 10,
   family = quasibinomial()
 ) {
-  n_times <- max(data$time)
+  # Predictor columns include time, BL covs, time-varying covs, and excludes the outcome
+  pred_cols <- c(tvar, baseline_covs, setdiff(time_varying_covs, outcome))
 
-  # Build predictor columns following outcome_form logic
-  pred_cols <- c(tvar, baseline_covs)
-
-  # Current time-varying covariates (only at iter 0)
-  if (iter == 0) {
-    pred_cols <- c(pred_cols, setdiff(time_varying_covs, outcome))
+  # Add history variables like lags, cumavg, etc to predictor column set
+  history_cols <- character(0)
+  if (length(time_varying_covs) > 0) {
+    cov_pattern <- paste(time_varying_covs, collapse = "|")
+    history_cols <- grep(
+      paste0("^lag[0-9]+_(", cov_pattern, ")$|^(cumsum|cumavg)_(", cov_pattern, ")$"),
+      names(data),
+      value = TRUE
+    )
   }
+  pred_cols <- unique(c(pred_cols, history_cols))
 
-  # Lagged time-varying covariates
-  for (var in time_varying_covs) {
-    start <- max(1L, iter)
-    if (!is.null(n_lags) && var %in% names(n_lags)) {
-      end <- min(start + n_lags[[var]] - 1L, n_times - 1L)
-    } else {
-      end <- n_times - 1L
-    }
-    if (start <= end) {
-      pred_cols <- c(pred_cols, paste0("lag", start:end, "_", var))
-    }
-  }
+  # data for prediction
   X <- as.data.frame(data[, ..pred_cols])
   Y <- data[[outcome]]
 
   # Remove glmnet learners for quasibinomial family (not supported)
   if (family$family == "quasibinomial") {
-    learners <- Filter(function(l) !grepl("glmnet", l[1]), learners)
+    learners <- Filter(function(l) !grepl("elasticnet|glmnet", l[1]), learners)
   }
 
   SuperLearner(
@@ -44,6 +37,7 @@ fit_ensemble <- function(
     X = X,
     id = data$id,
     family = family,
-    SL.library = learners
+    SL.library = learners,
+    cvControl = list(V = folds)
   )
 }

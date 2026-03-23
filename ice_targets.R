@@ -50,11 +50,10 @@ ice_targets <- list(
         outcome = "Cind",
         baseline_covs = baseline_covariates,
         time_varying_covs = time_varying_covariates,
+        cov_histories = cov_histories,
         id_col = "boot_id",
-        num_lags = cov_lags,
         skip_AV2 = TRUE,
-        shift_events_forward_one = TRUE,
-        total_effect = TRUE
+        shift_events_forward_one = TRUE
       )
     }),
     pattern = cross(df_boot_risk, exposure_vars),
@@ -75,12 +74,11 @@ ice_targets <- list(
         outcome = "Death",
         baseline_covs = baseline_covariates,
         time_varying_covs = time_varying_covariates,
+        cov_histories = cov_histories,
         id_col = "boot_id",
         has_competing_events = FALSE,
-        num_lags = cov_lags,
         skip_AV2 = TRUE,
-        shift_events_forward_one = TRUE,
-        total_effect = TRUE
+        shift_events_forward_one = TRUE
       )
     }),
     pattern = cross(df_boot_risk, exposure_vars),

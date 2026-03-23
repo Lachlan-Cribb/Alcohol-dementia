@@ -10,6 +10,11 @@ sim_num_lags <- c(
   sim_time_points - 1,
   sim_time_points - 1
 )
+sim_cov_histories <- list(
+  covs = c(sim_time_varying_covs, "A"),
+  lags = c(3, 3, 3, 3, 3, 3, sim_time_points - 1),
+  cumavg = NULL
+)
 
 #### real data params ####
 ## bootstrapping
@@ -61,5 +66,27 @@ time_varying_covariates <- c(
   "PCS"
 )
 
-## Number of lags for each time-varying covariate
-cov_lags <- c(1, 1, 1, 8, 1, 1, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8)
+## Covariate histories: for measurements from previous time, what kind of summary
+
+time_points <- 9
+
+cov_histories <- list(
+  covs = c(time_varying_covariates, "A"),
+  lags = c(0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, time_points - 1),
+  cumsum = c("Cancer", "CVD_protocol", "Diabetes", "Live_Alone", "SmkStatus"),
+  cumavg = c(
+    "NMeds",
+    "SBP_Mean",
+    "BMI",
+    "eGFR_CKD",
+    "MMSE",
+    "COWAT",
+    "HVLT4",
+    "SDMT",
+    "CesdOverall",
+    "Frailty_DAI50",
+    "life_score",
+    "MCS",
+    "PCS"
+  )
+)

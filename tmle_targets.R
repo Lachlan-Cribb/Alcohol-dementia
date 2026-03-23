@@ -34,6 +34,7 @@ tmle_targets <- list(
       id_col = "shared_monash_id",
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories,
       num_lags = cov_lags,
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
@@ -52,10 +53,10 @@ tmle_targets <- list(
       id_col = "shared_monash_id",
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories,
       num_lags = cov_lags,
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
-      superlearner = TRUE,
       learners = learners
     ),
     pattern = cross(df_risk, exposure_vars)

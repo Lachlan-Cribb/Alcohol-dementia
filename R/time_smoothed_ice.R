@@ -3,6 +3,7 @@ smoothed_ice <- function(
   data,
   baseline_covs,
   time_varying_covs,
+  cov_histories,
   exposure = NULL,
   cens = NULL,
   compete = NULL,
@@ -10,11 +11,11 @@ smoothed_ice <- function(
   id_col = "id",
   has_competing_events = TRUE,
   skip_AV2 = TRUE,
-  total_effect = TRUE,
   shift_events_forward_one = TRUE,
-  num_lags = NULL
+  learners = list(c("SL.glm_custom", "All"))
 ) {
   # If outcome parameters provided, prepare data; otherwise assume already prepared
+  # Sets column names for outcome, treatment, censoring to Y, A, C, etc
   if (!is.null(outcome)) {
     data <- prepare_for_est(
       data,
@@ -38,14 +39,9 @@ smoothed_ice <- function(
     shift_events_forward_one = shift_events_forward_one,
     has_competing_events = has_competing_events
   )
-  max_time <- length(unique(data$time))
 
-  # If direct effect, treat death as censoring
-  if (!total_effect && has_competing_events) {
-    data[, C := fifelse(D == 1 & !is.na(D), 1, C)]
-    data[, Y := fifelse(C == 1 & !is.na(C), NA, Y)]
-    data[, D := fifelse(C == 1 & !is.na(C), NA, D)]
-  }
+  # final time point
+  max_time <- length(unique(data$time))
 
   # reverse censoring and outcome (for consistency with Diaz paper)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
@@ -57,40 +53,49 @@ smoothed_ice <- function(
     data[, C := fifelse(Y == 0, 1, C)]
   }
 
-  # add lags to data
-  if (has_competing_events) {
-    data <- create_lags(data, c(time_varying_covs, c("A", "D")), fill = 0)
-  } else {
-    data <- create_lags(data, c(time_varying_covs, c("A")), fill = 0)
-  }
+  # add covariate histories to data
+  gen_history(data, cov_histories, "id", "time")
+
+  # add event lags to data
   data <- create_lags(data, c("C", "Y"), fill = 1)
+  if (has_competing_events) {
+    data <- create_lags(data, "D", fill = 0)
+  }
+
+  # predictors for outcome models
+  tv_covs <- c(time_varying_covs, "A")
 
   ## First iteration (innermost expectation)
-  data[, s := time]
-  # Outcome fit
-  tv_covs <- c(time_varying_covs, "A")
-  if (!is.null(num_lags)) {
-    names(num_lags) <- time_varying_covs
-  }
-  form <- outcome_form("s", "Y", baseline_covs, tv_covs, max_time, n_lags = num_lags)
   # fit model for observations that are at risk and uncensored
   if (has_competing_events) {
-    at_risk <- data$C == 1 & data$lag1_Y & data$lag1_D == 0
+    at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
   } else {
-    at_risk <- data$C == 1 & data$lag1_Y
+    at_risk <- data$C == 1 & data$lag1_Y == 1
   }
-  model <- glm(form, data = data[at_risk], family = quasibinomial())
 
-  # predict for those uncensored at previous time and with no event
+  # fit initial pooled over time outcome model
+  # ensemble only includes glm fit
+  model <- fit_ensemble(
+    data[at_risk],
+    "Y",
+    baseline_covs,
+    tv_covs,
+    learners = learners,
+    family = binomial()
+  )
+
+  # predict for those at risk and uncensored at previous time
   observed <- data$lag1_C == 1
   if (has_competing_events) {
     at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
   } else {
     at_risk <- observed & data$lag1_Y == 1
   }
-  at_risk[is.na(at_risk)] <- TRUE
-  data[at_risk, Y0 := get_pred(data[at_risk], iter = 0, model)]
-  data[at_risk, Y1 := get_pred(data[at_risk], iter = 0, model, intervention = 1)]
+
+  # Predict under intervention (Y1) and no intervention (Y0)
+  data[at_risk, Y0 := get_preds(data[at_risk], model)]
+  data[at_risk, Y1 := get_preds(data[at_risk], model, interv = 1)]
+
   # set pseudo outcome to 0 if previous event and to 1 if previous competing event
   if (has_competing_events) {
     data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
@@ -100,117 +105,94 @@ smoothed_ice <- function(
     data[observed, Y1 := fifelse(lag1_Y == 0, 0, Y1)]
   }
 
-  ## Next iterations
-  # Loop through time points (s == time from first iteration above)
+  # Loop through time points
   times <- seq_along(unique(data$time))
-  risk <- list()
+  surv <- list()
+
+  # Sort dataset by id then time
+  setorder(data, id, time)
+
+  # Run ICE algorithm, at each iteration standardising over covs at previous time
   for (l in times) {
     # risk summary
-    risk[[l]] <- data.table(
-      Y0 = mean(data[s == 1, Y0]),
-      Y1 = mean(data[s == 1, Y1])
+    surv[[l]] <- data.table(
+      Y0 = mean(data[time == 1, Y0]),
+      Y1 = mean(data[time == 1, Y1])
     )
-    # loop backwards through time points
+
     if (l < max_time) {
-      data$s <- data$time - l
+      # shift pseudo outcome back in time one, then drop final row
+      data[, `:=`(Y0 = shift(Y0, type = "lead"), Y1 = shift(Y1, type = "lead")), by = id]
+      data <- data[time <= max_time - l]
 
-      # model formulas
-      form0 <- outcome_form(
-        "s",
-        "Y0",
-        baseline_covs,
-        tv_covs,
-        max_time,
-        l,
-        n_lags = num_lags
-      )
-      form1 <- update(form0, Y1 ~ .)
+      # Remove redundant lag variables
+      remove_redundant_lags(data, cov_histories, iter = l, final_time = max_time)
 
-      # Get lagged indicators for at-risk status and events
+      # Fit models for those at risk and uncensored
       if (has_competing_events) {
-        data[, `:=`(
-          C_s = get(paste0("lag", l + 1, "_C")),
-          C_s1 = get(paste0("lag", l, "_C")),
-          Y_s = get(paste0("lag", l + 1, "_Y")),
-          D_s = get(paste0("lag", l + 1, "_D"))
-        )]
+        at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
       } else {
-        data[, `:=`(
-          C_s = get(paste0("lag", l + 1, "_C")),
-          C_s1 = get(paste0("lag", l, "_C")),
-          Y_s = get(paste0("lag", l + 1, "_Y"))
-        )]
+        at_risk <- data$C == 1 & data$lag1_Y == 1
       }
 
-      # subset to those with s > 0
-      data <- data[s > 0]
+      # Fit outcome models for each pseudo-outcome
+      model0 <- fit_ensemble(data[at_risk], "Y0", baseline_covs, tv_covs, learners = learners)
+      model1 <- fit_ensemble(data[at_risk], "Y1", baseline_covs, tv_covs, learners = learners)
 
-      # Fit models
+      # predict for those at risk and uncensored at previous time
+      observed <- data$lag1_C == 1
       if (has_competing_events) {
-        at_risk <- data$C_s1 == 1 & data$Y_s == 1 & data$D_s == 0
+        at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
       } else {
-        at_risk <- data$C_s1 == 1 & data$Y_s == 1
+        at_risk <- observed & data$lag1_Y == 1
       }
-      model0 <- glm(form0, data = data[at_risk], family = quasibinomial())
-      model1 <- glm(form1, data = data[at_risk], family = quasibinomial())
 
-      # predict for those uncensored at previous time and with no event
-      observed <- data$C_s == 1
-      if (has_competing_events) {
-        at_risk <- observed & data$Y_s == 1 & data$D_s == 0
-      } else {
-        at_risk <- observed & data$Y_s == 1
-      }
-      at_risk[is.na(at_risk)] <- TRUE
-      data[at_risk, Y0 := get_pred(data[at_risk], iter = l, model0)]
-      data[at_risk, Y1 := get_pred(data[at_risk], iter = l, model1, intervention = 1)]
+      # predict under intervention and no intervention, and update based on prop score
+      data[at_risk, Y0 := get_preds(data[at_risk], model0)]
+      data[at_risk, Y1 := get_preds(data[at_risk], model1, interv = 1)]
+
       # set pseudo outcome to 0 if previous event and to 1 if previous competing event
       if (has_competing_events) {
-        data[observed, Y0 := fcase(Y_s == 0, 0, D_s == 1, 1, default = Y0)]
-        data[observed, Y1 := fcase(Y_s == 0, 0, D_s == 1, 1, default = Y1)]
+        data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
+        data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
       } else {
-        data[observed, Y0 := fifelse(Y_s == 0, 0, Y0)]
-        data[observed, Y1 := fifelse(Y_s == 0, 0, Y1)]
+        data[observed, Y0 := fifelse(lag1_Y == 0, 0, Y0)]
+        data[observed, Y1 := fifelse(lag1_Y == 0, 0, Y1)]
       }
     }
   }
-  result <- rbindlist(risk)
+
+  ## Organise and return results
+  # meta data
+  method <- "smoothed_ice"
+  exposure_value <- if (is.null(exposure)) "A" else exposure
+  outcome_value <- if (is.null(outcome)) "Y" else outcome
+
+  # combine surv estimates across time
+  result <- rbindlist(surv)
   result[, time := seq_len(.N)]
+
+  # reverse survival to risks
   result[, `:=`(Y1 = 1 - Y1, Y0 = 1 - Y0)]
   result[, RR := Y1 / Y0]
+
+  # formatting results
   result <- melt(result, id.vars = "time", value.name = "estimate", variable.name = "estimand")
   result[, estimand := as.character(estimand)]
   result[, estimand := fcase(estimand == "Y0", "EYA", estimand == "Y1", "EY1", default = estimand)]
-  result[, `:=`(method = "smoothed_ice", exposure = exposure, outcome = outcome)]
-  setorder(result, time)
+  result[, `:=`(method = method, exposure = exposure_value, outcome = outcome_value)]
   result[, .(exposure, outcome, method, time, estimand, estimate)]
 }
 
-get_pred <- function(
-  data,
-  iter,
-  model,
-  intervention = NULL
-) {
-  updated_preds <- vector("numeric", nrow(data))
-  for (i in seq_len(max(data$s))) {
-    time_i <- data$s == i
-    newdata <- copy(data[time_i])
+get_preds <- function(data, model, interv = NULL) {
+  # predict under intervention
+  newdata <- copy(data)
 
-    # intervene on all A's from previous time points
-    if (iter == 0 && i == 1) {
-      intervene_cols <- "A"
-    } else if (iter == 0 && i > 1) {
-      intervene_cols <- c("A", paste0("lag", 1:(i - 1), "_A"))
-    } else {
-      intervene_cols <- paste0("lag", iter:(iter + i - 1), "_A")
-    }
-
-    # Set treatment to 1 for "always treat" intervention
-    if (!is.null(intervention)) {
-      newdata[, (intervene_cols) := intervention]
-    }
-    updated_preds[time_i] <- predict(model, newdata = newdata, type = "response")
+  if (!is.null(interv)) {
+    newdata[, A := interv]
   }
-  updated_preds
+
+  # Predict from superlearner fit
+  sl_newdata <- as.data.frame(newdata[, model$varNames, with = FALSE])
+  predict(model, newdata = sl_newdata)$pred
 }
