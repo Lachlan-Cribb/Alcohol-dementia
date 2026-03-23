@@ -92,8 +92,9 @@ simulation_targets <- list(
         tidy_risk(tmle_estimates_sim_SL[[2]], "A", "EY0"),
         tidy_risk(tmle_estimates_sim_SL[[3]], "A", "EY1"),
         tidy_rr(tmle_estimates_sim_SL[[3]], tmle_estimates_sim_SL[[2]], "A")
-      )
-    ),
+      ),
+      use.names = TRUE
+    )[, method := "tmle_SL"],
     pattern = map(tmle_estimates_sim_SL)
   ),
 
