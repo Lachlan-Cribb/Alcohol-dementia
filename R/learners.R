@@ -2,15 +2,52 @@
 learners <- list(
   c("SL.mean", "All"),
   c("SL.glm", "All"),
+  c("SL.glm_custom", "All"),
   c("SL.bayesglm_norm", "All"),
   c("SL.elasticnet", "All"),
   c("SL.mgcv", "All"),
-  c("SL.earth", "all")
+  c("SL.earth", "All")
 )
 
 ## elastic net wrapper
 SL.elasticnet <- function(...) {
   SL.glmnet(..., alpha = 0.5)
+}
+
+## GLM with custom formula
+SL.glm_custom <- function(Y, X, newX, family, obsWeights, ...) {
+  formula_terms <- character(0)
+
+  if ("time" %in% colnames(X)) {
+    formula_terms <- c(formula_terms, "I(time^2)", "I(time^3)")
+  }
+
+  if ("AgeAtRand" %in% colnames(X)) {
+    formula_terms <- c(formula_terms, "I(AgeAtRand^2)", "I(AgeAtRand^3)")
+  }
+
+  formula <- if (length(formula_terms) == 0) {
+    Y ~ .
+  } else {
+    as.formula(paste("Y ~ . +", paste(formula_terms, collapse = " + ")))
+  }
+
+  fit.glm <- stats::glm(
+    formula,
+    data = X,
+    family = family,
+    weights = obsWeights
+  )
+
+  pred <- predict(fit.glm, newdata = newX, type = "response")
+  fit <- list(object = fit.glm)
+  out <- list(pred = pred, fit = fit)
+  class(out$fit) <- c("SL.glm_custom")
+  out
+}
+
+predict.SL.glm_custom <- function(object, newdata, ...) {
+  predict(object$object, newdata = newdata, type = "response")
 }
 
 ## MGCV gam wrapper
