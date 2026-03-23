@@ -68,12 +68,10 @@
               polspline
               gam
               arm
-              gfoRmula
               visNetwork
               rms
               simcausal
               haven
-              ltmle
               SuperLearner
               earth
               tibble

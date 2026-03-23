@@ -40,7 +40,6 @@ tar_option_set(
     "earth",
     "polspline",
     "survival",
-    "gfoRmula",
     "simcausal",
     "earth",
     "purrr",
