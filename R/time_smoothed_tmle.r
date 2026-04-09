@@ -37,7 +37,7 @@ smoothed_tmle <- function(
     at_risk_conditional = FALSE,
     skip_AV2 = skip_AV2,
     shift_events_forward_one = shift_events_forward_one,
-    has_competing_events = has_competing_events
+    has_competing_events = has_competing_events || has_compete_column
   )
 
   # final time point
@@ -46,21 +46,15 @@ smoothed_tmle <- function(
   # reverse censoring and outcome (for consistency with Diaz paper)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
 
-  # set uncensored (C=1) if event or competing event occurred — observed, not censored
-  if (has_competing_events) {
-    data[, C := fcase(D == 1 | Y == 0, 1, default = C)]
-  } else {
-    data[, C := fifelse(Y == 0, 1, C)]
-  }
+  # set uncensored (C=1) if event or competing event occurred
+  data[, C := fcase(D == 1 | Y == 0, 1, default = C)]
 
   # add covariate histories to data
   gen_history(data, cov_histories, "id", "time")
 
   # add event lags to data
   data <- create_lags(data, c("C", "Y"), fill = 1)
-  if (has_competing_events) {
-    data <- create_lags(data, "D", fill = 0)
-  }
+  data <- create_lags(data, "D", fill = 0)
 
   # predictors for treatment and outcome models
   # current A is excluded when fitting treatment
@@ -71,17 +65,12 @@ smoothed_tmle <- function(
     data,
     baseline_covs,
     tv_covs,
-    learners = learners,
-    has_competing_events = has_competing_events
+    learners = learners
   )
 
   ## First iteration (innermost expectation)
   # fit model for observations that are at risk and uncensored
-  if (has_competing_events) {
-    at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
-  } else {
-    at_risk <- data$C == 1 & data$lag1_Y == 1
-  }
+  at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
 
   # fit initial pooled over time outcome model
   model <- fit_ensemble(
@@ -98,24 +87,15 @@ smoothed_tmle <- function(
 
   # predict for those at risk and uncensored at previous time
   observed <- data$lag1_C == 1
-  if (has_competing_events) {
-    at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
-  } else {
-    at_risk <- observed & data$lag1_Y == 1
-  }
+  at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
 
   # Predict under intervention (Y1) and no intervention (Y0)
   data[at_risk, Y0 := pred_and_update(data[at_risk], "Y", model)]
   data[at_risk, Y1 := pred_and_update(data[at_risk], "Y", model, interv = 1)]
 
   # set pseudo outcome to 0 if previous event and to 1 if previous competing event
-  if (has_competing_events) {
-    data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
-    data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
-  } else {
-    data[observed, Y0 := fifelse(lag1_Y == 0, 0, Y0)]
-    data[observed, Y1 := fifelse(lag1_Y == 0, 0, Y1)]
-  }
+  data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
+  data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
 
   # Loop through time points
   times <- seq_along(unique(data$time))
@@ -150,11 +130,7 @@ smoothed_tmle <- function(
       remove_redundant_lags(data, cov_histories, iter = l, final_time = max_time)
 
       # Fit models for those at risk and uncensored
-      if (has_competing_events) {
-        at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
-      } else {
-        at_risk <- data$C == 1 & data$lag1_Y == 1
-      }
+      at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
 
       # Fit outcome models for each pseudo-outcome
       model0 <- fit_ensemble(data[at_risk], "Y0", baseline_covs, tv_covs, learners = learners)
@@ -165,24 +141,15 @@ smoothed_tmle <- function(
 
       # predict for those at risk and uncensored at previous time
       observed <- data$lag1_C == 1
-      if (has_competing_events) {
-        at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
-      } else {
-        at_risk <- observed & data$lag1_Y == 1
-      }
+      at_risk <- observed & data$lag1_Y == 1 & data$lag1_D == 0
 
       # predict under intervention and no intervention, and update based on prop score
       data[at_risk, Y0 := pred_and_update(data[at_risk], "Y0", model0)]
       data[at_risk, Y1 := pred_and_update(data[at_risk], "Y1", model1, interv = 1)]
 
       # set pseudo outcome to 0 if previous event and to 1 if previous competing event
-      if (has_competing_events) {
-        data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
-        data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
-      } else {
-        data[observed, Y0 := fifelse(lag1_Y == 0, 0, Y0)]
-        data[observed, Y1 := fifelse(lag1_Y == 0, 0, Y1)]
-      }
+      data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
+      data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
 
       # store updated predictions
       preds[[l + 1]] <- copy(data[, .(id, time, Y0, Y1)])
@@ -257,15 +224,10 @@ estimate_g <- function(
   baseline_covs,
   time_varying_covs,
   learners,
-  truncate_threshold = 0.05,
-  has_competing_events = TRUE
+  truncate_threshold = 0.05
 ) {
   # subset that is uncensored and at risk at previous time
-  if (has_competing_events) {
-    observed <- data$lag1_C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
-  } else {
-    observed <- data$lag1_C == 1 & data$lag1_Y == 1
-  }
+  observed <- data$lag1_C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
 
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
   A_model <- fit_ensemble(
