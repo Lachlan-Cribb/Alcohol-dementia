@@ -63,7 +63,30 @@ time_points <- 9
 
 cov_histories <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, time_points - 1),
+  lags = c(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, time_points - 1),
+  cumsum = c("Cancer", "CVD_protocol", "Diabetes", "Live_Alone", "SmkStatus"),
+  cumavg = c(
+    "NMeds",
+    "SBP_Mean",
+    "BMI",
+    "eGFR_CKD",
+    "MMSE",
+    "COWAT",
+    "HVLT4",
+    "SDMT",
+    "CesdOverall",
+    "Frailty_DAI50",
+    "life_score",
+    "MCS",
+    "PCS"
+  )
+)
+
+## Covariate histories for sensitivity analysis
+
+cov_histories_sens1 <- list(
+  covs = c(time_varying_covariates, "A"),
+  lags = c(3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, time_points - 1),
   cumsum = c("Cancer", "CVD_protocol", "Diabetes", "Live_Alone", "SmkStatus"),
   cumavg = c(
     "NMeds",
