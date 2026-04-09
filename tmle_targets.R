@@ -35,7 +35,6 @@ tmle_targets <- list(
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
       cov_histories = cov_histories,
-      num_lags = cov_lags,
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
     ),
@@ -54,7 +53,6 @@ tmle_targets <- list(
       baseline_covs = baseline_covariates,
       time_varying_covs = time_varying_covariates,
       cov_histories = cov_histories,
-      num_lags = cov_lags,
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       learners = learners
@@ -63,5 +61,26 @@ tmle_targets <- list(
   ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
-  tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates))
+  tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates)),
+
+  ## Sensitivity analysis with additional lags
+  tar_target(
+    smoothed_tmle_estimates_sens1,
+    smoothed_tmle(
+      df_risk,
+      exposure = exposure_vars,
+      cens = "Cind_Cens",
+      compete = "Cind_Compete",
+      outcome = "Cind",
+      id_col = "shared_monash_id",
+      baseline_covs = baseline_covariates,
+      time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories_sens1,
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE
+    ),
+    pattern = cross(df_risk, exposure_vars)
+  ),
+  # Pool estimates using Rubin's rules
+  tar_target(smoothed_tmle_summary_sens1, pool_rubin(smoothed_tmle_estimates_sens1))
 )

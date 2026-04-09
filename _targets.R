@@ -71,7 +71,7 @@ list(
   tar_target(df_events, add_event_indicators(joined)),
   # add computed alcohol variables
   tar_target(df_alc, total_weekly_alcohol(df_events)),
-  # apply alchohol eligibility criteria
+  # apply eligibility criteria
   tar_target(
     df_elig,
     df_alc[BL_Alc_Total > 16.8 & BL_Alc == 1 & !is.na(AV1_Alc_Total) & AgeAtRand <= 80]
