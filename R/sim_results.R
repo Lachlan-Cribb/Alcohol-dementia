@@ -28,8 +28,8 @@ sim_summary <- function(estimates, true_risk) {
       "TMLE.SL"
     )
   ]
-  plot_data[, sd := sd(estimate), by = method]
-  setorder(plot_data, sd)
+  plot_data[, mse := mean((estimate - true)^2), by = method]
+  setorder(plot_data, mse)
   plot_data[, method := factor(method, levels = unique(method))]
 
   plot <- ggplot(plot_data, aes(x = method, y = estimate)) +
