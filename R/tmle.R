@@ -1,6 +1,6 @@
 tmle <- function(
   data,
-  baseline_covs,
+  time_fixed_covs,
   time_varying_covs,
   exposure = NULL,
   cens = NULL,
@@ -21,7 +21,7 @@ tmle <- function(
       cens = cens,
       compete = compete,
       outcome = outcome,
-      baseline_covs = baseline_covs,
+      time_fixed_covs = time_fixed_covs,
       time_varying_covs = time_varying_covs,
       id_col = id_col
     )
@@ -56,7 +56,7 @@ tmle <- function(
       data,
       trt = trt_vars,
       outcome = outcome_vars,
-      baseline = baseline_covs,
+      baseline = time_fixed_covs,
       time_vary = time_vary,
       cens = cens_vars,
       compete = compete_vars,

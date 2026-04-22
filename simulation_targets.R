@@ -23,7 +23,7 @@ simulation_targets <- list(
     ipw_estimates_sim,
     ipw(
       sim_df,
-      baseline_covs = sim_baseline_covs,
+      time_fixed_covs = sim_time_fixed_covs,
       time_varying_covs = sim_time_varying_covs,
       cov_histories = sim_cov_histories,
       skip_AV2 = FALSE,
@@ -36,7 +36,7 @@ simulation_targets <- list(
     smoothed_ice_estimates_sim,
     smoothed_ice(
       sim_df,
-      baseline_covs = sim_baseline_covs,
+      time_fixed_covs = sim_time_fixed_covs,
       time_varying_covs = sim_time_varying_covs,
       cov_histories = sim_cov_histories,
       skip_AV2 = FALSE,
@@ -49,7 +49,7 @@ simulation_targets <- list(
     smoothed_tmle_estimates_sim,
     smoothed_tmle(
       sim_df,
-      baseline_covs = sim_baseline_covs,
+      time_fixed_covs = sim_time_fixed_covs,
       time_varying_covs = sim_time_varying_covs,
       cov_histories = sim_cov_histories,
       skip_AV2 = FALSE,
@@ -62,7 +62,7 @@ simulation_targets <- list(
     smoothed_tmle_SL_estimates_sim,
     smoothed_tmle(
       sim_df,
-      baseline_covs = sim_baseline_covs,
+      time_fixed_covs = sim_time_fixed_covs,
       time_varying_covs = sim_time_varying_covs,
       cov_histories = sim_cov_histories,
       skip_AV2 = FALSE,
@@ -76,7 +76,7 @@ simulation_targets <- list(
     tmle_estimates_sim_SL,
     tmle(
       sim_df,
-      baseline_covs = sim_baseline_covs,
+      time_fixed_covs = sim_time_fixed_covs,
       time_varying_covs = sim_time_varying_covs,
       num_lags = 3,
       learners = sim_learners,

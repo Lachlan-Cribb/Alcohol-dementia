@@ -1,7 +1,7 @@
 # ICE g-formula
 ipw <- function(
   data,
-  baseline_covs,
+  time_fixed_covs,
   time_varying_covs,
   cov_histories,
   exposure = NULL,
@@ -22,7 +22,7 @@ ipw <- function(
       cens = cens,
       compete = compete,
       outcome = outcome,
-      baseline_covs = baseline_covs,
+      time_fixed_covs = time_fixed_covs,
       time_varying_covs = time_varying_covs,
       id_col = id_col
     )
@@ -31,7 +31,7 @@ ipw <- function(
   # dataset to long (person period) format
   data <- wide_to_long(
     data = data,
-    baseline_covs = baseline_covs,
+    time_fixed_covs = time_fixed_covs,
     time_varying_covs = time_varying_covs,
     at_risk_conditional = FALSE,
     skip_AV2 = skip_AV2,
@@ -60,7 +60,7 @@ ipw <- function(
   tv_covs <- c(time_varying_covs, "A")
 
   ## First estimate propensity scores from pooled over time dataset
-  data <- estimate_weights(data, baseline_covs, tv_covs, learners = learners)
+  data <- estimate_weights(data, time_fixed_covs, tv_covs, learners = learners)
 
   # sort by id then time
   setorder(data, id, time)
@@ -115,7 +115,7 @@ ipw <- function(
 
 estimate_weights <- function(
   data,
-  baseline_covs,
+  time_fixed_covs,
   time_varying_covs,
   learners,
   truncate_threshold = 0.05
@@ -127,7 +127,7 @@ estimate_weights <- function(
   A_model <- fit_ensemble(
     data[observed],
     "A",
-    baseline_covs,
+    time_fixed_covs,
     c(time_varying_covs, "A"),
     learners = learners,
     family = binomial()
@@ -142,7 +142,7 @@ estimate_weights <- function(
   C_model <- fit_ensemble(
     data[observed],
     "C",
-    baseline_covs,
+    time_fixed_covs,
     c(time_varying_covs, "A"),
     learners = learners,
     family = binomial()

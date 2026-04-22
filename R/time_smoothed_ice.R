@@ -1,7 +1,7 @@
 # Smoothed over time ICE g-formula
 smoothed_ice <- function(
   data,
-  baseline_covs,
+  time_fixed_covs,
   time_varying_covs,
   cov_histories,
   exposure = NULL,
@@ -23,7 +23,7 @@ smoothed_ice <- function(
       cens = cens,
       compete = compete,
       outcome = outcome,
-      baseline_covs = baseline_covs,
+      time_fixed_covs = time_fixed_covs,
       time_varying_covs = time_varying_covs,
       id_col = id_col
     )
@@ -32,7 +32,7 @@ smoothed_ice <- function(
   # dataset to long (person period) format
   data <- wide_to_long(
     data = data,
-    baseline_covs = baseline_covs,
+    time_fixed_covs = time_fixed_covs,
     time_varying_covs = time_varying_covs,
     at_risk_conditional = FALSE,
     skip_AV2 = skip_AV2,
@@ -78,7 +78,7 @@ smoothed_ice <- function(
   model <- fit_ensemble(
     data[at_risk],
     "Y",
-    baseline_covs,
+    time_fixed_covs,
     tv_covs,
     learners = learners,
     family = binomial()
@@ -136,8 +136,8 @@ smoothed_ice <- function(
       }
 
       # Fit outcome models for each pseudo-outcome
-      model0 <- fit_ensemble(data[at_risk], "Y0", baseline_covs, tv_covs, learners = learners)
-      model1 <- fit_ensemble(data[at_risk], "Y1", baseline_covs, tv_covs, learners = learners)
+      model0 <- fit_ensemble(data[at_risk], "Y0", time_fixed_covs, tv_covs, learners = learners)
+      model1 <- fit_ensemble(data[at_risk], "Y1", time_fixed_covs, tv_covs, learners = learners)
 
       # predict for those at risk and uncensored at previous time
       observed <- data$lag1_C == 1
