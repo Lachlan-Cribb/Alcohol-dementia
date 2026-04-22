@@ -17,7 +17,7 @@ create_lags <- function(data, vars, fill) {
   lags <- seq_len(time_points)
 
   # Generate lags
-  lag_names_0 <- as.vector(outer(paste0("lag", lags, "_"), vars, paste0))
+  lag_names_0 <- unlist(lapply(vars, \(var) paste0("lag", lags, "_", var)))
   data[,
     (lag_names_0) := unlist(lapply(.SD, shift, n = lags, fill = fill), recursive = FALSE),
     by = id,
@@ -31,20 +31,28 @@ create_lags <- function(data, vars, fill) {
 gen_history <- function(data, hist_spec, id_col = "id", time_col = "time") {
   setorderv(data, c(id_col, time_col))
 
-  # Create lags for each covariate based on lags specification
+  # For certain covariates, represent the raw long-format value using the prior visit.
+  lags_only_covs <- character(0)
+  if (!is.null(hist_spec$lags_only)) {
+    lags_only_covs <- intersect(hist_spec$lags_only, names(data))
+  }
+  if (length(lags_only_covs) > 0) {
+    data[,
+      (lags_only_covs) := lapply(.SD, shift, n = 1, fill = 0),
+      by = id_col,
+      .SDcols = lags_only_covs
+    ]
+  }
+
+  # Create lags for each covariate based on history specification
   for (i in seq_along(hist_spec$covs)) {
     cov <- hist_spec$covs[i]
     n_lags <- hist_spec$lags[i]
 
     if (n_lags > 0 && cov %in% names(data)) {
-      lag_names <- paste0("lag", seq_len(n_lags), "_", cov)
       data[,
-        (lag_names) := unlist(
-          lapply(.SD, shift, n = seq_len(n_lags), fill = 0),
-          recursive = FALSE
-        ),
-        by = id_col,
-        .SDcols = cov
+        (paste0("lag", 1:n_lags, "_", cov)) := shift(get(cov), n = 1:n_lags, fill = 0),
+        by = id_col
       ]
     }
   }
@@ -72,35 +80,18 @@ gen_history <- function(data, hist_spec, id_col = "id", time_col = "time") {
   invisible(data)
 }
 
-# Function to remove redundant lags during ICE sequence
+# Remove finite-history terms that have already been integrated out
 remove_redundant_lags <- function(data, hist_spec, iter, final_time) {
-  remaining_times <- final_time - iter
-  lag_depth <- stats::setNames(hist_spec$lags, hist_spec$covs)
-  summary_types <- list(
-    cumsum = if (is.null(hist_spec$cumsum)) character(0) else hist_spec$cumsum,
-    cumavg = if (is.null(hist_spec$cumavg)) character(0) else hist_spec$cumavg
-  )
+  # final_time is retained for call-site compatibility.
   cols_to_remove <- character(0)
 
-  for (cov in hist_spec$covs) {
-    n_lags <- lag_depth[[cov]]
-
-    if (isTRUE(n_lags > 0)) {
-      redundant_lags <- seq_len(n_lags)[seq_len(n_lags) >= remaining_times]
-      cols_to_remove <- c(cols_to_remove, paste0("lag", redundant_lags, "_", cov))
-    }
-
-    history_is_reconstructible <- cov %in% names(data) && isTRUE(n_lags >= remaining_times - 1)
-
-    if (!history_is_reconstructible) {
-      next
-    }
-
-    for (summary_name in names(summary_types)) {
-      if (cov %in% summary_types[[summary_name]]) {
-        cols_to_remove <- c(cols_to_remove, paste0(summary_name, "_", cov))
-      }
-    }
+  for (i in seq_along(hist_spec$covs)) {
+    cov <- hist_spec$covs[i]
+    n_lags <- hist_spec$lags[i]
+    finite_history_terms <- c(cov, paste0("lag", seq_len(n_lags), "_", cov))
+    remaining_depth <- max(n_lags + 1 - iter, 0)
+    keep_terms <- head(finite_history_terms, remaining_depth)
+    cols_to_remove <- c(cols_to_remove, setdiff(finite_history_terms, keep_terms))
   }
 
   cols_to_remove <- intersect(unique(cols_to_remove), names(data))
@@ -115,7 +106,7 @@ my_scale <- function(x) {
   (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
 }
 
-remove_missing_bl <- function(data, bl_covs, covs) {
-  bl_covs <- c(bl_covs, paste0("AV1_", covs))
-  data[rowSums(is.na(data[, ..bl_covs])) == 0, ]
+remove_missing_bl <- function(data, time_fixed_covs, covs) {
+  time_fixed_covs <- c(time_fixed_covs, paste0("AV1_", covs))
+  data[rowSums(is.na(data[, ..time_fixed_covs])) == 0, ]
 }
