@@ -82,6 +82,7 @@
               ranger
               xgboost
               patchwork
+              mgcv
             ]);
         };
       }
