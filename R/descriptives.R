@@ -1,34 +1,150 @@
-# Proportion of participants with any missing data before censoring
+pretty_covariate_name <- function(covariate) {
+  labels <- c(
+    AgeAtRand = "Age",
+    Gender = "Sex",
+    Edu = "Education",
+    BL_SmHisFormer = "Former smoker",
+    BL_Alc_Total = "Pre-baseline alcohol intake (g/week)",
+    Pt_Cr = "Country",
+    BL_LDL_mmolL = "LDL cholesterol (mmol/L)",
+    BL_SES = "Socioeconomic status",
+    BL_Parent_Dementia = "Parental dementia history",
+    Cancer = "Cancer",
+    CVD_protocol = "Cardiovascular disease",
+    Diabetes = "Diabetes",
+    Live_Alone = "Lives alone",
+    SmkStatus = "Smoking status",
+    NMeds = "Number of medications",
+    SBP_Mean = "Systolic blood pressure",
+    BMI = "Body mass index",
+    eGFR_CKD = "Estimated glomerular filtration rate",
+    MMSE = "Mini-Mental State Examination",
+    COWAT = "Controlled Oral Word Association Test",
+    HVLT4 = "Hopkins Verbal Learning Test-Revised",
+    SDMT = "Symbol Digit Modalities Test",
+    CesdOverall = "CES-D score",
+    Frailty_DAI50 = "Frailty index",
+    life_score = "Life-space score",
+    MCS = "SF-12 mental component score",
+    PCS = "SF-12 physical component score",
+    Alc_21 = "Alcohol intake $\\leq$ 168 g/week"
+  )
+
+  label <- labels[[covariate]]
+  if (is.null(label)) {
+    return(gsub("_", " ", covariate, fixed = TRUE))
+  }
+
+  label
+}
+
+# Missingness summary for baseline and longitudinal covariates
 missing_data_table <- function(
   data,
-  baseline_covs,
+  exposures,
+  outcome,
+  time_fixed_covs,
   time_varying_covs,
-  max_follow_up = 11
+  max_follow_up = 10
 ) {
   visits <- c(1, 3:max_follow_up)
-  n <- nrow(data)
 
   # Baseline covariates: proportion with NA
-  bl_missing <- vapply(baseline_covs, function(cov) {
-    mean(is.na(data[[cov]]))
-  }, numeric(1))
+  bl_missing <- vapply(
+    time_fixed_covs,
+    function(cov) {
+      mean(is.na(data[[cov]]))
+    },
+    numeric(1)
+  )
 
-  # Time-varying covariates: proportion with NA at any uncensored visit
-  tv_missing <- vapply(time_varying_covs, function(cov) {
-    any_missing <- rep(FALSE, n)
-    for (k in visits) {
-      col <- paste0("AV", k, "_", cov)
-      dsr <- paste0("AV", k, "_DSR")
-      if (col %in% names(data) && dsr %in% names(data)) {
-        attended <- !is.na(data[[dsr]])
-        any_missing <- any_missing | (attended & is.na(data[[col]]))
+  # Time-varying covariates: mean visit-specific missingness before censoring
+  time_varying_covs <- unique(c(time_varying_covs, exposures))
+  tv_missing <- vapply(
+    time_varying_covs,
+    function(cov) {
+      visit_missing <- rep(NA_real_, length(visits))
+
+      for (k in visits) {
+        col <- paste0("AV", k, "_", cov)
+        cens <- paste0("AV", k - 1, "_", outcome, "_Cens")
+
+        if (col %in% names(data) && cens %in% names(data)) {
+          attended <- data[[cens]] == 0 & !is.na(data[[cens]])
+          if (any(attended)) {
+            visit_missing[visits == k] <- mean(is.na(data[[col]][attended]))
+          }
+        }
       }
-    }
-    mean(any_missing)
-  }, numeric(1))
+
+      if (all(is.na(visit_missing))) {
+        return(NA_real_)
+      }
+
+      mean(visit_missing, na.rm = TRUE)
+    },
+    numeric(1)
+  )
 
   data.table(
-    covariate = c(baseline_covs, time_varying_covs),
+    covariate = c(time_fixed_covs, time_varying_covs),
     prop_missing = c(bl_missing, tv_missing)
   )
+}
+
+export_missing_table <- function(
+  missing_table,
+  file = "manuscript/missing_summary.tex",
+  time_fixed_covariate_names = time_fixed_covariates,
+  time_varying_covariate_names = time_varying_covariates,
+  exposure_names = exposures
+) {
+  tbl <- as.data.table(copy(missing_table))
+  time_varying_covariate_names <- unique(c(time_varying_covariate_names, exposure_names))
+  covariate_order <- c(time_fixed_covariate_names, time_varying_covariate_names)
+
+  tbl[, covariate_raw := covariate]
+  tbl[,
+    covariate_group := ifelse(
+      covariate_raw %in% time_fixed_covariate_names,
+      "Time-fixed covariates",
+      "Time-varying covariates"
+    )
+  ]
+  tbl[, order := match(covariate_raw, covariate_order)]
+  setorder(tbl, covariate_group, order)
+
+  tbl[, covariate := vapply(covariate_raw, pretty_covariate_name, character(1))]
+  tbl[, prop_missing := sprintf("%.1f\\%%", 100 * prop_missing)]
+
+  lines <- c(
+    "\\begin{tabular}{@{}p{0.72\\linewidth}r@{}}",
+    "\\toprule",
+    "Covariate & Proportion missing \\\\",
+    "\\midrule"
+  )
+
+  groups <- unique(tbl$covariate_group)
+
+  for (i in seq_along(groups)) {
+    group <- groups[[i]]
+    group_rows <- tbl[covariate_group == group]
+
+    lines <- c(
+      lines,
+      sprintf("\\multicolumn{2}{@{}l}{\\textit{%s}} \\\\", group),
+      sprintf("%s & %s \\\\", group_rows$covariate, group_rows$prop_missing)
+    )
+
+    if (i < length(groups)) {
+      lines <- c(lines, "\\addlinespace")
+    }
+  }
+
+  lines <- c(lines, "\\bottomrule", "\\end{tabular}")
+
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  writeLines(lines, file)
+
+  invisible(file)
 }
