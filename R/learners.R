@@ -26,10 +26,6 @@ SL.elasticnet <- function(...) {
 SL.glm_custom <- function(Y, X, newX, family, obsWeights, ...) {
   formula_terms <- character(0)
 
-  if ("time" %in% colnames(X)) {
-    formula_terms <- c(formula_terms, "I(time^2)", "I(time^3)")
-  }
-
   if ("AgeAtRand" %in% colnames(X)) {
     formula_terms <- c(formula_terms, "I(AgeAtRand^2)", "I(AgeAtRand^3)")
   }
@@ -91,11 +87,16 @@ SL.mgcv <- function(
   }
 
   if (is.null(formula_rhs)) {
-    # Identify covariates that are considered continuous based on # of unique values.
+    # Only spline numeric covariates; factors should enter as parametric terms.
     possible_vars <- setdiff(colnames(X), exclude_spline)
-    spline_vars <- names(which(apply(X[, possible_vars, drop = FALSE], 2, function(x) {
-      length(unique(x)) >= continuous_values
-    })))
+    spline_vars <- possible_vars[vapply(
+      possible_vars,
+      function(v) {
+        x <- X[[v]]
+        is.numeric(x) && length(unique(stats::na.omit(x))) >= continuous_values
+      },
+      logical(1)
+    )]
 
     standard_vars <- setdiff(colnames(X), spline_vars)
 

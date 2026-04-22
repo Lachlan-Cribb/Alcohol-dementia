@@ -1,7 +1,7 @@
 fit_ensemble <- function(
   data,
   outcome,
-  baseline_covs,
+  time_fixed_covs,
   time_varying_covs,
   learners,
   tvar = "time",
@@ -9,7 +9,8 @@ fit_ensemble <- function(
   family = quasibinomial()
 ) {
   # Predictor columns include time, BL covs, time-varying covs, and excludes the outcome
-  pred_cols <- c(tvar, baseline_covs, setdiff(time_varying_covs, outcome))
+  pred_cols <- c(tvar, time_fixed_covs, setdiff(time_varying_covs, outcome))
+  pred_cols <- intersect(pred_cols, names(data))
 
   # Add history variables like lags, cumavg, etc to predictor column set
   history_cols <- character(0)
