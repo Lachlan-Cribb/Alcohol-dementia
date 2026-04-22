@@ -15,7 +15,7 @@ ice_targets <- list(
     impute(
       data = df_boot,
       exposures = exposures,
-      bl_covs = baseline_covariates,
+      time_fixed_covs = time_fixed_covariates,
       covs = time_varying_covariates,
       m = 2,
       iter = 10,
@@ -24,31 +24,19 @@ ice_targets <- list(
     ),
     pattern = map(df_boot)
   ),
-  # add annual outcome indicators
-  tar_target(
-    df_boot_outcomes,
-    lapply(df_boot_imp, add_outcome_indicators, id_col = "boot_id"),
-    pattern = map(df_boot_imp)
-  ),
-  # remove participants with prevalent events at baseline
-  tar_target(
-    df_boot_risk,
-    lapply(df_boot_outcomes, \(x) {
-      x[AV1_Death == 0 & AV1_Dementia == 0 & AV1_Cind == 0 & AV1_Cind_Cens == 0, ]
-    }),
-    pattern = map(df_boot_outcomes)
-  ),
-  # time smoothed ICE
+
+  ## COGNITIVE IMPAIRMENT OUTCOME ##
+
   tar_target(
     smoothed_ice_estimates_boot,
-    lapply(df_boot_risk, \(x) {
+    lapply(df_boot_imp, \(x) {
       smoothed_ice(
         x,
         exposure = exposure_vars,
         cens = "Cind_Cens",
         compete = "Cind_Compete",
         outcome = "Cind",
-        baseline_covs = baseline_covariates,
+        time_fixed_covs = time_fixed_covariates,
         time_varying_covs = time_varying_covariates,
         cov_histories = cov_histories,
         id_col = "boot_id",
@@ -56,7 +44,7 @@ ice_targets <- list(
         shift_events_forward_one = TRUE
       )
     }),
-    pattern = cross(df_boot_risk, exposure_vars),
+    pattern = cross(df_boot_imp, exposure_vars),
     iteration = "list"
   ),
   tar_target(smoothed_ice_summary, combine_boots(smoothed_ice_estimates_boot)),
@@ -65,14 +53,14 @@ ice_targets <- list(
 
   tar_target(
     smoothed_ice_estimates_boot_death,
-    lapply(df_boot_risk, \(x) {
+    lapply(df_boot_imp, \(x) {
       smoothed_ice(
         x,
         exposure = exposure_vars,
         cens = "Death_Cens",
         compete = "Death_Compete",
         outcome = "Death",
-        baseline_covs = baseline_covariates,
+        time_fixed_covs = time_fixed_covariates,
         time_varying_covs = time_varying_covariates,
         cov_histories = cov_histories,
         id_col = "boot_id",
@@ -81,7 +69,7 @@ ice_targets <- list(
         shift_events_forward_one = TRUE
       )
     }),
-    pattern = cross(df_boot_risk, exposure_vars),
+    pattern = cross(df_boot_imp, exposure_vars),
     iteration = "list"
   ),
   tar_target(smoothed_ice_summary_death, combine_boots(smoothed_ice_estimates_boot_death))
