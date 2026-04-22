@@ -1,7 +1,7 @@
 # TMLE with pooling over time for fitting nuissance models
 smoothed_tmle <- function(
   data,
-  baseline_covs,
+  time_fixed_covs,
   time_varying_covs,
   cov_histories,
   exposure = NULL,
@@ -9,7 +9,6 @@ smoothed_tmle <- function(
   compete = NULL,
   outcome = NULL,
   id_col = "id",
-  has_competing_events = TRUE,
   skip_AV2 = TRUE,
   shift_events_forward_one = TRUE,
   learners = list(c("SL.glm_custom", "All"))
@@ -23,7 +22,7 @@ smoothed_tmle <- function(
       cens = cens,
       compete = compete,
       outcome = outcome,
-      baseline_covs = baseline_covs,
+      time_fixed_covs = time_fixed_covs,
       time_varying_covs = time_varying_covs,
       id_col = id_col
     )
@@ -32,16 +31,12 @@ smoothed_tmle <- function(
   # dataset to long (person period) format
   data <- wide_to_long(
     data = data,
-    baseline_covs = baseline_covs,
+    time_fixed_covs = time_fixed_covs,
     time_varying_covs = time_varying_covs,
     at_risk_conditional = FALSE,
     skip_AV2 = skip_AV2,
-    shift_events_forward_one = shift_events_forward_one,
-    has_competing_events = has_competing_events || has_compete_column
+    shift_events_forward_one = shift_events_forward_one
   )
-
-  # final time point
-  max_time <- length(unique(data$time))
 
   # reverse censoring and outcome (for consistency with Diaz paper)
   data[, `:=`(C = 1 - C, Y = 1 - Y)]
@@ -60,10 +55,19 @@ smoothed_tmle <- function(
   # current A is excluded when fitting treatment
   tv_covs <- c(time_varying_covs, "A")
 
+  # Remove pre-baseline rows from dataset
+  data <- data[time >= 1]
+  times <- sort(unique(data$time))
+  num_times <- length(times)
+  first_time <- times[1]
+
+  # set time to factor
+  data[, time := as.factor(time)]
+
   ## First estimate propensity scores from pooled over time dataset
   data <- estimate_g(
     data,
-    baseline_covs,
+    time_fixed_covs,
     tv_covs,
     learners = learners
   )
@@ -76,7 +80,7 @@ smoothed_tmle <- function(
   model <- fit_ensemble(
     data[at_risk],
     "Y",
-    baseline_covs,
+    time_fixed_covs,
     tv_covs,
     learners = learners,
     family = binomial()
@@ -98,7 +102,6 @@ smoothed_tmle <- function(
   data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
 
   # Loop through time points
-  times <- seq_along(unique(data$time))
   surv <- list()
 
   # data.table to store weights (for influence curve)
@@ -114,30 +117,45 @@ smoothed_tmle <- function(
   setorder(data, id, time)
 
   # Run ICE algorithm, at each iteration standardising over covs at previous time
-  for (l in times) {
+  for (iter in seq_along(times)) {
     # risk summary
-    surv[[l]] <- data.table(
-      Y0 = mean(data[time == 1, Y0]),
-      Y1 = mean(data[time == 1, Y1])
+    surv[[iter]] <- data.table(
+      time = times[iter],
+      Y0 = mean(data[time == first_time, Y0]),
+      Y1 = mean(data[time == first_time, Y1])
     )
 
-    if (l < max_time) {
+    if (iter < num_times) {
       # shift pseudo outcome back in time one, then drop final row
       data[, `:=`(Y0 = shift(Y0, type = "lead"), Y1 = shift(Y1, type = "lead")), by = id]
-      data <- data[time <= max_time - l]
+      remaining_times <- times[seq_len(num_times - iter)]
+      data <- data[time %in% remaining_times]
 
       # Remove redundant lag variables
-      remove_redundant_lags(data, cov_histories, iter = l, final_time = max_time)
+      remove_redundant_lags(data, cov_histories, iter = iter, final_time = num_times)
+
+      # drop redundant time factor levels
+      data[, time := droplevels(time)]
+
+      # If final iteration, drop time variable (only one level)
+      if (length(unique(data$time)) == 1) {
+        data[, time := NULL]
+      }
 
       # Fit models for those at risk and uncensored
       at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
 
       # Fit outcome models for each pseudo-outcome
-      model0 <- fit_ensemble(data[at_risk], "Y0", baseline_covs, tv_covs, learners = learners)
-      model1 <- fit_ensemble(data[at_risk], "Y1", baseline_covs, tv_covs, learners = learners)
+      model0 <- fit_ensemble(data[at_risk], "Y0", time_fixed_covs, tv_covs, learners = learners)
+      model1 <- fit_ensemble(data[at_risk], "Y1", time_fixed_covs, tv_covs, learners = learners)
 
       # Print superlearner coefficients
-      print(paste0("outcome at iter ", l, ": ", paste0(names(model1$coef), " ", model1$coef)))
+      print(paste0("outcome at iter ", iter, ": ", paste0(names(model1$coef), " ", model1$coef)))
+
+      # Add time back in (dropped for final iteration)
+      if (!"time" %in% names(data)) {
+        data[, time := 1]
+      }
 
       # predict for those at risk and uncensored at previous time
       observed <- data$lag1_C == 1
@@ -152,8 +170,8 @@ smoothed_tmle <- function(
       data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
 
       # store updated predictions
-      preds[[l + 1]] <- copy(data[, .(id, time, Y0, Y1)])
-      setorder(preds[[l + 1]], id, time)
+      preds[[iter + 1]] <- copy(data[, .(id, time, Y0, Y1)])
+      setorder(preds[[iter + 1]], id, time)
     }
   }
 
@@ -169,7 +187,6 @@ smoothed_tmle <- function(
 
   # combine surv estimates across time
   result <- rbindlist(surv)
-  result[, time := seq_len(.N)]
 
   # reverse survival to risks
   result[, `:=`(Y1 = 1 - Y1, Y0 = 1 - Y0)]
@@ -180,7 +197,7 @@ smoothed_tmle <- function(
   result[, estimand := fcase(estimand == "Y0", "EYA", estimand == "Y1", "EY1", default = estimand)]
 
   # Add influence curve standard errors and meta-data
-  result <- get_IF_SEs(weights, weights, preds, max_time, result)
+  result <- get_IF_SEs(weights, preds, times, result)
   result[, `:=`(method = method, exposure = exposure_value, outcome = outcome_value)]
   result[, .(exposure, outcome, method, time, estimand, estimate, se)]
 }
@@ -214,6 +231,11 @@ pred_and_update <- function(data, outcome, model, interv = NULL, bound = 1e-6) {
       weights = weights,
       family = quasibinomial()
     )
+
+    # print intercept coefficient from updating model
+    print(paste0("update model intercept at time ", i, ": ", coef(update_mod)[1]))
+
+    # updated predictions
     updated_preds[time_i] <- predict(update_mod, newdata = time_subset, type = "response")
   }
   updated_preds
@@ -221,7 +243,7 @@ pred_and_update <- function(data, outcome, model, interv = NULL, bound = 1e-6) {
 
 estimate_g <- function(
   data,
-  baseline_covs,
+  time_fixed_covs,
   time_varying_covs,
   learners,
   truncate_threshold = 0.05
@@ -233,7 +255,7 @@ estimate_g <- function(
   A_model <- fit_ensemble(
     data[observed],
     "A",
-    baseline_covs,
+    time_fixed_covs,
     c(time_varying_covs, "A"),
     learners = learners,
     family = binomial()
@@ -251,7 +273,7 @@ estimate_g <- function(
   C_model <- fit_ensemble(
     data[observed],
     "C",
-    baseline_covs,
+    time_fixed_covs,
     c(time_varying_covs, "A"),
     learners = learners,
     family = binomial()
