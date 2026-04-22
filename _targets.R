@@ -44,7 +44,8 @@ tar_option_set(
     "earth",
     "purrr",
     "patchwork",
-    "ife"
+    "ife",
+    "mgcv"
   ),
   format = "qs",
   controller = controller,
@@ -65,21 +66,47 @@ list(
   # Simulation
   simulation_targets,
   ### REAL DATA ###
+  # Exposure vars
+  tar_target(exposure_vars, "Alc_21"),
   # merge datasets
   tar_target(joined, make_dataset()),
   # add annual indicators for dementia, cvd, cancer
   tar_target(df_events, add_event_indicators(joined)),
   # add computed alcohol variables
   tar_target(df_alc, total_weekly_alcohol(df_events)),
+  # Exclude annual visit 2 (no cognition data)
+  tar_target(
+    df_trimmed,
+    df_alc[, .SD, .SDcols = !patterns("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4")]
+  ),
+  # add indicators for cognitive impairment outcome
+  tar_target(
+    df_outcomes,
+    add_outcome_indicators(df_trimmed, max_follow_up = 11, minimum_tests_for_decline = 1)
+  ),
   # apply eligibility criteria
   tar_target(
-    df_elig,
-    df_alc[BL_Alc_Total > 16.8 & BL_Alc == 1 & !is.na(AV1_Alc_Total) & AgeAtRand <= 80]
+    df,
+    df_outcomes[
+      BL_Alc_Total > 16.8 &
+        BL_Alc == 1 &
+        AgeAtRand <= 80 &
+        AV1_Death == 0 &
+        AV1_Cind == 0 &
+        AV1_Cind_Cens == 0
+    ]
   ),
-  # Exclude annual visit 2 (no cognition data)
-  tar_target(df, df_elig[, .SD, .SDcols = !patterns("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4")]),
-  # Exposure vars
-  tar_target(exposure_vars, c("Alc_21")),
+
+  ## Descriptives
+  # missing data summary
+  tar_target(
+    missing_summary,
+    missing_data_table(df, exposure_vars, "Cind", time_fixed_covariates, time_varying_covariates)
+  ),
+  tar_target(
+    missing_summary_tex,
+    export_missing_table(missing_summary, exposure_names = exposure_vars)
+  ),
   # Time smoothed ICE g-formula
   ice_targets,
   # Time smoothed TMLE targets
