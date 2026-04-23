@@ -177,7 +177,7 @@ Follow-up commenced at the time of treatment assignment (the second wave of the 
         fill=orange!18,
         align=center,
         text width=5cm
-      ] at (1,-2.9) {Time zero. \\Participants classified into treatment strategies based on self-reported alcohol intake};
+      ] at (1,-2.9) {Start of follow-up. \\Participants classified into treatment strategies based on self-reported alcohol intake};
       \draw[thick, orange!70!black] (1,-1.5) -- (1,-0.6);
 
       \draw[thick, green!50!black, ->] (1,0.3) -- (11,0.3);
@@ -194,7 +194,7 @@ Follow-up commenced at the time of treatment assignment (the second wave of the 
 
 \subsection*{Observed data structure}
 
-We introduce notation to describe the observed data structure and our assumptions. We use capital letters to indicate random variables and lower-case letters to indicate realisations of random variables. Let \(k = 0,\ldots,K + 1\) represent annual follow-up times, with \(k = 0\) representing time zero and \(K + 1\) representing the end of follow-up (year 10 in our study). Let \(A_{k}\) denote the alcohol exposure at annual visit \(k\). For \(k > 0\), let \(L_{k}\) denote a vector of time-varying covariates, with \(L_{0}\) the baseline covariates. Let \(C_{k}\), \(D_{k}\) and \(Y_{k}\) denote censoring, death, and cognitive impairment by time \(k\), respectively. By definition, and by the inclusion criteria, \(D_{0} = Y_{0} = 0\) (i.e., participants are alive and cognitive impairment-free at time zero). We assume the temporal ordering \(L_{0} \rightarrow A_{0} \rightarrow C_{1} \rightarrow D_{1} \rightarrow Y_{1} \rightarrow L_{1} \rightarrow A_{1} \rightarrow \ldots \rightarrow Y_{K + 1}\).
+We introduce notation to describe the observed data structure and our assumptions. We use capital letters to indicate random variables and lower-case letters to indicate realisations of random variables. Let \(k = 0,\ldots,K + 1\) represent annual follow-up times, with \(k = 0\) representing time zero and \(K + 1\) representing the end of follow-up (year 10 in our study). Let \(A_{k}\) denote the alcohol exposure at annual visit \(k\). For \(k > 0\), let \(L_{k}\) denote a vector of time-varying covariates, with \(L_{0}\) the baseline covariates. For our study, these covariates include demographic (e.g., age, gender, education), socioeconomic status, health, mental health, smoking and cognition variables throughout follow-up and for the year preceding follow-up (including pre-baseline total alcohol intake). See eTable 1 for covariate definitions. Let \(C_{k}\), \(D_{k}\) and \(Y_{k}\) denote censoring, death, and cognitive impairment by time \(k\), respectively. By definition, and by the inclusion criteria, \(D_{0} = Y_{0} = 0\) (i.e., participants are alive and cognitive impairment-free at time zero). We assume the temporal ordering \(L_{0} \rightarrow A_{0} \rightarrow C_{1} \rightarrow D_{1} \rightarrow Y_{1} \rightarrow L_{1} \rightarrow A_{1} \rightarrow \ldots \rightarrow Y_{K + 1}\).
 We denote the history of a variable using overbars, e.g., \({\overline{A}}_{k} = (A_{0},\ldots,A_{k})\) and the future of a variable using underbars, e.g., \({\underline{A}}_{k} = (A_{k},\ldots,A_{K}\)). If the time index is omitted, the overbar denotes history to the final time point, e.g., \(\overline{a} = (a_{0},\ldots,a_{K})\).
 
 \subsection*{Identifying assumptions}
@@ -242,11 +242,11 @@ Our target estimand is the difference in risk of cognitive impairment by the 10\
 
 \subsubsection*{Sequential exchangeability}
 
-Informally, the sequential exchangeability assumptions that are necessary to identify the \emph{total effect}\supercite{youngCausalFrameworkClassical2020a} of a static treatment strategy are that the measured alcohol and covariate history are sufficient to control for confounding and informative censoring at all time points. This assumption is represented in the graphs in Figure 2 and Appendix 2 by the absence of any unblocked backdoor path connecting either the exposure \(A_k\) or censoring \(C_{k + 1}\) with the outcome \(Y_{k + 1}\), after accounting for the measured baseline and time-varying covariates.\supercite{pearl2009causality} For our study, these covariates include demographic (e.g., age, gender, education), socioeconomic status, health, mental health, smoking and cognition variables throughout follow-up and for the year preceding follow-up (including pre-baseline total alcohol intake). See eTable 1 for covariate definitions.
+Informally, the sequential exchangeability assumptions necessary to identify the total effect of a static treatment strategy are that the measured alcohol and covariate history are sufficient to control for confounding and informative censoring at all time points.\supercite{youngCausalFrameworkClassical2020a} This assumption is represented in the graph in Figure 2 and the extended graph in Appendix 2 by the absence of any unblocked backdoor path connecting either the exposure \(A_k\) or censoring \(C_{k + 1}\) with the outcome \(Y_{k + 1}\), after accounting for the measured covariates.\supercite{pearl2009causality}
 
-Another implication of our assumed DAG in figure 2 is that, while the sequential exchangeability assumption holds for the total effect, it does not hold for the controlled direct effect. This is because, for the controlled direct effect, death is treated as a form of censoring and $D_{k+1}$ is dependent on $Y_{k+1}$ (via $U_D$) in the graph.\supercite{youngCausalFrameworkClassical2020a} In appendix 2, we discuss implications of our assumed DAG for the identifiability of certain other treatment strategies, including those that depend on evolving covariates and/or the natural value of treatment.\supercite{diazNonparametricCausalEffects2023,sarvetNaturalValueTreatment2025,youngIdentificationEstimationApproximation2014}
+An implication of our assumed DAG in figure 2 is that, while the sequential exchangeability assumption holds for the total effect, it does not hold for the controlled direct effect. This is because, for the controlled direct effect, death is treated as a form of censoring. The dependence of $Y_{k+1}$ on $D_{k+1}$ (via $U_D$) in the graph therefore indicates bias due to informative censoring.\supercite{youngCausalFrameworkClassical2020a} In appendix 2, we discuss other implications of our assumed DAG, particularly for the identifiability of treatment strategies that depend on evolving covariates and/or the natural value of treatment.\supercite{diazNonparametricCausalEffects2023,sarvetNaturalValueTreatment2025,youngIdentificationEstimationApproximation2014}
 
-Two plausible alternative causal models that would lead to violations of this sequential exchangeability assumption are depicted in Figure 3 and described below.
+While our assumed DAG in Figure 2 implies sequential exchangeability for the total effect, some of the assumptions it imposes are questionnable. Indeed, there are two plausible alternative causal models, depicted in Figure 3 and described below, under which sequential exchangeability would not hold.
 
 \begin{samepage}
   \textbf{Figure 3.} Alternative causal models
@@ -313,35 +313,33 @@ Two plausible alternative causal models that would lead to violations of this se
 \end{samepage}
 
 \textit{Reverse causation.} Figure 3A extends Figure 2 to allow for \(U_{D}\) (unmeasured preclinical
-neuropathology due to Alzheimer's disease) to influence alcohol intake \(A_{k}\). This ``reverse causation'' confounding bias, highlighted in red, has been suggested to underlie the apparent discrepancies between MR and traditional observational studies of alcohol and dementia.\supercite{topiwalaAlcoholUseRisk2026}
+neuropathology due to Alzheimer's disease) to influence alcohol intake \(A_{k}\). This additional path would result in a ``reverse causation'' confounding bias, a bias that has been suggested to underlie the apparent discrepancies between MR and traditional observational studies of alcohol and dementia.\supercite{topiwalaAlcoholUseRisk2026}
 
-\textit{Bias due to pre-study alcohol intake.} Figure 3B additionally includes \(U_{A}\) (representing unmeasured heavy alcohol intake in midlife) and paths from \(U_{A}\) into selection \(S_{0}\) and exposure \(A_{k}\). These additional paths introduce selection bias due to conditioning on the collider, \(S_{0}\). intuitively, if those with heavy alcohol intake in midlife were more likely to die or develop cognitive impairment before the study began, then the ones who survived and were eligible for inclusion in the sample are an especially ``robust'' subgroup (i.e., they will tend to have low latent susceptibility, \(U_{D}\)). The heavy drinkers in the study will be overrepresented for robust individuals and the estimated effects of alcohol reduction will be biased towards harm (or, equivalently, heavier drinking will appear protective), an apparently paradoxical finding often reported in studies of older people.\supercite{strandbergAlcoholConsumptionMidlife2018,shimizuAlcoholConsumptionMidlife2023} Studies using prevalent exposure designs are especially vulnerable to this form of bias.\supercite{cribbMovingPrevalentExposure2025a,hernanCommentaryCigaretteSmoking2008} In our study, we attempt to address this by adjusting for $U_{A}$. Specifically, by i) restricting the sample to only include heavy drinkers before baseline and ii) adjusting for alcohol intake measured one year before baseline, though this would not completely account for midlife drinking patterns.
+\textit{Bias due to pre-study alcohol intake.} Figure 3B additionally includes \(U_{A}\) (representing unmeasured heavy alcohol intake in midlife) and paths from \(U_{A}\) into selection \(S_{0}\) and exposure \(A_{k}\). These additional paths introduce selection bias due to conditioning on the collider, \(S_{0}\). intuitively, if those with heavy alcohol intake in midlife were more likely to die or develop cognitive impairment before the study began, then the ones who survived and were eligible for inclusion in the sample are an especially ``robust'' subgroup (i.e., they will tend to have low latent susceptibility, \(U_{D}\)). The heavy drinkers in the study will be overrepresented for robust individuals and the estimated effects of alcohol reduction will be biased towards harm (or, equivalently, heavier drinking will appear protective), an apparently paradoxical finding often reported in studies of older people.\supercite{strandbergAlcoholConsumptionMidlife2018,shimizuAlcoholConsumptionMidlife2023} Studies using prevalent exposure designs are especially vulnerable to this form of bias.\supercite{cribbMovingPrevalentExposure2025a,hernanCommentaryCigaretteSmoking2008} In our study, we attempt to address this by adjusting for $U_{A}$, specifically, by i) restricting the sample to only include heavy drinkers before baseline and ii) adjusting for alcohol intake measured one year before baseline. Neither adjustment would completely account for midlife drinking patterns.
 
 \subsubsection*{Sequential positivity}
 
-Informally, the sequential positivity assumption is that, at all time points, every subgroup of participants that is event free and uncensored has a positive probability of receiving the exposure.\supercite{youngCausalFrameworkClassical2020a} An equivalent assumption is required for remaining uncensored.
+Informally, the sequential positivity requires that, at all time points, every subgroup of participants that is event free and uncensored has a positive probability of receiving the exposure and remaining uncensored.\supercite{youngCausalFrameworkClassical2020a}
 
 \subsubsection*{Sequential consistency}
 
 The consistency assumption is that for an individual with exposure history \({\overline{A}}_{k} = {\overline{a}}_{k}\) and \({\overline{C}}_{k} = 0\), their observed outcome \(Y_{k}\) is equal to their potential outcome \(Y_{k}^{\overline{a},\overline{c} = 0}\). A requirement for consistency is that the intervention \(\overline{a}\) is characterised with sufficiently little ambiguity so as to uniquely determine the outcome.\supercite{hernanDoesWaterKill2016} This is unlikely to be true in our study. There are many possible ``versions'' of the alcohol reduction strategy, some of which could plausibly lead to different cognitive impairment outcomes. For example, one version of the $\leq$21 drinks per typical week strategy could be ``every week throughout follow-up, consume 15 drinks in a single day and none on any other days,'' and another could be ``every week throughout follow-up, consume two drinks per day''. The type of alcoholic drink (e.g., red wine, beer) could also be important. Given this ambiguity, the effect of the guideline-based alcohol strategy is not well-defined: it depends on the precise version of the strategy that is implemented.
 
-Nevertheless, it is still possible to identify our causal estimand even despite this vagueness under an expanded consistency condition and an additional assumption that sequential exchangeability also holds for the \emph{version} of alcohol exposure.\supercite{vanderweeleCausalInferenceMultiple2013a,hernanCompoundTreatmentsTransportability2011} The causal estimand also retains a meaningful interpretation: specifically, the risk under intervention is interpreted as the cognitive impairment risk had all participants followed the guideline-based alcohol strategy, with the precise version of that strategy drawn from the distribution of those versions in the study population.\supercite{vanderweeleCausalInferenceMultiple2013a} We return to the implications of this point in the Discussion.
+Nevertheless, it is still possible to identify our causal estimand even despite this vagueness under an expanded consistency condition and an additional assumption that sequential exchangeability also holds for the \emph{version} of alcohol exposure.\supercite{vanderweeleCausalInferenceMultiple2013a,hernanCompoundTreatmentsTransportability2011} The risk under the intervention also retains a meaningful interpretation: specifically, it represents the cognitive impairment risk had all participants followed the guideline-based alcohol strategy, with the precise version of that strategy drawn from the distribution of those versions in the study population.\supercite{vanderweeleCausalInferenceMultiple2013a} We return to the implications of this point in the Discussion.
 
-\subsubsection*{Missing data}
+\subsubsection*{Missing data and measurement error}
 
-In our observational data, there is some missing data (typically a small proportion) in the exposure and covariates at each time point of follow-up. This missing data is summarised in Table A1. Due to the presence of this missing data, further assumptions are required for our estimand to be recoverable (i.e., identifiable from the observed data alone). To examine these assumptions, we extend the directed acyclic graph to include indicators for missingness to examine these assumptions. In short, under our assumed m-DAG, which assumes that neither the exposure nor the covariates are causes of their own missingness (i.e., an individuals true alcohol intake does not influence their decision to complete the alcohol questionnaire, for example), our causal estimand is recoverable using complete cases alone. We examine these assumptions in sensitivity analyses. See Appendix X for details.
+In our observational data, there is some missing data (typically a small proportion) in the exposure and covariates at each time point of follow-up. This missing data is summarised in Table A1. A larger proportion are missing for the cognitive test scores due to the semi-annual measurement. Given the presence of this missing data, further assumptions are required for our estimand to be recoverable (i.e., identifiable from the observed data alone). These assumptions are described and examined using a missingness directed acyclic graph in Appendix 3 (CITE). Assumptions concerning measurement error are described in Appendix 4.
 
 \subsection*{Statistical estimation}
 
 \subsubsection*{Multiple imputation}
 
-Though our assumed m-DAG indicates that our estimand is recoverable using a complete case analysis, we used multiple imputation to handle missing data in the exposures and covariates. We chose this because, for many of the covariates, some data was missing intermittently throughout follow-up (e.g., a depression questionnaire was not completed at the fourth follow-up visit) which meant that very few participants had complete data across follow-up. For the primary analysis, we used the fully conditional specification approach to impute missing data, using classification and regression trees for fitting the imputation models. Using such a flexible algorithm for fitting the imputation models helps to ensure compatibility between the imputation and analysis models, which includes interactions and non-linear terms.
+We used multiple imputation (MI) to handle missing data in the exposures and covariates. We chose to use MI because, for many of the covariates, data were missing intermittently throughout follow-up, which meant that very few participants had complete data across follow-up. For the primary analysis, we used the fully conditional specification approach to impute missing data, using classification and regression trees for fitting the imputation models (CITE). Using such a flexible algorithm for fitting the imputation models helps to ensure compatibility between the imputation and analysis models, which includes interactions and non-linear terms.
 
 \subsubsection*{Causal effect estimation}
 
-To estimate causal effects in the presence of time-varying confounding, we used two approaches: the iterative conditional expectation (ICE) implementation of the parametric g-formula and targeted maximum likelihood estimation (TMLE). The estimation algorithm for the ICE g-formula involves fitting models for the outcome at each time point, starting from the end of follow-up and iterating backwards towards time zero. The algorithm is described in the first column of Table 2.
-
-TMLE is a doubly robust estimation approach that extends the ICE g-formula implementation by additionally fitting models for the probability of treatment and censoring at each time point and using these to ``update'' the initial outcome models. The estimation algorithm for TMLE is described in the second column of Table 2. TMLE has certain advantages over the ICE g-formula. First, as it is a doubly robust estimator, it has great robustness to model misspecification. Second, TMLE has the property of rate double robustness, a proprty that allows for valid inference when using flexible machine learning based approaches for fitting the outcome, treatment, and censoring (``nuissance'') models. Here, we use SuperLearner, a stacking algorithm for combining the predictions of multiple machine learning models into an optimally weighted average, for fitting these nuissance models. Finally, TMLE allows for inference based on the efficient influence function and consequently does not require bootstrapping for confidence intervals.
+To estimate causal effects in the presence of time-varying confounding, we used targeted maximum likelihood estimation (TMLE). TMLE is a doubly robust estimation approach that extends the ICE g-formula implementation by additionally fitting models for the probability of treatment and censoring at each time point and using these to ``update'' the initial outcome models. The estimation algorithm for TMLE is described in the second column of Table 2. TMLE has certain advantages over the ICE g-formula. First, as it is a doubly robust estimator, it has great robustness to model misspecification. Second, TMLE has the property of rate double robustness, a proprty that allows for valid inference when using flexible machine learning based approaches for fitting the outcome, treatment, and censoring (``nuissance'') models. Here, we use SuperLearner, a stacking algorithm for combining the predictions of multiple machine learning models into an optimally weighted average, for fitting these nuissance models. Finally, TMLE allows for inference based on the efficient influence function and consequently does not require bootstrapping for confidence intervals.
 
 For both approaches, pooling over time was used for fitting nuissance models. That is, we fitted the nuissance models in datasets that were in "long" or person-period format for fitting these models.
 
@@ -350,10 +348,18 @@ For both approaches, pooling over time was used for fitting nuissance models. Th
 
 \subsubsection*{Missing data}
 
+We perform the following to assess sensitivity to missing data and imputation modelling assumptions:
+
+\begin{itemize}
+  \item
+        Delta-adjustment for alcohol intake: for participants with missing alcohol intake data,we add a constant to the imputed alcohol intake values to allow those not completing the questionnaire may have systematically higher alcohol intake than others.
+  \item
+        Predictive mean matching as an alternative imputation model method
+\end{itemize}
+
 \subsubsection*{Other sensitivity analyses}
 
-We perform the following to assess sensitivity to identifiability and
-modelling assumptions:
+We perform the following to assess sensitivity to identifying and modelling assumptions:
 
 \begin{itemize}
   \item
@@ -362,11 +368,23 @@ modelling assumptions:
         Negative outcome control: grip strength
   \item
         Positive outcome control: Liver disease
+  \item
+        ICE g-formula
 \end{itemize}
 
 \section*{Results}
-
 \label{sec:results}
+
+A flow diagram for selection of participants into the sample is displayed in Figure 2. At the start of follow-up, there were X participants classified into the guideline-based alcohol consumption strategy and Y participants who were not. There were X participants who adhered to the guideline-based alcohol strategy throughout follow-up. The characteristics of the study sample are described in Table 3. Over an average follow-up of X years, there were Y cases of cognitive impairment and Z cases of death in those who classified into the guideline-based alcohol strategy at baseline and Y and Z in those who were not.
+
+\subsection*{Causal effect estimates}
+
+Estimated cognitive impairment risks under adherence to the guideline-based alcohol strategy and under no intervention are displayed in Figure X. After 10 years of follow-up, the estimated risks were X\% and Y\%, respectively, with a risk difference and risk ratio of X\% and Y\%.
+
+\subsection*{Sensitivity analyses}
+
+
+
 
 \section*{Discussion}
 
