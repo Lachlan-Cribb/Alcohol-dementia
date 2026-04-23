@@ -31,7 +31,8 @@ create_lags <- function(data, vars, fill) {
 gen_history <- function(data, hist_spec, id_col = "id", time_col = "time") {
   setorderv(data, c(id_col, time_col))
 
-  # For certain covariates, represent the raw long-format value using the prior visit.
+  # For certain covariates, represent the raw long-format value using the prior visit
+  # For covariates that may be affected by treatment at same visit
   lags_only_covs <- character(0)
   if (!is.null(hist_spec$lags_only)) {
     lags_only_covs <- intersect(hist_spec$lags_only, names(data))
@@ -54,16 +55,6 @@ gen_history <- function(data, hist_spec, id_col = "id", time_col = "time") {
         (paste0("lag", 1:n_lags, "_", cov)) := shift(get(cov), n = 1:n_lags, fill = 0),
         by = id_col
       ]
-    }
-  }
-
-  # Create cumsum variables
-  if (!is.null(hist_spec$cumsum)) {
-    for (cov in hist_spec$cumsum) {
-      if (cov %in% names(data)) {
-        new_name <- paste0("cumsum_", cov)
-        data[, (new_name) := cumsum(get(cov)), by = id_col]
-      }
     }
   }
 
