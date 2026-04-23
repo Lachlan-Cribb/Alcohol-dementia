@@ -264,7 +264,6 @@ estimate_g <- function(
   # dataset for prediction (same column order as superlearner fit)
   sl_newdata <- as.data.frame(data[observed][, A_model$varNames, with = FALSE])
   data[observed, prob_A := predict(A_model, newdata = sl_newdata, onlySL = TRUE)$pred]
-  data[observed, prob_A := pmin(pmax(prob_A, truncate_threshold), 1 - truncate_threshold)]
 
   # print superlearner coefficients
   print(paste0("treatment fit: ", paste0(names(A_model$coef), " ", A_model$coef)))
@@ -282,7 +281,6 @@ estimate_g <- function(
   # dataset for prediction (same column order as superlearner fit)
   sl_newdata <- as.data.frame(data[observed][, C_model$varNames, with = FALSE])
   data[observed, prob_C := predict(C_model, newdata = sl_newdata, onlySL = TRUE)$pred]
-  data[observed, prob_C := pmin(pmax(prob_C, truncate_threshold), 1 - truncate_threshold)]
 
   # Compute weights and truncate at specified threshold
   data[, w_C := pmin(cumprod(C / prob_C), 1 / truncate_threshold), by = id]

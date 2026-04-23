@@ -35,8 +35,7 @@ ipw <- function(
     time_varying_covs = time_varying_covs,
     at_risk_conditional = FALSE,
     skip_AV2 = skip_AV2,
-    shift_events_forward_one = shift_events_forward_one,
-    has_competing_events = TRUE
+    shift_events_forward_one = shift_events_forward_one
   )
 
   # final time point
@@ -58,6 +57,9 @@ ipw <- function(
   # predictors for treatment and outcome models
   # current A is excluded when fitting treatment
   tv_covs <- c(time_varying_covs, "A")
+
+  # Remove pre-baseline rows from dataset
+  data <- data[time >= 1]
 
   ## First estimate propensity scores from pooled over time dataset
   data <- estimate_weights(data, time_fixed_covs, tv_covs, learners = learners)
@@ -136,7 +138,6 @@ estimate_weights <- function(
   # dataset for prediction (same column order as superlearner fit)
   sl_newdata <- as.data.frame(data[observed][, A_model$varNames, with = FALSE])
   data[observed, prob_A := predict(A_model, newdata = sl_newdata, onlySL = TRUE)$pred]
-  data[observed, prob_A := pmin(pmax(prob_A, truncate_threshold), 1 - truncate_threshold)]
 
   # Censoring model: P(C_k = 1 | k, Abar, Lbar)
   C_model <- fit_ensemble(
@@ -151,7 +152,6 @@ estimate_weights <- function(
   # dataset for prediction (same column order as superlearner fit)
   sl_newdata <- as.data.frame(data[observed][, C_model$varNames, with = FALSE])
   data[observed, prob_C := predict(C_model, newdata = sl_newdata, onlySL = TRUE)$pred]
-  data[observed, prob_C := pmin(pmax(prob_C, truncate_threshold), 1 - truncate_threshold)]
 
   # Compute weights and truncate at specified threshold
   data[, w_C := pmin(cumprod(C / prob_C), 1 / truncate_threshold), by = id]
