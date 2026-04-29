@@ -1,7 +1,0 @@
-\babel@toc {american}{}\relax 
-\babel@toc {american}{}\relax 
-\contentsline {section}{\numberline {1}Dementia diagnosis in ASPREE}{2}{section.1}%
-\contentsline {section}{\numberline {2}Directed acyclic graph for two time points}{3}{section.2}%
-\contentsline {section}{\numberline {3}Missingness directed acyclic graph and examining recoverability}{3}{section.3}%
-\contentsline {section}{\numberline {4}eTable 1: Covariate definitions}{4}{section.4}%
-\contentsline {section}{\numberline {5}eTable 2: Missing data summary}{6}{section.5}%
