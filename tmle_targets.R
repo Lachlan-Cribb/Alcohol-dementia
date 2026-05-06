@@ -58,7 +58,10 @@ tmle_targets <- list(
   tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
   tar_target(smoothed_tmle_SL_summary, pool_rubin(smoothed_tmle_SL_estimates)),
 
-  ## Sensitivity analysis with additional lags
+  # risk plot
+  tar_target(risk_plot, plot_risks(smoothed_tmle_SL_summary)),
+
+  ## Sensitivity analysis with different time-ordering assumption
   tar_target(
     smoothed_tmle_estimates_sens1,
     smoothed_tmle(
