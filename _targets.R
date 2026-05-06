@@ -107,10 +107,11 @@ list(
     missing_summary_tex,
     export_missing_table(missing_summary, exposure_names = exposure_vars)
   ),
+  # Alcohol histogram
+  tar_target(alcohol_hist, alcohol_histogram(df)),
+
   # Time smoothed ICE g-formula
   ice_targets,
   # Time smoothed TMLE targets
-  tmle_targets,
-  # risk plot
-  tar_target(risk_plot, plot_risks(smoothed_ice_summary, smoothed_tmle_SL_summary))
+  tmle_targets
 )

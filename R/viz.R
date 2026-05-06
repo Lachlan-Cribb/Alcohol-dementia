@@ -1,23 +1,44 @@
-plot_risks <- function(gcomp_estimates, tmle_estimates) {
-  setnames(tmle_estimates, c("conf_low", "conf_high"), c("lower", "upper"))
-  tmle_estimates <- tmle_estimates[, .SD, .SDcols = unique(names(tmle_estimates))]
-  tmle_estimates <- tmle_estimates[, !"method"]
-  gcomp_estimates <- gcomp_estimates[, !c("df", "se")]
-  risks <- rbindlist(
-    list(`ICE g-formula` = gcomp_estimates, `TMLE` = tmle_estimates),
-    idcol = "Estimator"
+alcohol_histogram <- function(data) {
+  # convert alcohol to UK standard units
+  data[, AV1_Alc_Total := AV1_Alc_Total * 1.25]
+
+  # filter to < 99th percentile
+  data <- data[AV1_Alc_Total < quantile(AV1_Alc_Total, 0.99, na.rm = T)]
+  plot <- ggplot(
+    data,
+    aes(x = AV1_Alc_Total, fill = as.factor(AV1_Alc_21), colour = as.factor(AV1_Alc_21))
+  ) +
+    geom_histogram() +
+    bayesplot::theme_default() +
+    labs(
+      colour = "<
+    21 UK standard drinks per week",
+      fill = "<21 UK standard drinks per week",
+      y = "Count",
+      x = "Total reported UK standard drinks per week"
+    )
+
+  ggsave(
+    "plots/histogram.png",
+    plot,
+    device = "png",
+    width = 8,
+    height = 8,
+    bg = "white"
   )
-  risks[, time := ifelse(time > 1, time + 1, time)]
-  # remove redundant no intervention risks
-  risks <- risks[!(exposure == "Alc_14" & estimand == "EYA")]
+}
+
+plot_risks <- function(risk_estimates) {
+  setnames(risk_estimates, c("conf_low", "conf_high"), c("lower", "upper"))
+  risk_estimates <- risk_estimates[, .SD, .SDcols = unique(names(risk_estimates))]
+  risk_estimates <- risk_estimates[, !"method"]
+  risks <- risk_estimates
   risks <- risks[!estimand == "RR"]
   # set labels
   risks[,
     strategy := fcase(
       exposure == "Alc_21" & estimand == "EY1",
-      "≤ 21 standard drinks per week",
-      exposure == "Alc_14" & estimand == "EY1",
-      "≤ 14 standard drinks per week",
+      "≤ 21 UK standard drinks per week",
       default = "No intervention"
     )
   ]
@@ -26,8 +47,7 @@ plot_risks <- function(gcomp_estimates, tmle_estimates) {
       strategy,
       levels = c(
         "No intervention",
-        "≤ 21 standard drinks per week",
-        "≤ 14 standard drinks per week"
+        "≤ 21 UK standard drinks per week"
       )
     )
   ]
@@ -48,12 +68,11 @@ plot_risks <- function(gcomp_estimates, tmle_estimates) {
       colour = "Strategy",
       fill = "Strategy"
     ) +
-    facet_wrap(~Estimator) +
     scale_color_manual(
-      values = c("#4D4D4D", "#0072b5", "#bc3c29")
+      values = c("#4D4D4D", "#0072b5")
     ) +
     scale_fill_manual(
-      values = c("white", "#0072b5", "#bc3c29")
+      values = c("#4D4D4D", "#0072b5")
     ) +
     theme_bw() +
     theme(
@@ -71,7 +90,7 @@ plot_risks <- function(gcomp_estimates, tmle_estimates) {
     "plots/risks.png",
     plot,
     device = "png",
-    width = 12,
+    width = 8,
     height = 8,
     bg = "white"
   )

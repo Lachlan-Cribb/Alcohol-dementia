@@ -36,4 +36,5 @@ AJE_style_guide.md
 notes.txt
 .codex
 scraps*
-tests//manuscript/
+tests/
+manuscript/
