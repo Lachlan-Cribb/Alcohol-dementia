@@ -348,9 +348,13 @@ make_dataset <- function() {
   ## Elevated glucose
   path <- fread(file.path(data_dir, "SectionB4_LongitudinalPathology_XT06_v2.csv"))
   path <- path[, .SD, .SDcols = patterns("shared_monash_id|BL_Glc_mmolL|^AV(10|[1-9])_Glc_mmolL$")]
-  cols <- names(path)[-1]
-  path[, (cols) := lapply(.SD, \(x) x >= 7), .SDcols = cols]
-  setnames(path, cols, sub("Glc_mmolL", "Elev_Glucose", cols))
+  glc_cols <- names(path)[-1]
+  elev_glc_cols <- sub("Glc_mmolL", "Elev_Glucose", glc_cols)
+  path[
+    ,
+    (elev_glc_cols) := lapply(.SD, \(x) fifelse(x >= 7, 1L, 0L, na = NA_integer_)),
+    .SDcols = glc_cols
+  ]
 
   diab <- merge(diab_med, path, by = "shared_monash_id", all = TRUE)
   diab[,
@@ -384,7 +388,7 @@ make_dataset <- function() {
     ]
   }
 
-  diab <- diab[, .SD, .SDcols = patterns("shared_monash_id|_Diabetes$")]
+  diab <- diab[, .SD, .SDcols = patterns("shared_monash_id|_Glc_mmolL$|_DiabMed$|_Diabetes$")]
 
   ### eGFR and LDL ###
   path <- fread(file.path(data_dir, "SectionB4_LongitudinalPathology_XT06_v2.csv"))

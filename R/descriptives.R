@@ -3,17 +3,19 @@ pretty_covariate_name <- function(covariate) {
     AgeAtRand = "Age",
     Gender = "Sex",
     Edu = "Education",
+    SmHisCurrent = "Current smoker",
     BL_SmHisFormer = "Former smoker",
     BL_Alc_Total = "Pre-baseline alcohol intake (g/week)",
     Pt_Cr = "Country",
-    BL_LDL_mmolL = "LDL cholesterol (mmol/L)",
+    Glc_mmolL = "Glucose (mmol/L)",
+    BL_LDL_mmolL = "LDL (mmol/L)",
     BL_SES = "Socioeconomic status",
     BL_Parent_Dementia = "Parental dementia history",
     Cancer = "Cancer",
     CVD_protocol = "Cardiovascular disease",
     Diabetes = "Diabetes",
     Live_Alone = "Lives alone",
-    SmkStatus = "Smoking status",
+    SmkStatus = "Current smoker",
     NMeds = "Number of medications",
     SBP_Mean = "Systolic blood pressure",
     BMI = "Body mass index",
@@ -30,12 +32,70 @@ pretty_covariate_name <- function(covariate) {
     Alc_21 = "Alcohol intake $\\leq$ 168 g/week"
   )
 
-  label <- labels[[covariate]]
-  if (is.null(label)) {
+  label <- unname(labels[covariate])
+  if (is.na(label)) {
+    covariate <- sub("^(BL|AV[0-9]+)_", "", covariate)
+    label <- unname(labels[covariate])
+  }
+
+  if (is.na(label)) {
     return(gsub("_", " ", covariate, fixed = TRUE))
   }
 
   label
+}
+
+# Baseline demo table
+baseline_demo_table <- function(
+  data,
+  baseline_covariates = c(
+    "AgeAtRand",
+    "Gender",
+    "Edu",
+    "BL_Alc_Total",
+    "BL_SmHisFormer",
+    "AV1_SmkStatus",
+    "Pt_Cr",
+    "AV1_Diabetes",
+    "AV1_Glc_mmolL",
+    "AV1_SBP_Mean",
+    "AV1_eGFR_CKD",
+    "AV1_BMI",
+    "AV1_CesdOverall",
+    "AV1_MMSE",
+    "AV1_Frailty_DAI50"
+  ),
+  group_by = "AV1_Alc_21"
+) {
+  # set country to factor with two levels
+  data[, Country := ifelse(Country == 1, "Australia", "United States")]
+
+  # Prepare labels
+  baseline_covariates <- unique(baseline_covariates)
+  table_vars <- unique(c(group_by, baseline_covariates))
+  baseline_data <- as.data.frame(data[, table_vars, with = FALSE])
+
+  baseline_data[[group_by]] <- factor(
+    baseline_data[[group_by]],
+    levels = c(1, 0),
+    labels = c(
+      "Initiators (<= 21 UK standard drinks/week)",
+      "Non-initiators (> 21 UK standard drinks/week)"
+    )
+  )
+
+  covariate_labels <- setNames(
+    lapply(baseline_covariates, pretty_covariate_name),
+    baseline_covariates
+  )
+
+  tbl_summary(
+    data = baseline_data,
+    by = all_of(group_by),
+    include = all_of(baseline_covariates),
+    label = covariate_labels,
+    missing = "no"
+  )
 }
 
 # Missingness summary for baseline and longitudinal covariates

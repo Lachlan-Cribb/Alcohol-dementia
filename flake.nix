@@ -83,6 +83,7 @@
               xgboost
               patchwork
               mgcv
+              gtsummary
             ]);
         };
       }
