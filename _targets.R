@@ -64,7 +64,7 @@ source("tmle_targets.R")
 
 list(
   # Simulation
-  simulation_targets,
+  #simulation_targets,
   ### REAL DATA ###
   # Exposure vars
   tar_target(exposure_vars, "Alc_21"),
@@ -111,6 +111,21 @@ list(
   tar_target(baseline_demos, baseline_demo_table(df)),
   # Alcohol histogram
   tar_target(alcohol_hist, alcohol_histogram(df)),
+  # impute missing covariates and exposure values
+  tar_rep(
+    df_imp,
+    impute(
+      data = df,
+      exposures = exposures,
+      time_fixed_covs = time_fixed_covariates,
+      covs = time_varying_covariates,
+      m = 1,
+      iter = 10,
+      method = "cart"
+    ),
+    batches = 10,
+    reps = 1
+  ),
   # Time smoothed TMLE targets
   tmle_targets
 )
