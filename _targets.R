@@ -45,7 +45,8 @@ tar_option_set(
     "purrr",
     "patchwork",
     "ife",
-    "mgcv"
+    "mgcv",
+    "gtsummary"
   ),
   format = "qs",
   controller = controller,
@@ -57,7 +58,6 @@ tar_source()
 
 # source target modules
 source("simulation_targets.R")
-source("ice_targets.R")
 source("tmle_targets.R")
 
 # Analysis pipeline
@@ -107,11 +107,10 @@ list(
     missing_summary_tex,
     export_missing_table(missing_summary, exposure_names = exposure_vars)
   ),
+  # Baseline demographics table
+  tar_target(baseline_demos, baseline_demo_table(df)),
   # Alcohol histogram
   tar_target(alcohol_hist, alcohol_histogram(df)),
-
-  # Time smoothed ICE g-formula
-  ice_targets,
   # Time smoothed TMLE targets
   tmle_targets
 )
