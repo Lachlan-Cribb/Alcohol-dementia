@@ -195,16 +195,21 @@ plot_weight_histograms <- function(
     variable.name = "weight_type",
     value.name = "weight"
   )
-  plot_data <- plot_data[is.finite(weight)]
+  plot_data <- plot_data[is.finite(weight) & weight > 0]
   plot_data[,
     weight_type := fcase(
       weight_type == "w_C",
-      "Censoring weights",
+      "Censoring",
       weight_type == "w_AC",
-      "Treatment and censoring weights",
+      "Treatment +\ncensoring",
       default = weight_type
     )
   ]
+  plot_data[,
+    weight_type := factor(weight_type, levels = c("Censoring", "Treatment +\ncensoring"))
+  ]
+  time_levels <- sort(unique(plot_data$time))
+  plot_data[, time_label := factor(paste("Year", time), levels = paste("Year", time_levels))]
 
   weight_cap <- 1 / truncate_threshold
 
@@ -213,7 +218,8 @@ plot_weight_histograms <- function(
       aes(y = after_stat(density)),
       bins = bins,
       fill = "#0072b5",
-      colour = "white"
+      colour = "white",
+      linewidth = 0.15
     ) +
     geom_vline(
       xintercept = weight_cap,
@@ -221,25 +227,47 @@ plot_weight_histograms <- function(
       linetype = "dashed",
       linewidth = 0.6
     ) +
-    facet_grid(weight_type ~ time, scales = "free_y") +
-    labs(
-      x = "Estimated cumulative weight",
-      y = "Density",
-      caption = paste0("Dashed line marks truncation threshold: ", weight_cap)
+    facet_grid(time_label ~ weight_type, scales = "free_y", switch = "y") +
+    scale_x_continuous(
+      breaks = c(0, 5, 10, 15, weight_cap),
+      expand = expansion(mult = c(0.01, 0.03))
     ) +
-    theme_bw() +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
+    coord_cartesian(xlim = c(0, weight_cap)) +
+    labs(
+      x = "Non-zero cumulative weights",
+      y = "Density"
+    ) +
+    theme_bw(base_family = "Times", base_size = 11) +
     theme(
-      text = element_text(family = "Times", size = 18),
+      axis.title = element_text(size = 12),
+      axis.title.x = element_text(margin = margin(t = 8)),
+      axis.title.y = element_text(margin = margin(r = 8)),
+      axis.text = element_text(colour = "#333333", size = 9),
+      panel.grid.major = element_line(colour = "#E6E6E6", linewidth = 0.25),
       strip.background = element_blank(),
-      panel.grid.minor = element_blank()
+      strip.placement = "outside",
+      strip.text = element_text(face = "bold", size = 10),
+      strip.text.y.left = element_text(
+        angle = 0,
+        hjust = 1,
+        lineheight = 0.95,
+        margin = margin(r = 6)
+      ),
+      panel.grid.minor = element_blank(),
+      panel.spacing.x = grid::unit(0.35, "lines"),
+      panel.spacing.y = grid::unit(0.45, "lines"),
+      plot.caption = element_text(size = 10, hjust = 1, margin = margin(t = 6)),
+      plot.margin = margin(8, 12, 8, 12)
     )
 
   ggsave(
     here("plots", plot_name),
     plot,
     device = "png",
-    width = 12,
-    height = 6,
+    width = 10,
+    height = 12,
+    dpi = 320,
     bg = "white"
   )
 
