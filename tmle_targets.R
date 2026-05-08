@@ -29,6 +29,10 @@ tmle_targets <- list(
     smoothed_tmle_output$weights,
     pattern = map(smoothed_tmle_output)
   ),
+  tar_target(
+    smoothed_tmle_weight_histograms,
+    plot_weight_histograms(smoothed_tmle_weights, "smoothed-tmle-weight-histograms.png")
+  ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
 
@@ -59,11 +63,6 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_estimates_sens1,
     smoothed_tmle_output_sens1$estimates,
-    pattern = map(smoothed_tmle_output_sens1)
-  ),
-  tar_target(
-    smoothed_tmle_weights_sens1,
-    smoothed_tmle_output_sens1$weights,
     pattern = map(smoothed_tmle_output_sens1)
   ),
   # Pool estimates using Rubin's rules
@@ -164,11 +163,6 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_estimates_pmm,
     smoothed_tmle_output_pmm$estimates,
-    pattern = map(smoothed_tmle_output_pmm)
-  ),
-  tar_target(
-    smoothed_tmle_weights_pmm,
-    smoothed_tmle_output_pmm$weights,
     pattern = map(smoothed_tmle_output_pmm)
   ),
   tar_target(smoothed_tmle_summary_pmm, pool_rubin(smoothed_tmle_estimates_pmm))
