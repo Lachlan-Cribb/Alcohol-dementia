@@ -8,9 +8,6 @@ sim_cov_histories <- list(
 )
 
 #### real data params ####
-## bootstrapping
-n_boot_samples <- 250
-
 ## variables
 exposures <- c(
   "Alc_21"
@@ -55,7 +52,7 @@ time_points <- 9
 
 cov_histories <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, time_points - 1),
+  lags = c(2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, time_points - 1),
   cumavg = c(
     "NMeds",
     "SBP_Mean",
@@ -77,7 +74,7 @@ cov_histories <- list(
 
 cov_histories_sens1 <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, time_points - 1),
+  lags = c(2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, time_points - 1),
   lags_only = c(
     "NMeds",
     "SBP_Mean",
