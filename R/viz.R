@@ -1,19 +1,28 @@
 alcohol_histogram <- function(data) {
+  # long format
+  alc_cols <- paste0("AV", 1:10, "_Alc_Total")
+  data <- melt(
+    data,
+    measure.vars = alc_cols,
+    value.name = "Alc_Total",
+    variable.name = "Time",
+    variable.factor = FALSE
+  )
+  data[, Time := factor(Time, levels = alc_cols, labels = paste("Year", seq_along(alc_cols)))]
+
   # convert alcohol to UK standard units
-  data[, AV1_Alc_Total := AV1_Alc_Total * 1.25]
+  data[, Alc_Total := Alc_Total * 1.25]
 
   # filter to < 99th percentile
-  data <- data[AV1_Alc_Total < quantile(AV1_Alc_Total, 0.99, na.rm = T)]
+  data <- data[Alc_Total < quantile(Alc_Total, 0.99, na.rm = TRUE)]
   plot <- ggplot(
     data,
-    aes(x = AV1_Alc_Total, fill = as.factor(AV1_Alc_21), colour = as.factor(AV1_Alc_21))
+    aes(x = Alc_Total)
   ) +
-    geom_histogram() +
+    geom_histogram(binwidth = 2.5, boundary = 0, fill = "#4D4D4D", colour = "white") +
+    facet_wrap(~Time, ncol = 5, axes = "all_x") +
     bayesplot::theme_default() +
     labs(
-      colour = "<
-    21 UK standard drinks per week",
-      fill = "<21 UK standard drinks per week",
       y = "Count",
       x = "Total reported UK standard drinks per week"
     )
@@ -22,8 +31,8 @@ alcohol_histogram <- function(data) {
     "plots/histogram.png",
     plot,
     device = "png",
-    width = 8,
-    height = 8,
+    width = 12,
+    height = 6,
     bg = "white"
   )
 }
@@ -164,6 +173,73 @@ ice_vs_tmle <- function(tmle_results, ice_results, plot_name) {
     device = "png",
     width = 8,
     height = 8,
+    bg = "white"
+  )
+
+  plot
+}
+
+plot_weight_histograms <- function(
+  weights,
+  plot_name = "tmle-weight-histograms.png",
+  weight_cols = c("w_C", "w_AC"),
+  truncate_threshold = 0.05,
+  bins = 30
+) {
+  weights <- copy(as.data.table(weights))
+
+  plot_data <- melt(
+    weights,
+    id.vars = "time",
+    measure.vars = weight_cols,
+    variable.name = "weight_type",
+    value.name = "weight"
+  )
+  plot_data <- plot_data[is.finite(weight)]
+  plot_data[,
+    weight_type := fcase(
+      weight_type == "w_C",
+      "Censoring weights",
+      weight_type == "w_AC",
+      "Treatment and censoring weights",
+      default = weight_type
+    )
+  ]
+
+  weight_cap <- 1 / truncate_threshold
+
+  plot <- ggplot(plot_data, aes(x = weight)) +
+    geom_histogram(
+      aes(y = after_stat(density)),
+      bins = bins,
+      fill = "#0072b5",
+      colour = "white"
+    ) +
+    geom_vline(
+      xintercept = weight_cap,
+      colour = "#B00020",
+      linetype = "dashed",
+      linewidth = 0.6
+    ) +
+    facet_grid(weight_type ~ time, scales = "free_y") +
+    labs(
+      x = "Estimated cumulative weight",
+      y = "Density",
+      caption = paste0("Dashed line marks truncation threshold: ", weight_cap)
+    ) +
+    theme_bw() +
+    theme(
+      text = element_text(family = "Times", size = 18),
+      strip.background = element_blank(),
+      panel.grid.minor = element_blank()
+    )
+
+  ggsave(
+    here("plots", plot_name),
+    plot,
+    device = "png",
+    width = 12,
+    height = 6,
     bg = "white"
   )
 
