@@ -4,7 +4,7 @@ simulation_targets <- list(
   tar_target(
     true_risk,
     sim_data(
-      n = 1000000,
+      n = 10000000,
       max_time = sim_time_points,
       seed = 1234,
       true_risk = TRUE
@@ -89,7 +89,7 @@ simulation_targets <- list(
     tmle_estimates_sim_SL_combined,
     rbindlist(
       list(
-        tidy_risk(tmle_estimates_sim_SL[[2]], "A", "EY0"),
+        tidy_risk(tmle_estimates_sim_SL[[2]], "A", "EYA"),
         tidy_risk(tmle_estimates_sim_SL[[3]], "A", "EY1"),
         tidy_rr(tmle_estimates_sim_SL[[3]], tmle_estimates_sim_SL[[2]], "A")
       ),

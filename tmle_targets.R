@@ -70,7 +70,7 @@ tmle_targets <- list(
   ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary_death, pool_rubin(smoothed_tmle_estimates_death)),
-  tar_target(risk_plot_death, plot_risks(smoothed_tmle_summary_death, "Death-risk.png")),
+  tar_target(risk_plot_death, plot_risks(smoothed_tmle_summary_death, "Death-risk.png", ymax = 40)),
 
   ## Sensitivity analysis using ICE estimator
   tar_target(
@@ -93,6 +93,10 @@ tmle_targets <- list(
 
   # pool using Rubin's rules
   tar_target(smoothed_ice_summary, pool_rubin(smoothed_ice_estimates)),
+  tar_target(
+    tmle_vs_ice_plot,
+    ice_vs_tmle(smoothed_tmle_summary, smoothed_ice_summary, "ICE-vs-TMLE.png")
+  ),
 
   ## sensitivity analysis using predictive mean matching for MICE
   tar_rep(
