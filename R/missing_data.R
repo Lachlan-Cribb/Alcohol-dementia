@@ -73,41 +73,56 @@ impute <- function(
 
 # Pool estimates across imputations using Rubin's rules
 pool_rubin <- function(data) {
-  # Pool within each (exposure, time, estimand) group
-  pooled <- data[,
-    {
-      # Transform to log scale
-      log_est <- log(estimate)
-      log_var <- (se / estimate)^2 # delta method: Var(log(X)) ≈ Var(X)/E[X]^2
+  if (is.null(data$se)) {
+    # Pool within each (exposure, time, estimand) group
+    pooled <- data[,
+      {
+        estimate_pooled <- mean(estimate)
 
-      # Rubin's rules on log scale
-      Q_bar <- mean(log_est) # pooled log estimate
-      U_bar <- mean(log_var) # within-imputation variance
-      B <- var(log_est) # between-imputation variance
-      T_total <- U_bar + (1 + 1 / .N) * B # total variance
-      estimate_pooled <- exp(Q_bar)
-      se_pooled <- estimate_pooled * sqrt(T_total)
+        .(
+          method = first(method),
+          estimate = estimate_pooled
+        )
+      },
+      by = .(exposure, outcome, time, estimand)
+    ]
+  } else {
+    # Pool within each (exposure, time, estimand) group
+    pooled <- data[,
+      {
+        # Transform to log scale
+        log_est <- log(estimate)
+        log_var <- (se / estimate)^2 # delta method: Var(log(X)) ≈ Var(X)/E[X]^2
 
-      # CIs based on normal distribution
-      conf_low <- exp(Q_bar - 1.96 * sqrt(T_total))
-      conf_high <- exp(Q_bar + 1.96 * sqrt(T_total))
+        # Rubin's rules on log scale
+        Q_bar <- mean(log_est) # pooled log estimate
+        U_bar <- mean(log_var) # within-imputation variance
+        B <- var(log_est) # between-imputation variance
+        T_total <- U_bar + (1 + 1 / .N) * B # total variance
+        estimate_pooled <- exp(Q_bar)
+        se_pooled <- estimate_pooled * sqrt(T_total)
 
-      .(
-        method = first(method),
-        estimate = estimate_pooled,
-        se = se_pooled,
-        conf_low = conf_low,
-        conf_high = conf_high
-      )
-    },
-    by = .(exposure, outcome, time, estimand)
-  ]
+        # CIs based on normal distribution
+        conf_low <- exp(Q_bar - 1.96 * sqrt(T_total))
+        conf_high <- exp(Q_bar + 1.96 * sqrt(T_total))
 
-  # Order by time, then estimand (EYA, EY1, RR)
-  estimand_order <- c("EYA", "EY1", "RR")
-  pooled[, estimand := factor(estimand, levels = estimand_order)]
-  setorder(pooled, exposure, time, estimand)
-  pooled[, estimand := as.character(estimand)]
+        .(
+          method = first(method),
+          estimate = estimate_pooled,
+          se = se_pooled,
+          conf_low = conf_low,
+          conf_high = conf_high
+        )
+      },
+      by = .(exposure, outcome, time, estimand)
+    ]
 
-  pooled[]
+    # Order by time, then estimand (EYA, EY1, RR)
+    estimand_order <- c("EYA", "EY1", "RR")
+    pooled[, estimand := factor(estimand, levels = estimand_order)]
+    setorder(pooled, exposure, time, estimand)
+    pooled[, estimand := as.character(estimand)]
+
+    pooled[]
+  }
 }

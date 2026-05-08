@@ -46,7 +46,8 @@ tar_option_set(
     "patchwork",
     "ife",
     "mgcv",
-    "gtsummary"
+    "gtsummary",
+    "here"
   ),
   format = "qs",
   controller = controller,
@@ -64,7 +65,7 @@ source("tmle_targets.R")
 
 list(
   # Simulation
-  #simulation_targets,
+  simulation_targets,
   ### REAL DATA ###
   # Exposure vars
   tar_target(exposure_vars, "Alc_21"),

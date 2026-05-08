@@ -28,7 +28,7 @@ alcohol_histogram <- function(data) {
   )
 }
 
-plot_risks <- function(risk_estimates) {
+plot_risks <- function(risk_estimates, plot_name) {
   setnames(risk_estimates, c("conf_low", "conf_high"), c("lower", "upper"))
   risk_estimates <- risk_estimates[, .SD, .SDcols = unique(names(risk_estimates))]
   risk_estimates <- risk_estimates[, !"method"]
@@ -87,7 +87,7 @@ plot_risks <- function(risk_estimates) {
     )
 
   ggsave(
-    "plots/risks.png",
+    here("plots", plot_name),
     plot,
     device = "png",
     width = 8,

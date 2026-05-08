@@ -23,7 +23,7 @@ tmle_targets <- list(
   tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
 
   # risk plot
-  tar_target(risk_plot, plot_risks(smoothed_tmle_summary)),
+  tar_target(risk_plot, plot_risks(smoothed_tmle_summary, "Cind-risk.png")),
 
   ### SENSITIVITY ANALYSES ###
 
@@ -70,6 +70,7 @@ tmle_targets <- list(
   ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary_death, pool_rubin(smoothed_tmle_estimates_death)),
+  tar_target(risk_plot_death, plot_risks(smoothed_tmle_summary_death, "Death-risk.png")),
 
   ## Sensitivity analysis using ICE estimator
   tar_target(
@@ -126,5 +127,5 @@ tmle_targets <- list(
     ),
     pattern = cross(df_imp_pmm, exposure_vars)
   ),
-  tar_target(smoothed_tmle_summary_pmm, pool_rubin(smoothed_tmle_estimates_pmm)),
+  tar_target(smoothed_tmle_summary_pmm, pool_rubin(smoothed_tmle_estimates_pmm))
 )
