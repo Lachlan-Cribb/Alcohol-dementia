@@ -46,7 +46,7 @@ simulation_targets <- list(
   ),
   # time smoothed TMLE
   tar_target(
-    smoothed_tmle_estimates_sim,
+    smoothed_tmle_output_sim,
     smoothed_tmle(
       sim_df,
       time_fixed_covs = sim_time_fixed_covs,
@@ -57,9 +57,19 @@ simulation_targets <- list(
     ),
     pattern = map(sim_df)
   ),
+  tar_target(
+    smoothed_tmle_estimates_sim,
+    smoothed_tmle_output_sim$estimates,
+    pattern = map(smoothed_tmle_output_sim)
+  ),
+  tar_target(
+    smoothed_tmle_weights_sim,
+    smoothed_tmle_output_sim$weights,
+    pattern = map(smoothed_tmle_output_sim)
+  ),
   # time smoothed TMLE with superlearner
   tar_target(
-    smoothed_tmle_SL_estimates_sim,
+    smoothed_tmle_SL_output_sim,
     smoothed_tmle(
       sim_df,
       time_fixed_covs = sim_time_fixed_covs,
@@ -70,6 +80,16 @@ simulation_targets <- list(
       learners = sim_learners
     ),
     pattern = map(sim_df)
+  ),
+  tar_target(
+    smoothed_tmle_SL_estimates_sim,
+    smoothed_tmle_SL_output_sim$estimates,
+    pattern = map(smoothed_tmle_SL_output_sim)
+  ),
+  tar_target(
+    smoothed_tmle_SL_weights_sim,
+    smoothed_tmle_SL_output_sim$weights,
+    pattern = map(smoothed_tmle_SL_output_sim)
   ),
   ## Time-stratified TMLE with superlearner
   tar_target(

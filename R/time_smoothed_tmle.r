@@ -73,6 +73,7 @@ smoothed_tmle <- function(
     learners = learners,
     truncate_threshold = truncate_threshold
   )
+  weight_cap <- 1 / truncate_threshold
 
   ## First iteration (innermost expectation)
   # fit model for observations that are at risk and uncensored
@@ -106,8 +107,13 @@ smoothed_tmle <- function(
   # Loop through time points
   surv <- list()
 
-  # data.table to store weights (for influence curve)
-  weights <- copy(data[, .(id, time, w_C, w_AC)])
+  # data.table to store weights (for influence curve and diagnostics)
+  weights <- copy(data[, .(id, time, A, C, Y, D, prob_A, prob_C, w_C, w_AC)])
+  weights[, time := as.integer(as.character(time))]
+  weights[, `:=`(
+    w_C_truncated = !is.na(w_C) & is.finite(weight_cap) & w_C >= weight_cap,
+    w_AC_truncated = !is.na(w_AC) & is.finite(weight_cap) & w_AC >= weight_cap
+  )]
   setorder(weights, id, time)
 
   # initalise list to store predictions (for influence curve)
@@ -201,7 +207,9 @@ smoothed_tmle <- function(
   # Add influence curve standard errors and meta-data
   result <- get_IF_SEs(weights, preds, times, result)
   result[, `:=`(method = method, exposure = exposure_value, outcome = outcome_value)]
-  result[, .(exposure, outcome, method, time, estimand, estimate, se)]
+  result <- result[, .(exposure, outcome, method, time, estimand, estimate, se)]
+
+  list(estimates = result, weights = weights)
 }
 
 pred_and_update <- function(data, outcome, model, interv = NULL, bound = 1e-6) {

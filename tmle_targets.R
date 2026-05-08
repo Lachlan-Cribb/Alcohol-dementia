@@ -2,7 +2,7 @@ tmle_targets <- list(
   ### MAIN ANALYSIS ###
   ## time smoothed TMLE with superlearning
   tar_target(
-    smoothed_tmle_estimates,
+    smoothed_tmle_output,
     smoothed_tmle(
       df_imp,
       exposure = exposure_vars,
@@ -19,6 +19,16 @@ tmle_targets <- list(
     ),
     pattern = cross(df_imp, exposure_vars)
   ),
+  tar_target(
+    smoothed_tmle_estimates,
+    smoothed_tmle_output$estimates,
+    pattern = map(smoothed_tmle_output)
+  ),
+  tar_target(
+    smoothed_tmle_weights,
+    smoothed_tmle_output$weights,
+    pattern = map(smoothed_tmle_output)
+  ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary, pool_rubin(smoothed_tmle_estimates)),
 
@@ -29,7 +39,7 @@ tmle_targets <- list(
 
   ## Sensitivity analysis with different time-ordering assumption
   tar_target(
-    smoothed_tmle_estimates_sens1,
+    smoothed_tmle_output_sens1,
     smoothed_tmle(
       df_imp,
       exposure = exposure_vars,
@@ -46,12 +56,22 @@ tmle_targets <- list(
     ),
     pattern = cross(df_imp, exposure_vars)
   ),
+  tar_target(
+    smoothed_tmle_estimates_sens1,
+    smoothed_tmle_output_sens1$estimates,
+    pattern = map(smoothed_tmle_output_sens1)
+  ),
+  tar_target(
+    smoothed_tmle_weights_sens1,
+    smoothed_tmle_output_sens1$weights,
+    pattern = map(smoothed_tmle_output_sens1)
+  ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary_sens1, pool_rubin(smoothed_tmle_estimates_sens1)),
 
   ## Sensitivity analysis with death outcome
   tar_target(
-    smoothed_tmle_estimates_death,
+    smoothed_tmle_output_death,
     smoothed_tmle(
       df_imp,
       exposure = exposure_vars,
@@ -67,6 +87,16 @@ tmle_targets <- list(
       learners = learners
     ),
     pattern = cross(df_imp, exposure_vars)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_death,
+    smoothed_tmle_output_death$estimates,
+    pattern = map(smoothed_tmle_output_death)
+  ),
+  tar_target(
+    smoothed_tmle_weights_death,
+    smoothed_tmle_output_death$weights,
+    pattern = map(smoothed_tmle_output_death)
   ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary_death, pool_rubin(smoothed_tmle_estimates_death)),
@@ -114,7 +144,7 @@ tmle_targets <- list(
     reps = 1
   ),
   tar_target(
-    smoothed_tmle_estimates_pmm,
+    smoothed_tmle_output_pmm,
     smoothed_tmle(
       df_imp_pmm,
       exposure = exposure_vars,
@@ -130,6 +160,16 @@ tmle_targets <- list(
       learners = learners
     ),
     pattern = cross(df_imp_pmm, exposure_vars)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_pmm,
+    smoothed_tmle_output_pmm$estimates,
+    pattern = map(smoothed_tmle_output_pmm)
+  ),
+  tar_target(
+    smoothed_tmle_weights_pmm,
+    smoothed_tmle_output_pmm$weights,
+    pattern = map(smoothed_tmle_output_pmm)
   ),
   tar_target(smoothed_tmle_summary_pmm, pool_rubin(smoothed_tmle_estimates_pmm))
 )
