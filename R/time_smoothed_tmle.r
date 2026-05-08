@@ -11,7 +11,8 @@ smoothed_tmle <- function(
   id_col = "id",
   skip_AV2 = TRUE,
   shift_events_forward_one = TRUE,
-  learners = list(c("SL.glm_custom", "All"))
+  learners = list(c("SL.glm_custom", "All")),
+  truncate_threshold = 0.05
 ) {
   # If outcome parameters provided, prepare data; otherwise assume already prepared
   # Sets column names for outcome, treatment, censoring to Y, A, C, etc
@@ -69,7 +70,8 @@ smoothed_tmle <- function(
     data,
     time_fixed_covs,
     tv_covs,
-    learners = learners
+    learners = learners,
+    truncate_threshold = truncate_threshold
   )
 
   ## First iteration (innermost expectation)
@@ -246,7 +248,7 @@ estimate_g <- function(
   time_fixed_covs,
   time_varying_covs,
   learners,
-  truncate_threshold = 0.05
+  truncate_threshold
 ) {
   # subset that is uncensored and at risk at previous time
   observed <- data$lag1_C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
