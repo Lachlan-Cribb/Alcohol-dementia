@@ -24,6 +24,7 @@ tmle_targets <- list(
     smoothed_tmle_output$estimates,
     pattern = map(smoothed_tmle_output)
   ),
+  # IP weight diagnostics
   tar_target(
     smoothed_tmle_weights,
     smoothed_tmle_output$weights,
@@ -68,6 +69,44 @@ tmle_targets <- list(
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary_sens1, pool_rubin(smoothed_tmle_estimates_sens1)),
 
+  ## Sensitivity analysis with different truncation threshold
+  tar_target(
+    smoothed_tmle_output_sens2,
+    smoothed_tmle(
+      df_imp,
+      exposure = exposure_vars,
+      cens = "Cind_Cens",
+      compete = "Cind_Compete",
+      outcome = "Cind",
+      id_col = "shared_monash_id",
+      time_fixed_covs = time_fixed_covariates,
+      time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories,
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      learners = learners,
+      truncate_threshold = 0.01
+    ),
+    pattern = cross(df_imp, exposure_vars)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_sens2,
+    smoothed_tmle_output_sens2$estimates,
+    pattern = map(smoothed_tmle_output_sens1)
+  ),
+  # IP weight diagnostics
+  tar_target(
+    smoothed_tmle_weights_sens2,
+    smoothed_tmle_output_sens2$weights,
+    pattern = map(smoothed_tmle_output)
+  ),
+  tar_target(
+    smoothed_tmle_weight_histograms_sens2,
+    plot_weight_histograms(smoothed_tmle_weights, "smoothed-tmle-weight-histograms-100.png")
+  ),
+  # Pool estimates using Rubin's rules
+  tar_target(smoothed_tmle_summary_sens2, pool_rubin(smoothed_tmle_estimates_sens2)),
+
   ## Sensitivity analysis with death outcome
   tar_target(
     smoothed_tmle_output_death,
@@ -90,11 +129,6 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_estimates_death,
     smoothed_tmle_output_death$estimates,
-    pattern = map(smoothed_tmle_output_death)
-  ),
-  tar_target(
-    smoothed_tmle_weights_death,
-    smoothed_tmle_output_death$weights,
     pattern = map(smoothed_tmle_output_death)
   ),
   # Pool estimates using Rubin's rules
