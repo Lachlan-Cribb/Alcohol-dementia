@@ -44,7 +44,7 @@ tmle_targets <- list(
 
   ## Sensitivity analysis with different time-ordering assumption
   tar_target(
-    smoothed_tmle_output_sens1,
+    smoothed_tmle_output_order,
     smoothed_tmle(
       df_imp,
       exposure = exposure_vars,
@@ -62,16 +62,16 @@ tmle_targets <- list(
     pattern = cross(df_imp, exposure_vars)
   ),
   tar_target(
-    smoothed_tmle_estimates_sens1,
-    smoothed_tmle_output_sens1$estimates,
-    pattern = map(smoothed_tmle_output_sens1)
+    smoothed_tmle_estimates_order,
+    smoothed_tmle_output_order$estimates,
+    pattern = map(smoothed_tmle_output_order)
   ),
   # Pool estimates using Rubin's rules
-  tar_target(smoothed_tmle_summary_sens1, pool_rubin(smoothed_tmle_estimates_sens1)),
+  tar_target(smoothed_tmle_summary_order, pool_rubin(smoothed_tmle_estimates_order)),
 
   ## Sensitivity analysis with different truncation threshold
   tar_target(
-    smoothed_tmle_output_sens2,
+    smoothed_tmle_output_trunc,
     smoothed_tmle(
       df_imp,
       exposure = exposure_vars,
@@ -90,22 +90,22 @@ tmle_targets <- list(
     pattern = cross(df_imp, exposure_vars)
   ),
   tar_target(
-    smoothed_tmle_estimates_sens2,
-    smoothed_tmle_output_sens2$estimates,
-    pattern = map(smoothed_tmle_output_sens1)
+    smoothed_tmle_estimates_trunc,
+    smoothed_tmle_output_trunc$estimates,
+    pattern = map(smoothed_tmle_output_trunc)
   ),
   # IP weight diagnostics
   tar_target(
-    smoothed_tmle_weights_sens2,
-    smoothed_tmle_output_sens2$weights,
+    smoothed_tmle_weights_trunc,
+    smoothed_tmle_output_trunc$weights,
     pattern = map(smoothed_tmle_output)
   ),
   tar_target(
-    smoothed_tmle_weight_histograms_sens2,
+    smoothed_tmle_weight_histograms_trunc,
     plot_weight_histograms(smoothed_tmle_weights, "smoothed-tmle-weight-histograms-100.png")
   ),
   # Pool estimates using Rubin's rules
-  tar_target(smoothed_tmle_summary_sens2, pool_rubin(smoothed_tmle_estimates_sens2)),
+  tar_target(smoothed_tmle_summary_trunc, pool_rubin(smoothed_tmle_estimates_trunc)),
 
   ## Sensitivity analysis with death outcome
   tar_target(
