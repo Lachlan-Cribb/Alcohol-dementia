@@ -85,7 +85,7 @@ tmle_targets <- list(
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       learners = learners,
-      truncate_threshold = 0.01
+      truncate_threshold = 0.025
     ),
     pattern = cross(df_imp, exposure_vars)
   ),
@@ -98,11 +98,15 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_weights_trunc,
     smoothed_tmle_output_trunc$weights,
-    pattern = map(smoothed_tmle_output)
+    pattern = map(smoothed_tmle_output_trunc)
   ),
   tar_target(
     smoothed_tmle_weight_histograms_trunc,
-    plot_weight_histograms(smoothed_tmle_weights, "smoothed-tmle-weight-histograms-100.png")
+    plot_weight_histograms(
+      smoothed_tmle_weights_trunc,
+      "smoothed-tmle-weight-histograms-100.png",
+      truncate_threshold = 0.025
+    )
   ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary_trunc, pool_rubin(smoothed_tmle_estimates_trunc)),
