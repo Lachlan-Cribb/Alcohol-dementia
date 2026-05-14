@@ -73,7 +73,7 @@ impute <- function(
 
 # Pool estimates across imputations using Rubin's rules
 pool_rubin <- function(data) {
-  if (is.null(data$se)) {
+  if (is.null(data$std.error)) {
     # Pool within each (exposure, time, estimand) group
     pooled <- data[,
       {
@@ -90,39 +90,56 @@ pool_rubin <- function(data) {
     # Pool within each (exposure, time, estimand) group
     pooled <- data[,
       {
-        # Transform to log scale
-        log_est <- log(estimate)
-        log_var <- (se / estimate)^2 # delta method: Var(log(X)) ≈ Var(X)/E[X]^2
+        is_rr <- first(estimand) == "RR"
 
-        # Rubin's rules on log scale
-        Q_bar <- mean(log_est) # pooled log estimate
-        U_bar <- mean(log_var) # within-imputation variance
-        B <- var(log_est) # between-imputation variance
-        T_total <- U_bar + (1 + 1 / .N) * B # total variance
-        estimate_pooled <- exp(Q_bar)
-        se_pooled <- estimate_pooled * sqrt(T_total)
+        theta_i <- if (is_rr) log(estimate) else estimate
+        se_i <- std.error
 
-        # CIs based on normal distribution
-        conf_low <- exp(Q_bar - 1.96 * sqrt(T_total))
-        conf_high <- exp(Q_bar + 1.96 * sqrt(T_total))
+        # Delta method: SE(log(RR)) ~= SE(RR) / RR
+        var_i <- if (is_rr) (se_i / estimate)^2 else se_i^2
+
+        theta <- mean(theta_i)
+        V_w <- mean(var_i)
+        V_b <- if (.N > 1L) var(theta_i) else 0
+        V_t <- V_w + V_b + (V_b / .N)
+
+        # degrees of freedom of t dist
+        r <- ((1 + 1 / .N) * V_b) / V_w
+        nu <- (.N - 1) * (1 + 1 / r)^2
+
+        se_theta <- sqrt(V_t)
+        conf_low_theta <- theta - qt(0.975, nu) * se_theta
+        conf_high_theta <- theta + qt(0.975, nu) * se_theta
+
+        if (is_rr) {
+          estimate_pooled <- exp(theta)
+          se_pooled <- estimate_pooled * se_theta
+          conf_low <- exp(conf_low_theta)
+          conf_high <- exp(conf_high_theta)
+        } else {
+          estimate_pooled <- theta
+          se_pooled <- se_theta
+          conf_low <- conf_low_theta
+          conf_high <- conf_high_theta
+        }
 
         .(
           method = first(method),
           estimate = estimate_pooled,
-          se = se_pooled,
-          conf_low = conf_low,
-          conf_high = conf_high
+          std.error = se_pooled,
+          conf.low = conf_low,
+          conf.high = conf_high
         )
       },
       by = .(exposure, outcome, time, estimand)
     ]
-
-    # Order by time, then estimand (EYA, EY1, RR)
-    estimand_order <- c("EYA", "EY1", "RR")
-    pooled[, estimand := factor(estimand, levels = estimand_order)]
-    setorder(pooled, exposure, time, estimand)
-    pooled[, estimand := as.character(estimand)]
-
-    pooled[]
   }
+
+  # Order by time, then estimand (EYA, EY1, RR, RD)
+  estimand_order <- c("EYA", "EY1", "RR", "RD")
+  pooled[, estimand := factor(estimand, levels = estimand_order)]
+  setorder(pooled, exposure, time, estimand)
+  pooled[, estimand := as.character(estimand)]
+
+  pooled[]
 }
