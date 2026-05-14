@@ -306,9 +306,15 @@ estimate_g <- function(
   # subset that is uncensored and at risk at previous time
   observed <- data$lag1_C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
 
+  # fit treatment model only up to and including final_interv_year
+  A_subset <- observed
+  if (!is.null(final_interv_year)) {
+    A_subset <- A_subset & data$time_num <= final_interv_year
+  }
+
   # Treatment model: P(A_k = 1 | k, Abar, Lbar)
   A_model <- fit_ensemble(
-    data[observed],
+    data[A_subset],
     "A",
     time_fixed_covs,
     c(time_varying_covs, "A"),
@@ -317,8 +323,8 @@ estimate_g <- function(
   )
 
   # dataset for prediction (same column order as superlearner fit)
-  sl_newdata <- as.data.frame(data[observed][, A_model$varNames, with = FALSE])
-  data[observed, prob_A := predict(A_model, newdata = sl_newdata, onlySL = TRUE)$pred]
+  sl_newdata <- as.data.frame(data[A_subset][, A_model$varNames, with = FALSE])
+  data[A_subset, prob_A := predict(A_model, newdata = sl_newdata, onlySL = TRUE)$pred]
 
   # print superlearner coefficients
   print(paste0("treatment fit: ", paste0(names(A_model$coef), " ", A_model$coef)))

@@ -8,6 +8,13 @@ fit_ensemble <- function(
   folds = 10,
   family = quasibinomial()
 ) {
+  data <- copy(data)
+
+  # If time has only one level, drop from dataset
+  if (!is.null(tvar) && tvar %in% names(data) && uniqueN(data[[tvar]]) < 2L) {
+    data[, (tvar) := NULL]
+  }
+
   # Predictor columns include time, BL covs, time-varying covs, and excludes the outcome
   pred_cols <- c(tvar, time_fixed_covs, setdiff(time_varying_covs, outcome))
   pred_cols <- intersect(pred_cols, names(data))
