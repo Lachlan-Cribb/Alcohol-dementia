@@ -158,11 +158,6 @@ smoothed_tmle <- function(
       # drop redundant time factor levels
       data[, time := droplevels(time)]
 
-      # If final iteration, drop time variable (only one level)
-      if (length(unique(data$time)) == 1) {
-        data[, time := NULL]
-      }
-
       # Fit models for those at risk and uncensored
       at_risk <- data$C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
 
@@ -172,11 +167,6 @@ smoothed_tmle <- function(
 
       # Print superlearner coefficients
       print(paste0("outcome at iter ", iter, ": ", paste0(names(model1$coef), " ", model1$coef)))
-
-      # Add time back in (dropped for final iteration)
-      if (!"time" %in% names(data)) {
-        data[, time := 1]
-      }
 
       # predict for those at risk and uncensored at previous time
       observed <- data$lag1_C == 1
