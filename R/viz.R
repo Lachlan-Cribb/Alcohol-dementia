@@ -38,11 +38,11 @@ alcohol_histogram <- function(data) {
 }
 
 plot_risks <- function(risk_estimates, plot_name, ymax = 60) {
-  setnames(risk_estimates, c("conf_low", "conf_high"), c("lower", "upper"))
+  setnames(risk_estimates, c("conf.low", "conf.high"), c("lower", "upper"))
   risk_estimates <- risk_estimates[, .SD, .SDcols = unique(names(risk_estimates))]
   risk_estimates <- risk_estimates[, !"method"]
   risks <- risk_estimates
-  risks <- risks[!estimand == "RR"]
+  risks <- risks[estimand %in% c("EYA", "EY1")]
   # set labels
   risks[,
     strategy := fcase(
@@ -110,7 +110,7 @@ plot_risks <- function(risk_estimates, plot_name, ymax = 60) {
 ice_vs_tmle <- function(tmle_results, ice_results, plot_name) {
   shared_cols <- intersect(names(tmle_results), names(ice_results))
   risks <- rbind(tmle_results[, ..shared_cols], ice_results[, ..shared_cols])
-  risks <- risks[!estimand == "RR"]
+  risks <- risks[estimand %in% c("EYA", "EY1")]
 
   # set method labels
   risks[, Estimator := ifelse(method == "smoothed_ice", "ICE", "TMLE")]
@@ -187,15 +187,19 @@ plot_weight_histograms <- function(
   bins = 30
 ) {
   weights <- copy(as.data.table(weights))
-
+  weight_cap <- 1 / truncate_threshold
+  trunc_cols <- paste0(weight_cols, "_truncated")
   plot_data <- melt(
     weights,
     id.vars = "time",
-    measure.vars = weight_cols,
-    variable.name = "weight_type",
-    value.name = "weight"
+    measure.vars = list(weight_cols, trunc_cols),
+    variable.name = "weight_index",
+    value.name = c("weight", "truncated")
   )
+  plot_data[, weight_type := weight_cols[as.integer(weight_index)]]
+  plot_data[, weight_index := NULL]
   plot_data <- plot_data[is.finite(weight) & weight > 0]
+  plot_data[, truncated := as.logical(truncated)]
   plot_data[,
     weight_type := fcase(
       weight_type == "w_C",
@@ -210,8 +214,15 @@ plot_weight_histograms <- function(
   ]
   time_levels <- sort(unique(plot_data$time))
   plot_data[, time_label := factor(paste("Year", time), levels = paste("Year", time_levels))]
+  x_breaks <- pretty(c(0, weight_cap), n = 5)
+  x_breaks <- x_breaks[x_breaks >= 0 & x_breaks <= weight_cap & x_breaks == floor(x_breaks)]
 
-  weight_cap <- 1 / truncate_threshold
+  annotation_data <- plot_data[,
+    .(prop_truncated = mean(truncated, na.rm = TRUE)),
+    by = .(time_label, weight_type)
+  ]
+  annotation_data[is.nan(prop_truncated), prop_truncated := NA_real_]
+  annotation_data[, label := sprintf("Truncated: %.1f%%", 100 * prop_truncated)]
 
   plot <- ggplot(plot_data, aes(x = weight)) +
     geom_histogram(
@@ -227,9 +238,18 @@ plot_weight_histograms <- function(
       linetype = "dashed",
       linewidth = 0.6
     ) +
+    geom_text(
+      data = annotation_data,
+      aes(x = Inf, y = Inf, label = label),
+      inherit.aes = FALSE,
+      hjust = 1.05,
+      vjust = 1.4,
+      family = "Times",
+      size = 3
+    ) +
     facet_grid(time_label ~ weight_type, scales = "free_y", switch = "y") +
     scale_x_continuous(
-      breaks = c(0, 5, 10, 15, weight_cap),
+      breaks = x_breaks,
       expand = expansion(mult = c(0.01, 0.03))
     ) +
     scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
