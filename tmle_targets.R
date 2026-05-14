@@ -203,5 +203,80 @@ tmle_targets <- list(
     smoothed_tmle_output_pmm$estimates,
     pattern = map(smoothed_tmle_output_pmm)
   ),
-  tar_target(smoothed_tmle_summary_pmm, pool_rubin(smoothed_tmle_estimates_pmm))
+  tar_target(smoothed_tmle_summary_pmm, pool_rubin(smoothed_tmle_estimates_pmm)),
+
+  ## Negative treatment control
+  tar_target(
+    smoothed_tmle_output_ntc,
+    smoothed_tmle(
+      {
+        ntc_data <- copy(df_imp[!is.na(AV1_Skn_Phy)])
+        for (visit in 2:10) {
+          ntc_data[, paste0("AV", visit, "_Skn_Phy") := AV1_Skn_Phy]
+        }
+        ntc_data
+      },
+      exposure = "Skn_Phy",
+      cens = "Cind_Cens",
+      compete = "Cind_Compete",
+      outcome = "Cind",
+      id_col = "shared_monash_id",
+      time_fixed_covs = time_fixed_covariates,
+      time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories,
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      learners = learners,
+      final_interv_year = 1
+    ),
+    pattern = map(df_imp)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_ntc,
+    smoothed_tmle_output_ntc$estimates,
+    pattern = map(smoothed_tmle_output_ntc)
+  ),
+  # Pool estimates using Rubin's rules
+  tar_target(smoothed_tmle_summary_ntc, pool_rubin(smoothed_tmle_estimates_ntc)),
+
+  ## Post-hoc analysis with shorter-term treatment strategy
+  tar_target(
+    smoothed_tmle_output_short,
+    smoothed_tmle(
+      df_imp,
+      exposure = exposure_vars,
+      cens = "Cind_Cens",
+      compete = "Cind_Compete",
+      outcome = "Cind",
+      id_col = "shared_monash_id",
+      time_fixed_covs = time_fixed_covariates,
+      time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories,
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      learners = learners,
+      final_interv_year = 7
+    ),
+    pattern = cross(df_imp, exposure_vars)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_short,
+    smoothed_tmle_output_short$estimates,
+    pattern = map(smoothed_tmle_output_short)
+  ),
+  # IP weight diagnostics
+  tar_target(
+    smoothed_tmle_weights_short,
+    smoothed_tmle_output_short$weights,
+    pattern = map(smoothed_tmle_output_short)
+  ),
+  tar_target(
+    smoothed_tmle_weight_histograms_short,
+    plot_weight_histograms(smoothed_tmle_weights_short, "smoothed-tmle-weight-histograms-short.png")
+  ),
+  # Pool estimates using Rubin's rules
+  tar_target(smoothed_tmle_summary_short, pool_rubin(smoothed_tmle_estimates_short)),
+
+  # risk plot
+  tar_target(risk_plot_short, plot_risks(smoothed_tmle_summary_short, "Cind-risk-short.png"))
 )
