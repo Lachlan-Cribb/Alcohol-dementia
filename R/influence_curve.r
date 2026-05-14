@@ -75,7 +75,7 @@ IF <- function(weights, preds, times, horizon_pos, pseudo_outcome) {
   }
 
   IF_val <- base_term()
-  weight_col <- if (outcome_name == "Y0") "w_C" else "w_AC"
+  weight_col <- if (pseudo_outcome == "Y0") "w_C" else "w_AC"
 
   for (k in seq_len(horizon_pos)) {
     IF_val <- IF_val + eif_increment(k, weight_col)
