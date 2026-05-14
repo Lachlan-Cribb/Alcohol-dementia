@@ -10,23 +10,25 @@ get_IF_SEs <- function(weights, preds, times, estimates) {
     IF0 <- IF(weights, preds, times, iter, "Y0")
     IF1 <- IF(weights, preds, times, iter, "Y1")
 
+    # risk estimates
     risk0 <- estimates[time == time_value & estimand == "EYA", estimate]
     risk1 <- estimates[time == time_value & estimand == "EY1", estimate]
 
-    se0 <- sd(IF0) / sqrt(n)
-    se1 <- sd(IF1) / sqrt(n)
+    # influence curve based variance
+    IF_YA <- ife(risk0, IF0)
+    IF_Y1 <- ife(risk1, IF1)
 
-    rr_estimate <- risk1 / risk0
-    IF_log_rr <- IF1 / risk1 - IF0 / risk0
-    rr_log_se <- sd(IF_log_rr) / sqrt(n)
-    se_rr <- rr_estimate * rr_log_se
+    # risk difference
+    IF_RD <- IF_Y1 - IF_YA
 
-    out[[iter]] <- data.table(
-      time = time_value,
-      estimand = c("EYA", "EY1", "RR"),
-      estimate = c(risk0, risk1, rr_estimate),
-      se = c(se0, se1, se_rr)
-    )
+    # risk ratio
+    IF_RR <- exp(log(IF_Y1 / IF_YA))
+
+    # combine into list
+    ests <- list(IF_YA, IF_Y1, IF_RD, IF_RR)
+    ests <- rbindlist(lapply(ests, tidy))
+
+    out[[iter]] <- ests[, `:=`(time = time_value, estimand = c("EYA", "EY1", "RD", "RR"))]
   }
 
   rbindlist(out)
