@@ -12,7 +12,8 @@ smoothed_tmle <- function(
   skip_AV2 = TRUE,
   shift_events_forward_one = TRUE,
   learners = list(c("SL.glm_custom", "All")),
-  truncate_threshold = 0.05
+  truncate_threshold = 0.05,
+  final_interv_year = NULL
 ) {
   # If outcome parameters provided, prepare data; otherwise assume already prepared
   # Sets column names for outcome, treatment, censoring to Y, A, C, etc
@@ -58,7 +59,8 @@ smoothed_tmle <- function(
 
   # Remove pre-baseline rows from dataset
   data <- data[time >= 1]
-  times <- sort(unique(data$time))
+  data[, time_num := time]
+  times <- sort(unique(data$time_num))
   num_times <- length(times)
   first_time <- times[1]
 
@@ -71,7 +73,8 @@ smoothed_tmle <- function(
     time_fixed_covs,
     tv_covs,
     learners = learners,
-    truncate_threshold = truncate_threshold
+    truncate_threshold = truncate_threshold,
+    final_interv_year = final_interv_year
   )
   weight_cap <- 1 / truncate_threshold
 
@@ -98,7 +101,16 @@ smoothed_tmle <- function(
 
   # Predict under intervention (Y1) and no intervention (Y0)
   data[at_risk, Y0 := pred_and_update(data[at_risk], "Y", model)]
-  data[at_risk, Y1 := pred_and_update(data[at_risk], "Y", model, interv = 1)]
+  data[
+    at_risk,
+    Y1 := pred_and_update(
+      data[at_risk],
+      "Y",
+      model,
+      interv = 1,
+      final_interv_year = final_interv_year
+    )
+  ]
 
   # set pseudo outcome to 0 if previous event and to 1 if previous competing event
   data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
@@ -108,8 +120,8 @@ smoothed_tmle <- function(
   surv <- list()
 
   # data.table to store weights (for influence curve and diagnostics)
-  weights <- copy(data[, .(id, time, A, C, Y, D, prob_A, prob_C, w_C, w_AC)])
-  weights[, time := as.integer(as.character(time))]
+  weights <- copy(data[, .(id, time_num, A, C, Y, D, prob_A, prob_C, w_C, w_AC)])
+  setnames(weights, "time_num", "time")
   weights[, `:=`(
     w_C_truncated = !is.na(w_C) & is.finite(weight_cap) & w_C >= weight_cap,
     w_AC_truncated = !is.na(w_AC) & is.finite(weight_cap) & w_AC >= weight_cap
@@ -118,7 +130,7 @@ smoothed_tmle <- function(
 
   # initalise list to store predictions (for influence curve)
   preds <- list()
-  preds[[1]] <- copy(data[, .(id, time, Y, Y0, Y1)])
+  preds[[1]] <- copy(data[, .(id, time = time_num, Y, Y0, Y1)])
   setorder(preds[[1]], id, time)
 
   # Sort dataset by id then time
@@ -129,15 +141,15 @@ smoothed_tmle <- function(
     # risk summary
     surv[[iter]] <- data.table(
       time = times[iter],
-      Y0 = mean(data[time == first_time, Y0]),
-      Y1 = mean(data[time == first_time, Y1])
+      Y0 = mean(data[time_num == first_time, Y0]),
+      Y1 = mean(data[time_num == first_time, Y1])
     )
 
     if (iter < num_times) {
       # shift pseudo outcome back in time one, then drop final row
       data[, `:=`(Y0 = shift(Y0, type = "lead"), Y1 = shift(Y1, type = "lead")), by = id]
       remaining_times <- times[seq_len(num_times - iter)]
-      data <- data[time %in% remaining_times]
+      data <- data[time_num %in% remaining_times]
 
       # Remove redundant lag variables
       remove_redundant_lags(data, cov_histories, iter = iter, final_time = num_times)
@@ -171,14 +183,23 @@ smoothed_tmle <- function(
 
       # predict under intervention and no intervention, and update based on prop score
       data[at_risk, Y0 := pred_and_update(data[at_risk], "Y0", model0)]
-      data[at_risk, Y1 := pred_and_update(data[at_risk], "Y1", model1, interv = 1)]
+      data[
+        at_risk,
+        Y1 := pred_and_update(
+          data[at_risk],
+          "Y1",
+          model1,
+          interv = 1,
+          final_interv_year = final_interv_year
+        )
+      ]
 
       # set pseudo outcome to 0 if previous event and to 1 if previous competing event
       data[observed, Y0 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y0)]
       data[observed, Y1 := fcase(lag1_Y == 0, 0, lag1_D == 1, 1, default = Y1)]
 
       # store updated predictions
-      preds[[iter + 1]] <- copy(data[, .(id, time, Y0, Y1)])
+      preds[[iter + 1]] <- copy(data[, .(id, time = time_num, Y0, Y1)])
       setorder(preds[[iter + 1]], id, time)
     }
   }
@@ -207,12 +228,29 @@ smoothed_tmle <- function(
   # Add influence curve standard errors and meta-data
   result <- get_IF_SEs(weights, preds, times, result)
   result[, `:=`(method = method, exposure = exposure_value, outcome = outcome_value)]
-  result <- result[, .(exposure, outcome, method, time, estimand, estimate, se)]
+  result <- result[, .(
+    exposure,
+    outcome,
+    method,
+    time,
+    estimand,
+    estimate,
+    std.error,
+    conf.low,
+    conf.high
+  )]
 
   list(estimates = result, weights = weights)
 }
 
-pred_and_update <- function(data, outcome, model, interv = NULL, bound = 1e-6) {
+pred_and_update <- function(
+  data,
+  outcome,
+  model,
+  interv = NULL,
+  final_interv_year = NULL,
+  bound = 1e-6
+) {
   # vector to store updated predictions
   updated_preds <- vector("numeric", nrow(data))
 
@@ -223,8 +261,13 @@ pred_and_update <- function(data, outcome, model, interv = NULL, bound = 1e-6) {
     newdata <- copy(time_subset)
 
     if (!is.null(interv)) {
-      newdata[, A := interv]
-      weights <- time_subset$w_AC
+      if (!is.null(final_interv_year)) {
+        newdata[time_num <= final_interv_year, A := interv]
+        weights <- time_subset$w_AC
+      } else {
+        newdata[, A := interv]
+        weights <- time_subset$w_AC
+      }
     } else {
       weights <- time_subset$w_C
     }
@@ -256,7 +299,8 @@ estimate_g <- function(
   time_fixed_covs,
   time_varying_covs,
   learners,
-  truncate_threshold
+  truncate_threshold,
+  final_interv_year = NULL
 ) {
   # subset that is uncensored and at risk at previous time
   observed <- data$lag1_C == 1 & data$lag1_Y == 1 & data$lag1_D == 0
@@ -293,8 +337,18 @@ estimate_g <- function(
   data[observed, prob_C := predict(C_model, newdata = sl_newdata, onlySL = TRUE)$pred]
 
   # Compute weights and truncate at specified threshold
+  if (!is.null(final_interv_year)) {
+    data[, prob_A_interv := fifelse(time_num <= final_interv_year, prob_A, 1)]
+    data[, A_interv := fifelse(time_num <= final_interv_year, A, 1)]
+    data[,
+      w_AC := pmin(cumprod((A_interv * C) / (prob_A_interv * prob_C)), 1 / truncate_threshold),
+      by = id
+    ]
+  } else {
+    data[, w_AC := pmin(cumprod((A * C) / (prob_A * prob_C)), 1 / truncate_threshold), by = id]
+  }
+
   data[, w_C := pmin(cumprod(C / prob_C), 1 / truncate_threshold), by = id]
-  data[, w_AC := pmin(cumprod((A * C) / (prob_A * prob_C)), 1 / truncate_threshold), by = id]
 
   data[]
 }
