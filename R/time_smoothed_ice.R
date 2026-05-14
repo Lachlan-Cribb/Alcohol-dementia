@@ -13,6 +13,7 @@ smoothed_ice <- function(
   shift_events_forward_one = TRUE,
   learners = list(c("SL.glm_custom", "All"))
 ) {
+  data <- copy(data)
   # If outcome parameters provided, prepare data; otherwise assume already prepared
   # Sets column names for outcome, treatment, censoring to Y, A, C, etc
   if (!is.null(outcome)) {

@@ -15,6 +15,7 @@ smoothed_tmle <- function(
   truncate_threshold = 0.05,
   final_interv_year = NULL
 ) {
+  data <- copy(data)
   # If outcome parameters provided, prepare data; otherwise assume already prepared
   # Sets column names for outcome, treatment, censoring to Y, A, C, etc
   if (!is.null(outcome)) {
@@ -337,6 +338,7 @@ estimate_g <- function(
   data[observed, prob_C := predict(C_model, newdata = sl_newdata, onlySL = TRUE)$pred]
 
   # Compute weights and truncate at specified threshold
+  setorder(data, id, time_num)
   if (!is.null(final_interv_year)) {
     data[, prob_A_interv := fifelse(time_num <= final_interv_year, prob_A, 1)]
     data[, A_interv := fifelse(time_num <= final_interv_year, A, 1)]

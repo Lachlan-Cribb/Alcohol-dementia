@@ -38,10 +38,6 @@ get_IF_SEs <- function(weights, preds, times, estimates) {
 IF <- function(weights, preds, times, horizon_pos, pseudo_outcome) {
   first_time <- times[1]
 
-  get_weight_col <- function(outcome_name) {
-    if (outcome_name == "Y0") "w_C" else "w_AC"
-  }
-
   get_pred <- function(iter, time_value, col) {
     pred_dt <- preds[[iter]]
     values <- pred_dt[time == time_value, .(id, value = get(col))]
@@ -79,7 +75,7 @@ IF <- function(weights, preds, times, horizon_pos, pseudo_outcome) {
   }
 
   IF_val <- base_term()
-  weight_col <- get_weight_col(pseudo_outcome)
+  weight_col <- if (outcome_name == "Y0") "w_C" else "w_AC"
 
   for (k in seq_len(horizon_pos)) {
     IF_val <- IF_val + eif_increment(k, weight_col)
