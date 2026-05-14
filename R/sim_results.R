@@ -2,7 +2,7 @@ sim_summary <- function(estimates, true_risk) {
   max_time <- max(estimates$time)
   true_risk <- melt(
     true_risk,
-    measure.vars = c("EY1", "EYA", "RR"),
+    measure.vars = c("EY1", "EYA", "RR", "RD"),
     variable.name = "estimand",
     value.name = "true"
   )
@@ -48,7 +48,7 @@ sim_summary <- function(estimates, true_risk) {
       percent_bias = (mean(estimate) - mean(true)) / mean(true) * 100,
       empirical_se = sd(estimate),
       mse = mean((estimate - true)^2),
-      coverage = sum(conf_high > mean(true) & conf_low < mean(true), na.rm = T)
+      coverage = mean(conf.high > mean(true) & conf.low < mean(true))
     ),
     by = c("method", "estimand")
   ]

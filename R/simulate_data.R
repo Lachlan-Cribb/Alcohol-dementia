@@ -502,8 +502,9 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
     EYA <- eval.target(dag, data = sim_C0)$res
 
     RR <- EY1 / EYA
+    RD <- EY1 - EYA
 
-    data.table(EY1 = EY1, EYA = EYA, RR = RR)
+    data.table(EY1 = EY1, EYA = EYA, RR = RR, RD = RD)
   }
 }
 
