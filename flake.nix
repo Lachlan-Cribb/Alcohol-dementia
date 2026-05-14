@@ -84,6 +84,7 @@
               patchwork
               mgcv
               gtsummary
+              ife
             ]);
         };
       }

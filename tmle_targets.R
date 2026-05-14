@@ -104,7 +104,7 @@ tmle_targets <- list(
     smoothed_tmle_weight_histograms_trunc,
     plot_weight_histograms(
       smoothed_tmle_weights_trunc,
-      "smoothed-tmle-weight-histograms-100.png",
+      "smoothed-tmle-weight-histograms-trunc.png",
       truncate_threshold = 0.025
     )
   ),

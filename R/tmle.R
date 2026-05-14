@@ -111,17 +111,12 @@ pool_lmtp <- function(fits) {
 # Extracting risk estimates from lmtp fits
 tidy_risk <- function(fit, exposure, estimand) {
   out <- as.data.table(lmtp::tidy(fit))
-  setnames(
-    out,
-    c("std.error", "conf.low", "conf.high"),
-    c("se", "conf_low", "conf_high")
-  )
   out[, `:=`(
     exposure = exposure,
     estimand = estimand,
     estimate = 1 - estimate,
-    conf_low = 1 - conf_high,
-    conf_high = 1 - conf_low
+    conf.low = 1 - conf.high,
+    conf.high = 1 - conf.low
   )]
   out[]
 }
@@ -152,11 +147,6 @@ tidy_rr <- function(int_fit, ref_fit, exposure) {
           critical_value = ref_estimate@critical_value
         )
       )
-    )
-    setnames(
-      out,
-      c("std.error", "conf.low", "conf.high"),
-      c("se", "conf_low", "conf_high")
     )
     out[, `:=`(time = time, exposure = exposure, estimand = "RR")]
     out[]

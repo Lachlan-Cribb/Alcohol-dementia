@@ -47,7 +47,8 @@ tar_option_set(
     "ife",
     "mgcv",
     "gtsummary",
-    "here"
+    "here",
+    "ife"
   ),
   format = "qs",
   controller = controller,
