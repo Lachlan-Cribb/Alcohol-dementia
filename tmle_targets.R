@@ -174,7 +174,7 @@ tmle_targets <- list(
       time_fixed_covs = time_fixed_covariates,
       covs = time_varying_covariates,
       m = 1,
-      iter = 10,
+      iter = 20,
       method = "pmm"
     ),
     batches = 10,
