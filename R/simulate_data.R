@@ -2,7 +2,7 @@
 # sim_data: Generate longitudinal data with time-varying confounding
 # ==============================================================================
 
-sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
+sim_data <- function(n, max_time = 7, seed = NULL, true_risk = FALSE) {
   D <- DAG.empty()
   D <-
     D +
@@ -260,31 +260,6 @@ sim_data <- function(n, max_time = 8, seed = NULL, true_risk = FALSE) {
           0.4 * A[t - 4] +
           0.5 * A[t - 5] +
           0.3 * A[t - 6]
-      )
-    ) +
-    node(
-      "A",
-      t = 8:max_time,
-      distr = "rbern",
-      prob = plogis(
-        -0.5 *
-          t +
-          0.05 * t * t +
-          0.05 * W1 +
-          0.1 * W2 -
-          0.25 * W3 +
-          0.4 * L3[t] +
-          0.15 * L4[t] +
-          0.03 * L6[t] +
-          1.5 * A[t - 1] +
-          0.05 * L5[t - 2] +
-          0.9 * A[t - 2] -
-          0.05 * L1[t - 3] +
-          0.6 * A[t - 3] +
-          0.4 * A[t - 4] +
-          0.5 * A[t - 5] +
-          0.3 * A[t - 6] +
-          0.3 * A[t - 7]
       )
     ) +
     ## Censoring
