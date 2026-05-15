@@ -130,10 +130,10 @@ list(
       time_fixed_covs = time_fixed_covariates,
       covs = time_varying_covariates,
       m = 1,
-      iter = 20,
+      iter = 10,
       method = "cart"
     ),
-    batches = 10,
+    batches = 20,
     reps = 1
   ),
   # Time smoothed TMLE targets
