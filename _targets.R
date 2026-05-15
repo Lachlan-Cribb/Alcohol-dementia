@@ -73,9 +73,9 @@ list(
   # merge datasets
   tar_target(joined, make_dataset()),
   # add annual indicators for dementia, cvd, cancer
-  tar_target(df_events, add_event_indicators(joined)),
+  tar_target(df_events, add_event_indicators(joined, max_follow_up = outcome_follow_up)),
   # add computed alcohol variables
-  tar_target(df_alc, total_weekly_alcohol(df_events)),
+  tar_target(df_alc, total_weekly_alcohol(df_events, final_exposure_time = end_of_follow_up)),
   # Exclude annual visit 2 (no cognition data)
   tar_target(
     df_trimmed,
@@ -84,12 +84,20 @@ list(
   # add indicators for cognitive impairment outcome
   tar_target(
     df_outcomes,
-    add_outcome_indicators(df_trimmed, max_follow_up = 11, minimum_tests_for_decline = 1)
+    add_outcome_indicators(
+      df_trimmed,
+      max_follow_up = outcome_follow_up,
+      minimum_tests_for_decline = 1
+    )
+  ),
+  tar_target(
+    df_capped,
+    cap_follow_up(df_outcomes, end_of_follow_up, outcome_follow_up)
   ),
   # apply eligibility criteria
   tar_target(
     df,
-    df_outcomes[
+    df_capped[
       BL_Alc_Total > 16.8 &
         BL_Alc == 1 &
         AgeAtRand <= 80 &

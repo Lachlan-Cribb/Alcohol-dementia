@@ -211,7 +211,7 @@ tmle_targets <- list(
     smoothed_tmle(
       {
         ntc_data <- copy(df_imp[!is.na(AV1_Skn_Phy)])
-        for (visit in 2:10) {
+        for (visit in 2:end_of_follow_up) {
           ntc_data[, paste0("AV", visit, "_Skn_Phy") := AV1_Skn_Phy]
         }
         ntc_data

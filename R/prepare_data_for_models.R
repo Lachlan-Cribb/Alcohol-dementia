@@ -61,12 +61,12 @@ prepare_for_est <- function(
 
   # Set Y=0 where D=1 (can't have outcome if competing event occurred)
   # This handles cases where death occurs before cognitive testing
-  for (k in 1:11) {
+  outcome_times <- as.integer(sub("^Y_([0-9]+)$", "\\1", grep("^Y_[0-9]+$", names(data), value = TRUE)))
+  compete_times <- as.integer(sub("^D_([0-9]+)$", "\\1", grep("^D_[0-9]+$", names(data), value = TRUE)))
+  for (k in intersect(outcome_times, compete_times)) {
     d_var <- paste0("D_", k)
     y_var <- paste0("Y_", k)
-    if (d_var %in% names(data) && y_var %in% names(data)) {
-      data[get(d_var) == 1 & is.na(get(y_var)), (y_var) := 0]
-    }
+    data[get(d_var) == 1 & is.na(get(y_var)), (y_var) := 0]
   }
 
   data[]

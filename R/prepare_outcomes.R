@@ -79,7 +79,7 @@ add_cogdecline_outcome <- function(
     # Baseline standard deviation of cog var
     var_sd <- sd(data[[paste0("BL_", cog_var)]], na.rm = TRUE)
     # Pivot data to long format
-    cols <- grep(cog_var, names(data), value = TRUE)
+    cols <- intersect(paste0(c("BL", paste0("AV", visits)), "_", cog_var), names(data))
 
     long <- melt(
       data[, .SD, .SDcols = c(id_col, cols)],
@@ -228,8 +228,11 @@ annual_indicators_for_events <- function(data, event, max_follow_up) {
     event_dsr <- paste0(event, "_DSR")
     visit_dsr <- paste0("AV", k, "_DSR")
     next_visit_dsr <- paste0("AV", k + 1, "_DSR")
-    event_before_next_visit <- is.na(data[[next_visit_dsr]]) |
-      data[[event_dsr]] < data[[next_visit_dsr]]
+    event_before_next_visit <- if (k == max_follow_up || !next_visit_dsr %in% names(data)) {
+      TRUE
+    } else {
+      is.na(data[[next_visit_dsr]]) | data[[event_dsr]] < data[[next_visit_dsr]]
+    }
 
     # create indicator
     data[,

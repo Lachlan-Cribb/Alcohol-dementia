@@ -1,6 +1,8 @@
 alcohol_histogram <- function(data) {
   # long format
-  alc_cols <- paste0("AV", 1:10, "_Alc_Total")
+  alc_cols <- grep("^AV[0-9]+_Alc_Total$", names(data), value = TRUE)
+  alc_times <- as.integer(sub("^AV([0-9]+)_Alc_Total$", "\\1", alc_cols))
+  alc_cols <- alc_cols[order(alc_times)]
   data <- melt(
     data,
     measure.vars = alc_cols,
@@ -43,6 +45,7 @@ plot_risks <- function(risk_estimates, plot_name, ymax = 60) {
   risk_estimates <- risk_estimates[, !"method"]
   risks <- risk_estimates
   risks <- risks[estimand %in% c("EYA", "EY1")]
+  time_breaks <- sort(unique(risks$time))
   # set labels
   risks[,
     strategy := fcase(
@@ -69,7 +72,7 @@ plot_risks <- function(risk_estimates, plot_name, ymax = 60) {
     geom_point(size = 3) +
     geom_ribbon(aes(ymin = lower * 100, ymax = upper * 100), alpha = 0.3, linetype = 0) +
     ylim(c(0, ymax)) +
-    scale_x_continuous(limits = c(1, 10), breaks = c(1:10)) +
+    scale_x_continuous(limits = range(time_breaks), breaks = time_breaks) +
     scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, by = 10)) +
     labs(
       x = "Time (years)",
@@ -111,6 +114,7 @@ ice_vs_tmle <- function(tmle_results, ice_results, plot_name) {
   shared_cols <- intersect(names(tmle_results), names(ice_results))
   risks <- rbind(tmle_results[, ..shared_cols], ice_results[, ..shared_cols])
   risks <- risks[estimand %in% c("EYA", "EY1")]
+  time_breaks <- sort(unique(risks$time))
 
   # set method labels
   risks[, Estimator := ifelse(method == "smoothed_ice", "ICE", "TMLE")]
@@ -139,7 +143,7 @@ ice_vs_tmle <- function(tmle_results, ice_results, plot_name) {
     geom_line(linewidth = 0.5) +
     geom_point(size = 3) +
     ylim(c(0, 60)) +
-    scale_x_continuous(limits = c(1, 10), breaks = c(1:10)) +
+    scale_x_continuous(limits = range(time_breaks), breaks = time_breaks) +
     scale_y_continuous(limits = c(0, 60), breaks = seq(0, 60, by = 10)) +
     labs(
       x = "Time (years)",

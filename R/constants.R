@@ -8,6 +8,9 @@ sim_cov_histories <- list(
 )
 
 #### real data params ####
+end_of_follow_up <- 8L
+outcome_follow_up <- end_of_follow_up + 1L
+
 ## variables
 exposures <- c(
   "Alc_21"
@@ -48,7 +51,7 @@ time_varying_covariates <- c(
 
 ## Covariate histories: lag/cumulative summaries, with lags_only covariates shifted to prior visit
 
-time_points <- 9
+time_points <- length(c(1L, 3L:end_of_follow_up))
 
 cov_histories <- list(
   covs = c(time_varying_covariates, "A"),
