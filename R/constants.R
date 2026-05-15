@@ -1,5 +1,5 @@
 #### Simulation params ####
-sim_time_points <- 9
+sim_time_points <- 7
 sim_time_fixed_covs <- c("W1", "W2", "W3")
 sim_time_varying_covs <- c("L1", "L2", "L3", "L4", "L5", "L6")
 sim_cov_histories <- list(
