@@ -14,7 +14,7 @@ simulation_targets <- list(
   tar_rep(
     sim_df,
     sim_data(n = 1300, max_time = sim_time_points),
-    batches = 200,
+    batches = 250,
     reps = 1
   ),
   ## Run each estimator on simulated data

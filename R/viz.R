@@ -39,13 +39,17 @@ alcohol_histogram <- function(data) {
   )
 }
 
-plot_risks <- function(risk_estimates, plot_name, ymax = 60) {
+plot_risks <- function(risk_estimates, plot_name, ymax = 40) {
   setnames(risk_estimates, c("conf.low", "conf.high"), c("lower", "upper"))
   risk_estimates <- risk_estimates[, .SD, .SDcols = unique(names(risk_estimates))]
   risk_estimates <- risk_estimates[, !"method"]
   risks <- risk_estimates
   risks <- risks[estimand %in% c("EYA", "EY1")]
-  time_breaks <- sort(unique(risks$time))
+
+  # set <0 CI limits to 0
+  risks <- risks[, lower := ifelse(lower < 0, 0, lower)]
+
+  time_breaks <- 1:max(risks$time)
   # set labels
   risks[,
     strategy := fcase(
