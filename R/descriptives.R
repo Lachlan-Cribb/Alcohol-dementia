@@ -45,6 +45,158 @@ pretty_covariate_name <- function(covariate) {
   label
 }
 
+participant_selection_flow <- function(data) {
+  criteria <- list(
+    list(
+      step = "Source cohort",
+      criterion = "ASPREE participants",
+      keep = \(x) rep(TRUE, nrow(x))
+    ),
+    list(
+      step = "Current drinker",
+      criterion = "Current drinker",
+      keep = \(x) !is.na(x$BL_Alc) & x$BL_Alc == 1
+    ),
+    list(
+      step = "Alcohol intake",
+      criterion = "Pre-baseline alcohol intake > 168 g/week",
+      keep = \(x) !is.na(x$BL_Alc_Total) & x$BL_Alc_Total > 16.8
+    ),
+    list(
+      step = "Age",
+      criterion = "Baseline age <= 80 years",
+      keep = \(x) !is.na(x$AgeAtRand) & x$AgeAtRand <= 80
+    ),
+    list(
+      step = "Death",
+      criterion = "Alive at baseline",
+      keep = \(x) !is.na(x$AV1_Death) & x$AV1_Death == 0
+    ),
+    list(
+      step = "Cognitive impairment",
+      criterion = "No cognitive impairment at baseline",
+      keep = \(x) !is.na(x$AV1_Cind) & x$AV1_Cind == 0
+    )
+  )
+
+  current <- rep(TRUE, nrow(data))
+  total <- length(current)
+  flow <- vector("list", length(criteria))
+
+  for (i in seq_along(criteria)) {
+    criterion_keep <- criteria[[i]]$keep(data)
+
+    if (!is.logical(criterion_keep) || length(criterion_keep) != total) {
+      stop("Eligibility criterion did not return one logical value per row.", call. = FALSE)
+    }
+
+    retained <- current & criterion_keep
+    n_start <- sum(current)
+    n_remaining <- sum(retained)
+
+    flow[[i]] <- data.table(
+      order = i,
+      step = criteria[[i]]$step,
+      criterion = criteria[[i]]$criterion,
+      n_start = n_start,
+      n_removed = n_start - n_remaining,
+      n_remaining = n_remaining
+    )
+
+    current <- retained
+  }
+
+  flow <- rbindlist(flow)
+  flow[, prop_removed := n_removed / n_start]
+  flow[n_start == 0, prop_removed := NA_real_]
+  flow[, prop_remaining := if (total > 0) n_remaining / total else NA_real_]
+  flow
+}
+
+latex_escape <- function(x) {
+  x <- as.character(x)
+  x <- gsub("\\\\", "\\\\textbackslash{}", x)
+  x <- gsub("([#$%&_{}])", "\\\\\\1", x, perl = TRUE)
+  x <- gsub("~", "\\\\textasciitilde{}", x, fixed = TRUE)
+  x <- gsub("\\^", "\\\\textasciicircum{}", x)
+  x <- gsub("<=", "$\\leq$", x, fixed = TRUE)
+  x <- gsub(">=", "$\\geq$", x, fixed = TRUE)
+  x <- gsub("<", "$<$", x, fixed = TRUE)
+  x <- gsub(">", "$>$", x, fixed = TRUE)
+  x
+}
+
+format_participant_count <- function(n) {
+  format(as.integer(n), big.mark = ",", scientific = FALSE, trim = TRUE)
+}
+
+export_participant_selection_flow_diagram <- function(
+  flow_table,
+  file = "manuscript/appendix/participant_selection_flow.tex"
+) {
+  tbl <- as.data.table(copy(flow_table))
+  required_cols <- c("order", "criterion", "n_remaining")
+  missing_cols <- setdiff(required_cols, names(tbl))
+  if (length(missing_cols) > 0) {
+    stop(
+      sprintf(
+        "Selection flow table is missing required columns: %s",
+        paste(missing_cols, collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+
+  setorder(tbl, order)
+
+  if (nrow(tbl) == 0) {
+    stop("Selection flow table is empty.", call. = FALSE)
+  }
+
+  labels <- sprintf(
+    "%s\\\\{}n = %s",
+    latex_escape(tbl$criterion),
+    format_participant_count(tbl$n_remaining)
+  )
+
+  node_lines <- c(
+    sprintf("  \\node[flowbox] (main1) {%s};", labels[1])
+  )
+  arrow_lines <- character()
+
+  for (i in seq.int(2L, nrow(tbl))) {
+    node_lines <- c(
+      node_lines,
+      sprintf("  \\node[flowbox, below=1.15cm of main%s] (main%s) {%s};", i - 1L, i, labels[i])
+    )
+
+    arrow_lines <- c(
+      arrow_lines,
+      sprintf("  \\draw[arrow] (main%s) -- (main%s);", i - 1L, i)
+    )
+  }
+
+  lines <- c(
+    "\\begin{figure}[htbp]",
+    "  \\centering",
+    "  \\begin{tikzpicture}[",
+    "    node distance=1.15cm,",
+    "    flowbox/.style={draw, rectangle, align=center, rounded corners=1pt, text width=7cm, minimum height=1.05cm, font=\\small},",
+    "    arrow/.style={-Latex, thick}",
+    "  ]",
+    node_lines,
+    arrow_lines,
+    "  \\end{tikzpicture}",
+    "  \\label{fig:figure-A2}",
+    "\\end{figure}"
+  )
+
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  writeLines(lines, file)
+
+  invisible(file)
+}
+
 # Baseline demo table
 baseline_demo_table <- function(
   data,
