@@ -109,3 +109,40 @@ cov_histories_sens1 <- list(
     "PCS"
   )
 )
+
+## Covariate histories with only 1 lag
+
+cov_histories_sens2 <- list(
+  covs = c(time_varying_covariates, "A"),
+  lags = c(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, time_points - 1),
+  lags_only = c(
+    "NMeds",
+    "SBP_Mean",
+    "BMI",
+    "eGFR_CKD",
+    "MMSE",
+    "COWAT",
+    "HVLT4",
+    "SDMT",
+    "CesdOverall",
+    "Frailty_DAI50",
+    "life_score",
+    "MCS",
+    "PCS"
+  ),
+  cumavg = c(
+    "NMeds",
+    "SBP_Mean",
+    "BMI",
+    "eGFR_CKD",
+    "MMSE",
+    "COWAT",
+    "HVLT4",
+    "SDMT",
+    "CesdOverall",
+    "Frailty_DAI50",
+    "life_score",
+    "MCS",
+    "PCS"
+  )
+)
