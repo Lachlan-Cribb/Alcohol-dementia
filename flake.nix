@@ -85,6 +85,7 @@
               mgcv
               gtsummary
               ife
+              ggthemes
             ]);
         };
       }

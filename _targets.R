@@ -48,7 +48,8 @@ tar_option_set(
     "mgcv",
     "gtsummary",
     "here",
-    "ife"
+    "ife",
+    "ggthemes"
   ),
   format = "qs",
   controller = controller,
@@ -93,6 +94,12 @@ list(
   tar_target(
     df_capped,
     cap_follow_up(df_outcomes, end_of_follow_up, outcome_follow_up)
+  ),
+  tar_target(participant_selection_flow_table, participant_selection_flow(df_capped)),
+  tar_target(
+    participant_selection_flow_tex,
+    export_participant_selection_flow_diagram(participant_selection_flow_table),
+    format = "file"
   ),
   # apply eligibility criteria
   tar_target(
