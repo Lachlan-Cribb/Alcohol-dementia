@@ -69,6 +69,34 @@ tmle_targets <- list(
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary_order, pool_rubin(smoothed_tmle_estimates_order)),
 
+  ## Sensitivity analysis with fewer lag terms
+
+  tar_target(
+    smoothed_tmle_output_lags,
+    smoothed_tmle(
+      df_imp,
+      exposure = exposure_vars,
+      cens = "Cind_Cens",
+      compete = "Cind_Compete",
+      outcome = "Cind",
+      id_col = "shared_monash_id",
+      time_fixed_covs = time_fixed_covariates,
+      time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories_sens2,
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      learners = learners
+    ),
+    pattern = cross(df_imp, exposure_vars)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_lags,
+    smoothed_tmle_output_lags$estimates,
+    pattern = map(smoothed_tmle_output_lags)
+  ),
+  # Pool estimates using Rubin's rules
+  tar_target(smoothed_tmle_summary_lags, pool_rubin(smoothed_tmle_estimates_lags)),
+
   ## Sensitivity analysis with different truncation threshold
   tar_target(
     smoothed_tmle_output_trunc,
@@ -151,7 +179,7 @@ tmle_targets <- list(
       id_col = "shared_monash_id",
       time_fixed_covs = time_fixed_covariates,
       time_varying_covs = time_varying_covariates,
-      cov_histories = cov_histories_sens1,
+      cov_histories = cov_histories,
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
     ),
