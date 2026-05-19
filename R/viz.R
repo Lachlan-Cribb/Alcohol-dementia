@@ -5,12 +5,24 @@ alcohol_histogram <- function(data) {
   alc_cols <- alc_cols[order(alc_times)]
   data <- melt(
     data,
+    id.vars = "AV1_Alc_21",
     measure.vars = alc_cols,
     value.name = "Alc_Total",
     variable.name = "Time",
     variable.factor = FALSE
   )
   data[, Time := factor(Time, levels = alc_cols, labels = paste("Year", seq_along(alc_cols)))]
+  data[,
+    baseline_treatment := factor(
+      AV1_Alc_21,
+      levels = c(1, 0),
+      labels = c(
+        "Baseline <= 21 UK standard drinks/week",
+        "Baseline > 21 UK standard drinks/week"
+      )
+    )
+  ]
+  data <- data[!is.na(baseline_treatment)]
 
   # convert alcohol to UK standard units
   data[, Alc_Total := Alc_Total * 1.25]
@@ -19,24 +31,30 @@ alcohol_histogram <- function(data) {
   data <- data[Alc_Total < quantile(Alc_Total, 0.99, na.rm = TRUE)]
   plot <- ggplot(
     data,
-    aes(x = Alc_Total)
+    aes(x = Time, y = Alc_Total, colour = baseline_treatment, fill = baseline_treatment)
   ) +
-    geom_histogram(binwidth = 2.5, boundary = 0, fill = "#4D4D4D", colour = "white") +
-    facet_wrap(~Time, ncol = 5, axes = "all_x") +
+    geom_boxplot(alpha = 0.5) +
     bayesplot::theme_default() +
     labs(
-      y = "Count",
-      x = "Total reported UK standard drinks per week"
-    )
+      y = "Total reported UK standard drinks per week",
+      x = "Time",
+      colour = "",
+      fill = ""
+    ) +
+    theme(legend.position = "bottom", text = element_text(family = "Times", size = 24)) +
+    scale_colour_fivethirtyeight() +
+    scale_fill_fivethirtyeight()
 
   ggsave(
-    "plots/histogram.png",
+    "plots/alcohol-boxplot.png",
     plot,
     device = "png",
     width = 12,
-    height = 6,
+    height = 8,
     bg = "white"
   )
+
+  plot
 }
 
 plot_risks <- function(risk_estimates, plot_name, ymax = 40) {
@@ -194,6 +212,7 @@ plot_weight_histograms <- function(
   truncate_threshold = 0.05,
   bins = 30
 ) {
+  text_size <- 16
   weights <- copy(as.data.table(weights))
   weight_cap <- 1 / truncate_threshold
   trunc_cols <- paste0(weight_cols, "_truncated")
@@ -253,29 +272,33 @@ plot_weight_histograms <- function(
       hjust = 1.05,
       vjust = 1.4,
       family = "Times",
-      size = 3
+      size = text_size / ggplot2::.pt
     ) +
     facet_grid(time_label ~ weight_type, scales = "free_y", switch = "y") +
     scale_x_continuous(
       breaks = x_breaks,
       expand = expansion(mult = c(0.01, 0.03))
     ) +
-    scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
+    scale_y_continuous(
+      breaks = scales::breaks_pretty(n = 3),
+      expand = expansion(mult = c(0, 0.08))
+    ) +
     coord_cartesian(xlim = c(0, weight_cap)) +
     labs(
       x = "Non-zero cumulative weights",
       y = "Density"
     ) +
-    theme_bw(base_family = "Times", base_size = 11) +
+    theme_bw(base_family = "Times", base_size = text_size) +
     theme(
-      axis.title = element_text(size = 12),
+      text = element_text(family = "Times", size = text_size),
+      axis.title = element_text(size = text_size),
       axis.title.x = element_text(margin = margin(t = 8)),
       axis.title.y = element_text(margin = margin(r = 8)),
-      axis.text = element_text(colour = "#333333", size = 9),
+      axis.text = element_text(colour = "#333333", size = text_size),
       panel.grid.major = element_line(colour = "#E6E6E6", linewidth = 0.25),
       strip.background = element_blank(),
       strip.placement = "outside",
-      strip.text = element_text(face = "bold", size = 10),
+      strip.text = element_text(face = "bold", size = text_size),
       strip.text.y.left = element_text(
         angle = 0,
         hjust = 1,
@@ -285,7 +308,7 @@ plot_weight_histograms <- function(
       panel.grid.minor = element_blank(),
       panel.spacing.x = grid::unit(0.35, "lines"),
       panel.spacing.y = grid::unit(0.45, "lines"),
-      plot.caption = element_text(size = 10, hjust = 1, margin = margin(t = 6)),
+      plot.caption = element_text(size = text_size, hjust = 1, margin = margin(t = 6)),
       plot.margin = margin(8, 12, 8, 12)
     )
 
@@ -293,8 +316,8 @@ plot_weight_histograms <- function(
     here("plots", plot_name),
     plot,
     device = "png",
-    width = 10,
-    height = 12,
+    width = 12,
+    height = 15,
     dpi = 320,
     bg = "white"
   )
