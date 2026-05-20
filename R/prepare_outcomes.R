@@ -1,19 +1,14 @@
 prev_visit <- function(k) ifelse(k == 3, 1, k - 1)
 follow_up_visits <- function(max_follow_up) c(1, 3:max_follow_up)
 
-add_cog_availability <- function(data, max_follow_up) {
+add_cog_availability <- function(data, max_follow_up, minimum_tests = 1L) {
   cog_vars <- c("MMSE", "SDMT", "COWAT", "HVLT4")
   visits <- follow_up_visits(max_follow_up)
 
   for (k in visits) {
     cog_cols <- intersect(paste0("AV", k, "_", cog_vars), names(data))
     avail_var <- paste0("AV", k, "_CogAvailable")
-
-    if (length(cog_cols) == 0) {
-      data[, (avail_var) := FALSE]
-    } else {
-      data[, (avail_var) := rowSums(!is.na(.SD)) > 0, .SDcols = cog_cols]
-    }
+    data[, (avail_var) := rowSums(!is.na(.SD)) >= minimum_tests, .SDcols = cog_cols]
   }
 
   future_var_next <- NULL
@@ -48,7 +43,7 @@ add_outcome_indicators <- function(
   id_col = "shared_monash_id"
 ) {
   data <- add_cogdecline_outcome(data, max_follow_up, minimum_tests_for_decline, id_col)
-  data <- add_cind_censoring(data, max_follow_up)
+  data <- add_cind_censoring(data, max_follow_up, minimum_tests_for_decline)
   data <- add_censor_competing(data, "Dementia", max_follow_up)
   data <- add_death_censoring(data, max_follow_up)
   data
@@ -159,7 +154,7 @@ add_cogdecline_outcome <- function(
   # merge created Decline variables back into original data
   data <- merge(data, wide, by = id_col)
 
-  data <- add_cog_availability(data, max_follow_up)
+  data <- add_cog_availability(data, max_follow_up, minimum_tests_for_decline)
 
   # Cind is composite of cognitive decline and dementia.
   # If cognition is temporarily missing but later cognitive tests exist,
@@ -262,9 +257,9 @@ annual_indicators_for_events <- function(data, event, max_follow_up) {
   data
 }
 
-add_cind_censoring <- function(data, max_follow_up) {
+add_cind_censoring <- function(data, max_follow_up, minimum_tests_for_decline = 1L) {
   visits <- follow_up_visits(max_follow_up)
-  data <- add_cog_availability(data, max_follow_up)
+  data <- add_cog_availability(data, max_follow_up, minimum_tests_for_decline)
 
   for (k in visits) {
     prefix <- paste0("AV", k, "_")
