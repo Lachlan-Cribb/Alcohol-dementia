@@ -50,7 +50,7 @@ gen_history <- function(data, hist_spec, id_col = "id", time_col = "time") {
     cov <- hist_spec$covs[i]
     n_lags <- hist_spec$lags[i]
 
-    if (n_lags > 0 && cov %in% names(data)) {
+    if (n_lags > 0) {
       data[,
         (paste0("lag", 1:n_lags, "_", cov)) := shift(get(cov), n = 1:n_lags, fill = 0),
         by = id_col
@@ -59,9 +59,22 @@ gen_history <- function(data, hist_spec, id_col = "id", time_col = "time") {
   }
 
   # Create cumavg variables
-  if (!is.null(hist_spec$cumavg)) {
-    for (cov in hist_spec$cumavg) {
-      if (cov %in% names(data)) {
+  if (!is.null(hist_spec$lags_only)) {
+    # ignore time 0 (filled values only) for lagged covs
+    if (!is.null(hist_spec$cumavg)) {
+      for (cov in hist_spec$cumavg) {
+        if (cov %in% lags_only_covs) {
+          new_name <- paste0("cumavg_", cov)
+          data[time > 0, (new_name) := cumsum(get(cov)) / seq_len(.N), by = id_col]
+        } else {
+          new_name <- paste0("cumavg_", cov)
+          data[, (new_name) := cumsum(get(cov)) / seq_len(.N), by = id_col]
+        }
+      }
+    }
+  } else {
+    if (!is.null(hist_spec$cumavg)) {
+      for (cov in hist_spec$cumavg) {
         new_name <- paste0("cumavg_", cov)
         data[, (new_name) := cumsum(get(cov)) / seq_len(.N), by = id_col]
       }
