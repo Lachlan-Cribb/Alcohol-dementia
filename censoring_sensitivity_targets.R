@@ -5,7 +5,7 @@ cens_sensitivity_targets <- list(
     add_outcome_indicators(
       df_trimmed,
       max_follow_up = outcome_follow_up,
-      minimum_tests_for_decline = 3
+      minimum_tests_for_decline = 4
     )
   ),
   tar_target(

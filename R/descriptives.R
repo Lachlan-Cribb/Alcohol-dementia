@@ -73,9 +73,11 @@ participant_selection_flow <- function(data) {
       keep = \(x) !is.na(x$AV1_Death) & x$AV1_Death == 0
     ),
     list(
-      step = "Cognitive impairment",
-      criterion = "No cognitive impairment at baseline",
-      keep = \(x) !is.na(x$AV1_Cind) & x$AV1_Cind == 0
+      step = "Complete baseline",
+      criterion = "Complete baseline cognition data",
+      keep = \(x) {
+        !is.na(x$BL_SDMT) & !is.na(x$BL_HVLT4) & !is.na(x$BL_SDMT)
+      }
     )
   )
 

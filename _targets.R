@@ -89,7 +89,7 @@ list(
     add_outcome_indicators(
       df_trimmed,
       max_follow_up = outcome_follow_up,
-      minimum_tests_for_decline = 1
+      minimum_tests_for_decline = 3
     )
   ),
   tar_target(
@@ -111,7 +111,10 @@ list(
         AgeAtRand <= 80 &
         AV1_Death == 0 &
         AV1_Cind == 0 &
-        AV1_Cind_Cens == 0
+        AV1_Cind_Cens == 0 &
+        !is.na(BL_SDMT) &
+        !is.na(BL_HVLT4) &
+        !is.na(BL_SDMT)
     ]
   ),
 
