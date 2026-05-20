@@ -66,7 +66,7 @@ cumavg_vars <- c(
 
 cov_histories <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(rep(1, length(time_varying_covariates)), 3),
+  lags = c(rep(1, length(time_varying_covariates)), sim_time_points - 1),
   cumavg = cumavg_vars
 )
 
@@ -74,7 +74,7 @@ cov_histories <- list(
 
 cov_histories_sens1 <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(rep(1, length(time_varying_covariates)), 3),
+  lags = c(rep(1, length(time_varying_covariates)), sim_time_points - 1),
   lags_only = cumavg_vars,
   cumavg = cumavg_vars
 )
@@ -83,7 +83,7 @@ cov_histories_sens1 <- list(
 
 cov_histories_sens2 <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(rep(1, length(time_varying_covariates)), 3)
+  lags = c(rep(1, length(time_varying_covariates)), sim_time_points - 1)
 )
 
 ## Covariate histories for negative treatment control

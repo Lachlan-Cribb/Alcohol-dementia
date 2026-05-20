@@ -76,7 +76,7 @@ participant_selection_flow <- function(data) {
       step = "Complete baseline",
       criterion = "Complete baseline cognition data",
       keep = \(x) {
-        !is.na(x$BL_SDMT) & !is.na(x$BL_HVLT4) & !is.na(x$BL_SDMT)
+        !is.na(x$BL_SDMT) & !is.na(x$BL_HVLT4) & !is.na(x$BL_COWAT) & !is.na(BL_MMSE)
       }
     )
   )
