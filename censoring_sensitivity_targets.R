@@ -21,7 +21,11 @@ cens_sensitivity_targets <- list(
         AgeAtRand <= 80 &
         AV1_Death == 0 &
         AV1_Cind == 0 &
-        AV1_Cind_Cens == 0
+        AV1_Cind_Cens == 0 &
+        !is.na(BL_MMSE) &
+        !is.na(BL_SDMT) &
+        !is.na(BL_COWAT) &
+        !is.na(BL_HVLT4)
     ]
   ),
   # impute missing covariates and exposure values
