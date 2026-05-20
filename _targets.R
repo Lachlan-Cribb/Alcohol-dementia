@@ -62,6 +62,7 @@ tar_source()
 # source target modules
 source("simulation_targets.R")
 source("tmle_targets.R")
+source("censoring_sensitivity_targets.R")
 
 # Analysis pipeline
 
@@ -144,5 +145,7 @@ list(
     reps = 1
   ),
   # Time smoothed TMLE targets
-  tmle_targets
+  tmle_targets,
+  # Sensitivity analysis using different loss to follow-up definition
+  cens_sensitivity_targets
 )
