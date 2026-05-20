@@ -22,7 +22,6 @@ time_fixed_covariates <- c(
   "Edu",
   "BL_SmHisFormer",
   "BL_Alc_Total",
-  "Pt_Cr",
   "BL_LDL_mmolL",
   "BL_SES",
   "BL_Parent_Dementia"
@@ -34,7 +33,6 @@ time_varying_covariates <- c(
   "Diabetes",
   "Live_Alone",
   "SmkStatus",
-  "NMeds",
   "SBP_Mean",
   "BMI",
   "eGFR_CKD",
@@ -50,7 +48,6 @@ time_varying_covariates <- c(
 )
 
 cumavg_vars <- c(
-  "NMeds",
   "SBP_Mean",
   "BMI",
   "eGFR_CKD",
@@ -67,11 +64,9 @@ cumavg_vars <- c(
 
 ## Covariate histories: lag/cumulative summaries
 
-time_points <- length(c(1L, 3L:end_of_follow_up))
-
 cov_histories <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(rep(2, length(time_varying_covariates)), time_points - 1),
+  lags = c(rep(1, length(time_varying_covariates)), 3),
   cumavg = cumavg_vars
 )
 
@@ -79,7 +74,7 @@ cov_histories <- list(
 
 cov_histories_sens1 <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(rep(2, length(time_varying_covariates)), time_points - 1),
+  lags = c(rep(1, length(time_varying_covariates)), 3),
   lags_only = cumavg_vars,
   cumavg = cumavg_vars
 )
@@ -88,14 +83,14 @@ cov_histories_sens1 <- list(
 
 cov_histories_sens2 <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(rep(1, length(time_varying_covariates)), time_points - 1)
+  lags = c(rep(1, length(time_varying_covariates)), 3)
 )
 
 ## Covariate histories for negative treatment control
 
 cov_histories_ntc <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(rep(2, length(time_varying_covariates)), 0),
+  lags = c(rep(1, length(time_varying_covariates)), 0),
   lags_only = time_varying_covariates,
   cumavg = cumavg_vars
 )
