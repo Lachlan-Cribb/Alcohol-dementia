@@ -392,6 +392,95 @@ add_censor_competing <- function(data, outcome, max_follow_up) {
   data
 }
 
+make_completion_indicator <- function(
+  data,
+  eligible_data,
+  max_follow_up,
+  id_col = "shared_monash_id",
+  completion_source = "Live_Alone"
+) {
+  visits <- follow_up_visits(max_follow_up)
+  eligible_ids <- eligible_data[, .SD, .SDcols = id_col]
+  completion_data <- merge(
+    eligible_ids,
+    data,
+    by = id_col,
+    all.x = TRUE
+  )
+
+  for (k in visits) {
+    prefix <- paste0("AV", k, "_")
+    completed_var <- paste0(prefix, "Completed")
+    not_completed_var <- paste0(prefix, "NotCompleted")
+    cens_var <- paste0(prefix, "NotCompleted_Cens")
+    compete_var <- paste0(prefix, "NotCompleted_Compete")
+    source_var <- paste0(prefix, completion_source)
+    death_var <- paste0(prefix, "Death")
+
+    completion_data[,
+      (completed_var) := fifelse(
+        !is.na(get(source_var)),
+        1L,
+        0L
+      )
+    ]
+
+    completion_data[,
+      (not_completed_var) := fcase(
+        get(completed_var) == 0L & (is.na(get(death_var)) | get(death_var) == 0L),
+        1L,
+        default = 0L
+      )
+    ]
+
+    completion_data[, (cens_var) := 0L]
+
+    completion_data[,
+      (compete_var) := fcase(
+        get(not_completed_var) == 0L & get(death_var) == 1L,
+        1L,
+        default = 0L
+      )
+    ]
+  }
+
+  for (k in visits[visits > 1L]) {
+    k_prev <- prev_visit(k)
+    not_completed_var <- paste0("AV", k, "_NotCompleted")
+    not_completed_prev_var <- paste0("AV", k_prev, "_NotCompleted")
+    compete_var <- paste0("AV", k, "_NotCompleted_Compete")
+    compete_prev_var <- paste0("AV", k_prev, "_NotCompleted_Compete")
+
+    completion_data[,
+      (not_completed_var) := fcase(
+        get(not_completed_prev_var) == 1L,
+        1L,
+        get(compete_prev_var) == 1L,
+        NA_integer_,
+        default = get(not_completed_var)
+      )
+    ]
+
+    completion_data[,
+      (compete_var) := fcase(
+        get(compete_prev_var) == 1L,
+        1L,
+        get(not_completed_prev_var) == 1L,
+        NA_integer_,
+        default = get(compete_var)
+      )
+    ]
+  }
+
+  outcome_cols <- grep(
+    "^AV[0-9]+_(Completed|NotCompleted|NotCompleted_Cens|NotCompleted_Compete)$",
+    names(completion_data),
+    value = TRUE
+  )
+
+  completion_data[, .SD, .SDcols = c(id_col, outcome_cols)]
+}
+
 # Add censoring for death outcome (no competing events - death is terminal)
 add_death_censoring <- function(data, max_follow_up) {
   for (k in follow_up_visits(max_follow_up)) {
