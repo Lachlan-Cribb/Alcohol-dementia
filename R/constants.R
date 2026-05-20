@@ -88,8 +88,7 @@ cov_histories_sens1 <- list(
 
 cov_histories_sens2 <- list(
   covs = c(time_varying_covariates, "A"),
-  lags = c(rep(1, length(time_varying_covariates)), time_points - 1),
-  cumavg = cumavg_vars
+  lags = c(rep(1, length(time_varying_covariates)), time_points - 1)
 )
 
 ## Covariate histories for negative treatment control
