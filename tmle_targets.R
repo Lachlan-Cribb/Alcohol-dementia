@@ -233,6 +233,45 @@ tmle_targets <- list(
   ),
   tar_target(smoothed_tmle_summary_pmm, pool_rubin(smoothed_tmle_estimates_pmm)),
 
+  ## Negative outcome control: annual non-completion
+  tar_target(
+    completion_outcomes,
+    make_completion_indicator(
+      data = df_outcomes,
+      eligible_data = df,
+      max_follow_up = outcome_follow_up
+    )
+  ),
+  tar_target(
+    smoothed_tmle_output_noc,
+    smoothed_tmle(
+      merge(
+        copy(df_imp),
+        completion_outcomes,
+        by = "shared_monash_id",
+        all.x = TRUE
+      ),
+      exposure = exposure_vars,
+      cens = "NotCompleted_Cens",
+      compete = "NotCompleted_Compete",
+      outcome = "NotCompleted",
+      id_col = "shared_monash_id",
+      time_fixed_covs = time_fixed_covariates,
+      time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories,
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      learners = learners
+    ),
+    pattern = cross(df_imp, exposure_vars)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_noc,
+    smoothed_tmle_output_noc$estimates,
+    pattern = map(smoothed_tmle_output_noc)
+  ),
+  tar_target(smoothed_tmle_summary_noc, pool_rubin(smoothed_tmle_estimates_noc)),
+
   ## Negative treatment control
   tar_target(
     smoothed_tmle_output_ntc,
@@ -251,7 +290,7 @@ tmle_targets <- list(
       id_col = "shared_monash_id",
       time_fixed_covs = time_fixed_covariates,
       time_varying_covs = time_varying_covariates,
-      cov_histories = cov_histories,
+      cov_histories = cov_histories_ntc,
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       learners = learners,
