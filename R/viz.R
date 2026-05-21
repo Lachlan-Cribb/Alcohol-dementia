@@ -2,48 +2,75 @@ alcohol_histogram <- function(data) {
   # long format
   alc_cols <- grep("^AV[0-9]+_Alc_Total$", names(data), value = TRUE)
   alc_times <- as.integer(sub("^AV([0-9]+)_Alc_Total$", "\\1", alc_cols))
-  alc_cols <- alc_cols[order(alc_times)]
-  data <- melt(
-    data,
-    id.vars = "AV1_Alc_21",
-    measure.vars = alc_cols,
-    value.name = "Alc_Total",
-    variable.name = "Time",
+  alc_order <- order(alc_times)
+  alc_cols <- alc_cols[alc_order]
+  alc_times <- alc_times[alc_order]
+  adherent_cols <- paste0("AV", alc_times, "_Alc_21")
+  missing_adherent_cols <- setdiff(adherent_cols, names(data))
+
+  if (length(missing_adherent_cols) > 0) {
+    stop(
+      sprintf(
+        "Data are missing required adherence columns: %s",
+        paste(missing_adherent_cols, collapse = ", ")
+      ),
+      call. = FALSE
+    )
+  }
+
+  plot_data <- copy(data)
+  plot_data[, row_id := .I]
+  plot_data <- melt(
+    plot_data,
+    id.vars = "row_id",
+    measure.vars = list(alc_cols, adherent_cols),
+    value.name = c("Alc_Total", "Alc_21"),
+    variable.name = "time_index",
     variable.factor = FALSE
   )
-  data[, Time := factor(Time, levels = alc_cols, labels = paste("Year", seq_along(alc_cols)))]
-  data[,
-    baseline_treatment := factor(
-      AV1_Alc_21,
-      levels = c(1, 0),
-      labels = c(
-        "Baseline <= 21 UK standard drinks/week",
-        "Baseline > 21 UK standard drinks/week"
+  plot_data[, time := alc_times[as.integer(time_index)]]
+  setorder(plot_data, row_id, time)
+  plot_data[,
+    remains_adherent := cummin(as.integer(!is.na(Alc_21) & Alc_21 == 1)) == 1,
+    by = row_id
+  ]
+  plot_data[, Time := factor(time, levels = alc_times, labels = as.character(alc_times - 1L))]
+
+  # convert alcohol to UK standard units
+  plot_data[, Alc_Total := Alc_Total * 1.25]
+
+  # filter to < 99th percentile
+  plot_data <- plot_data[Alc_Total < quantile(Alc_Total, 0.99, na.rm = TRUE)]
+  plot_data <- plot_data[!is.na(Alc_Total)]
+
+  overall <- copy(plot_data)
+  overall[, sample := "Overall sample"]
+  adherent <- copy(plot_data[remains_adherent == TRUE])
+  adherent[, sample := "Remained adherent to <= 21 UK standard drinks/week"]
+  plot_data <- rbindlist(list(overall, adherent), use.names = TRUE)
+  plot_data[,
+    sample := factor(
+      sample,
+      levels = c(
+        "Overall sample",
+        "Remained adherent to <= 21 UK standard drinks/week"
       )
     )
   ]
-  data <- data[!is.na(baseline_treatment)]
 
-  # convert alcohol to UK standard units
-  data[, Alc_Total := Alc_Total * 1.25]
-
-  # filter to < 99th percentile
-  data <- data[Alc_Total < quantile(Alc_Total, 0.99, na.rm = TRUE)]
   plot <- ggplot(
-    data,
-    aes(x = Time, y = Alc_Total, colour = baseline_treatment, fill = baseline_treatment)
+    plot_data,
+    aes(x = Time, y = Alc_Total, fill = sample)
   ) +
-    geom_boxplot(alpha = 0.5) +
+    geom_boxplot(alpha = 0.6, position = position_dodge2(width = 0.75, preserve = "single")) +
     bayesplot::theme_default() +
+    scale_fill_manual(values = c("#4D4D4D", "#0072b5")) +
     labs(
       y = "Total reported UK standard drinks per week",
       x = "Time",
-      colour = "",
-      fill = ""
+      fill = NULL
     ) +
-    theme(legend.position = "bottom", text = element_text(family = "Times", size = 24)) +
-    scale_colour_fivethirtyeight() +
-    scale_fill_fivethirtyeight()
+    theme(legend.position = "bottom", text = element_text(family = "Times", size = 24))
 
   ggsave(
     "plots/alcohol-boxplot.png",

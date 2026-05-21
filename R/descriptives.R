@@ -212,6 +212,7 @@ baseline_demo_table <- function(
     "AgeAtRand",
     "Gender",
     "Edu",
+    "Country",
     "BL_Alc_Total",
     "BL_SmHisFormer",
     "AV1_SmkStatus",

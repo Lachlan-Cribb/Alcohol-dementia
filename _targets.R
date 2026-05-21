@@ -47,6 +47,7 @@ tar_option_set(
     "ife",
     "mgcv",
     "gtsummary",
+    "gt",
     "here",
     "ife",
     "ggthemes"
@@ -129,8 +130,6 @@ list(
     missing_summary_tex,
     export_missing_table(missing_summary, exposure_names = exposure_vars)
   ),
-  # Baseline demographics table
-  tar_target(baseline_demos, baseline_demo_table(df)),
   # Alcohol histogram
   tar_target(alcohol_hist, alcohol_histogram(df)),
   # impute missing covariates and exposure values
@@ -148,6 +147,8 @@ list(
     batches = 20,
     reps = 1
   ),
+  # Baseline demographics table
+  tar_target(baseline_demos, baseline_demo_table(df_imp[tar_batch == 1])),
   # Time smoothed TMLE targets
   tmle_targets,
   # Sensitivity analysis using different loss to follow-up definition
