@@ -10,6 +10,7 @@ sim_cov_histories <- list(
 #### real data params ####
 end_of_follow_up <- 8L
 outcome_follow_up <- end_of_follow_up + 1L
+post_hoc_final_interv <- 4
 
 ## variables
 exposures <- c(
@@ -96,3 +97,12 @@ cov_histories_ntc <- list(
   lags_only = time_varying_covariates,
   cumavg = cumavg_vars
 )
+
+## Covariate histories for post-hoc truncated intervention
+
+cov_histories_short <- list(
+  covs = c(time_varying_covariates, "A"),
+  lags = c(rep(1, length(time_varying_covariates)), post_hoc_final_interv - 2),
+  cumavg = cumavg_vars
+)
+post_hoc_final_interv

@@ -233,7 +233,7 @@ tmle_targets <- list(
   ),
   tar_target(smoothed_tmle_summary_pmm, pool_rubin(smoothed_tmle_estimates_pmm)),
 
-  ## Negative outcome control: annual non-completion
+  ## Negative outcome control: study drop-out
   tar_target(
     completion_outcomes,
     make_completion_indicator(
@@ -318,11 +318,11 @@ tmle_targets <- list(
       id_col = "shared_monash_id",
       time_fixed_covs = time_fixed_covariates,
       time_varying_covs = time_varying_covariates,
-      cov_histories = cov_histories,
+      cov_histories = cov_histories_short,
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE,
       learners = learners,
-      final_interv_year = 5
+      final_interv_year = post_hoc_final_interv
     ),
     pattern = cross(df_imp, exposure_vars)
   ),
