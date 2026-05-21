@@ -68,15 +68,21 @@ participant_selection_flow <- function(data) {
       keep = \(x) !is.na(x$AgeAtRand) & x$AgeAtRand <= 80
     ),
     list(
-      step = "Death",
-      criterion = "Alive at baseline",
-      keep = \(x) !is.na(x$AV1_Death) & x$AV1_Death == 0
-    ),
-    list(
       step = "Complete baseline",
       criterion = "Complete baseline cognition data",
       keep = \(x) {
         !is.na(x$BL_SDMT) & !is.na(x$BL_HVLT4) & !is.na(x$BL_COWAT) & !is.na(x$BL_MMSE)
+      }
+    ),
+    list(
+      step = "Death",
+      criterion = "Alive and cognitive impairment free at baseline",
+      keep = \(x) {
+        !is.na(x$AV1_Death) &
+          x$AV1_Death == 0 &
+          !is.na(x$AV1_Cind) &
+          x$AV1_Cind == 0 &
+          x$AV1_Cind_Cens == 0
       }
     )
   )
@@ -209,7 +215,6 @@ baseline_demo_table <- function(
     "BL_Alc_Total",
     "BL_SmHisFormer",
     "AV1_SmkStatus",
-    "Pt_Cr",
     "AV1_Diabetes",
     "AV1_Glc_mmolL",
     "AV1_SBP_Mean",
@@ -308,7 +313,7 @@ missing_data_table <- function(
 
 export_missing_table <- function(
   missing_table,
-  file = "manuscript/missing_summary.tex",
+  file = "manuscript/appendix/missing_summary.tex",
   time_fixed_covariate_names = time_fixed_covariates,
   time_varying_covariate_names = time_varying_covariates,
   exposure_names = exposures
