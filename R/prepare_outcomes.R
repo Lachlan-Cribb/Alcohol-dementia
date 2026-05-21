@@ -406,11 +406,7 @@ make_completion_indicator <- function(
   for (k in visits) {
     prefix <- paste0("AV", k, "_")
     completed_var <- paste0(prefix, "Completed")
-    not_completed_var <- paste0(prefix, "NotCompleted")
-    cens_var <- paste0(prefix, "NotCompleted_Cens")
-    compete_var <- paste0(prefix, "NotCompleted_Compete")
     source_var <- paste0(prefix, completion_source)
-    death_var <- paste0(prefix, "Death")
 
     completion_data[,
       (completed_var) := fifelse(
@@ -419,10 +415,40 @@ make_completion_indicator <- function(
         0L
       )
     ]
+  }
+
+  completed_or_later_var_next <- NULL
+  for (k in rev(visits)) {
+    completed_var <- paste0("AV", k, "_Completed")
+    completed_later_var <- paste0("AV", k, "_CompletedLater")
+    completed_or_later_var <- paste0("AV", k, "_CompletedOrLater")
+
+    if (is.null(completed_or_later_var_next)) {
+      completion_data[, (completed_later_var) := FALSE]
+    } else {
+      completion_data[, (completed_later_var) := get(completed_or_later_var_next)]
+    }
+
+    completion_data[,
+      (completed_or_later_var) := get(completed_later_var) | get(completed_var) == 1L
+    ]
+    completed_or_later_var_next <- completed_or_later_var
+  }
+
+  for (k in visits) {
+    prefix <- paste0("AV", k, "_")
+    completed_var <- paste0(prefix, "Completed")
+    completed_later_var <- paste0(prefix, "CompletedLater")
+    not_completed_var <- paste0(prefix, "NotCompleted")
+    cens_var <- paste0(prefix, "NotCompleted_Cens")
+    compete_var <- paste0(prefix, "NotCompleted_Compete")
+    death_var <- paste0(prefix, "Death")
 
     completion_data[,
       (not_completed_var) := fcase(
-        get(completed_var) == 0L & (is.na(get(death_var)) | get(death_var) == 0L),
+        get(completed_var) == 0L &
+          !get(completed_later_var) &
+          (is.na(get(death_var)) | get(death_var) == 0L),
         1L,
         default = 0L
       )
