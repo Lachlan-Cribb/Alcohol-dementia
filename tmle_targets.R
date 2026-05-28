@@ -271,6 +271,7 @@ tmle_targets <- list(
     pattern = map(smoothed_tmle_output_noc)
   ),
   tar_target(smoothed_tmle_summary_noc, pool_rubin(smoothed_tmle_estimates_noc)),
+  tar_target(risk_plot_noc, plot_risks(smoothed_tmle_summary_noc, "Cind-risk-noc.png")),
 
   ## Negative treatment control
   tar_target(

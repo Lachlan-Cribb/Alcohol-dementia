@@ -123,5 +123,6 @@ simulation_targets <- list(
     )
   ),
   ## Summary comparison of estimators
-  tar_target(sim_results, sim_summary(all_sim_estimates, true_risk))
+  tar_target(sim_results, sim_summary(all_sim_estimates, true_risk)),
+  tar_target(sim_results_table, make_sim_results_table(sim_results))
 )

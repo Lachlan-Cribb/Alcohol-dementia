@@ -20,7 +20,7 @@ pretty_covariate_name <- function(covariate) {
     SBP_Mean = "Systolic blood pressure",
     BMI = "Body mass index",
     eGFR_CKD = "Estimated glomerular filtration rate",
-    MMSE = "Mini-Mental State Examination",
+    MMSE = "Modified Mini-Mental State Examination",
     COWAT = "Controlled Oral Word Association Test",
     HVLT4 = "Hopkins Verbal Learning Test-Revised",
     SDMT = "Symbol Digit Modalities Test",
