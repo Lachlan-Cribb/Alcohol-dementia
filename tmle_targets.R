@@ -257,7 +257,7 @@ tmle_targets <- list(
   tar_target(
     completion_outcomes,
     make_completion_indicator(
-      data = df_capped,
+      data = df_trimmed,
       eligible_data = df_elig,
       max_follow_up = outcome_follow_up
     ),
