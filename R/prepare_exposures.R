@@ -1,8 +1,6 @@
 # Compute total weekly alcohol intake
-total_weekly_alcohol <- function(
-  data,
-  final_exposure_time = 10
-) {
+total_weekly_alcohol <- function(data, final_exposure_time) {
+  data <- copy(data)
   for (k in c("BL", paste0("AV", 1:final_exposure_time))) {
     new_quantity_var <- paste0(k, "_Alc_Quantity")
     old_quantity_var <- paste0(k, "_AlcNo")

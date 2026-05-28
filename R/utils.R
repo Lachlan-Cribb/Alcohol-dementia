@@ -1,3 +1,13 @@
+apply_criteria <- function(data, end_of_follow_up) {
+  alc_data <- total_weekly_alcohol(data, end_of_follow_up)
+  data[
+    alc_data$BL_Alc_Total > 16.8 &
+      BL_Alc == 1 &
+      AgeAtRand <= 80 &
+      AV1_Death == 0
+  ]
+}
+
 transform_ms <- function(visit, data) {
   data[[paste0(visit, "_3MS_OverallScore_Ph")]] <-
     data[[paste0(visit, "_3MS_OverallScore_Ph")]] / 0.74

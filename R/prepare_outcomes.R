@@ -6,7 +6,7 @@ add_cog_availability <- function(data, max_follow_up, minimum_tests = 1L) {
   visits <- follow_up_visits(max_follow_up)
 
   for (k in visits) {
-    cog_cols <- intersect(paste0("AV", k, "_", cog_vars), names(data))
+    cog_cols <- paste0("AV", k, "_", cog_vars)
     avail_var <- paste0("AV", k, "_CogAvailable")
     data[, (avail_var) := rowSums(!is.na(.SD)) >= minimum_tests, .SDcols = cog_cols]
   }
@@ -40,10 +40,17 @@ add_outcome_indicators <- function(
   data,
   max_follow_up = 11,
   minimum_tests_for_decline = 1,
-  id_col = "shared_monash_id"
+  id_col = "shared_monash_id",
+  censoring_availability_data = data
 ) {
   data <- add_cogdecline_outcome(data, max_follow_up, minimum_tests_for_decline, id_col)
-  data <- add_cind_censoring(data, max_follow_up, minimum_tests_for_decline)
+  data <- add_cind_censoring(
+    data,
+    max_follow_up,
+    minimum_tests_for_decline,
+    id_col,
+    censoring_availability_data
+  )
   data <- add_censor_competing(data, "Dementia", max_follow_up)
   data <- add_death_censoring(data, max_follow_up)
   data
@@ -257,9 +264,28 @@ annual_indicators_for_events <- function(data, event, max_follow_up) {
   data
 }
 
-add_cind_censoring <- function(data, max_follow_up, minimum_tests_for_decline = 1L) {
+add_cind_censoring <- function(
+  data,
+  max_follow_up,
+  minimum_tests_for_decline = 1L,
+  id_col = "shared_monash_id",
+  censoring_availability_data = data
+) {
   visits <- follow_up_visits(max_follow_up)
-  data <- add_cog_availability(data, max_follow_up, minimum_tests_for_decline)
+  flag_vars <- c(
+    paste0("AV", visits, "_CogAvailable"),
+    paste0("AV", visits, "_CogAvailableOrLater")
+  )
+
+  availability_data <- add_cog_availability(
+    copy(censoring_availability_data),
+    max_follow_up,
+    minimum_tests_for_decline
+  )
+  availability_data <- availability_data[, .SD, .SDcols = c(id_col, flag_vars)]
+
+  data[, (intersect(flag_vars, names(data))) := NULL]
+  data <- merge(data, availability_data, by = id_col, all.x = TRUE, sort = FALSE)
 
   for (k in visits) {
     prefix <- paste0("AV", k, "_")
@@ -319,6 +345,12 @@ add_cind_censoring <- function(data, max_follow_up, minimum_tests_for_decline = 
         default = get(var_compete)
       )
     ]
+  }
+
+  for (k in visits) {
+    var_event <- paste0("AV", k, "_Cind")
+    var_cens <- paste0("AV", k, "_Cind_Cens")
+    data[get(var_cens) == 1, (var_event) := NA_integer_]
   }
 
   data <- remove_cog_availability(data, max_follow_up)

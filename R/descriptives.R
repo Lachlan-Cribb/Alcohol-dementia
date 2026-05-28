@@ -265,9 +265,34 @@ missing_data_table <- function(
   outcome,
   time_fixed_covs,
   time_varying_covs,
-  max_follow_up = 10
+  max_follow_up = 10,
+  outcome_data = data,
+  id_col = "shared_monash_id"
 ) {
   visits <- c(1, 3:max_follow_up)
+
+  outcome_vars <- grep(
+    paste0("^AV[0-9]+_", outcome, "($|_)"),
+    names(outcome_data),
+    value = TRUE
+  )
+
+  eligible_ids <- outcome_data[, .SD, .SDcols = id_col]
+
+  data <- merge(
+    eligible_ids,
+    data,
+    by = id_col,
+    all.x = TRUE,
+    sort = FALSE
+  )
+  data <- merge(
+    data,
+    outcome_data[, .SD, .SDcols = c(id_col, outcome_vars)],
+    by = id_col,
+    all.x = TRUE,
+    sort = FALSE
+  )
 
   # Baseline covariates: proportion with NA
   bl_missing <- vapply(
@@ -287,10 +312,14 @@ missing_data_table <- function(
 
       for (k in visits) {
         col <- paste0("AV", k, "_", cov)
-        cens <- paste0("AV", k - 1, "_", outcome, "_Cens")
+        cens <- paste0("AV", ifelse(k == 3, 1, k - 1), "_", outcome, "_Cens")
 
-        if (col %in% names(data) && cens %in% names(data)) {
-          attended <- data[[cens]] == 0 & !is.na(data[[cens]])
+        if (col %in% names(data) && (k == 1 || cens %in% names(data))) {
+          attended <- if (k == 1) {
+            rep(TRUE, nrow(data))
+          } else {
+            data[[cens]] == 0 & !is.na(data[[cens]])
+          }
           if (any(attended)) {
             visit_missing[visits == k] <- mean(is.na(data[[col]][attended]))
           }

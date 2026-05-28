@@ -4,7 +4,7 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_output,
     smoothed_tmle(
-      df_imp,
+      df_elig,
       exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
@@ -17,7 +17,7 @@ tmle_targets <- list(
       shift_events_forward_one = TRUE,
       learners = learners
     ),
-    pattern = cross(df_imp, exposure_vars)
+    pattern = cross(df_elig, exposure_vars)
   ),
   tar_target(
     smoothed_tmle_estimates,
@@ -46,7 +46,7 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_output_order,
     smoothed_tmle(
-      df_imp,
+      df_elig,
       exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
@@ -59,7 +59,7 @@ tmle_targets <- list(
       shift_events_forward_one = TRUE,
       learners = learners
     ),
-    pattern = cross(df_imp, exposure_vars)
+    pattern = cross(df_elig, exposure_vars)
   ),
   tar_target(
     smoothed_tmle_estimates_order,
@@ -74,7 +74,7 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_output_lags,
     smoothed_tmle(
-      df_imp,
+      df_elig,
       exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
@@ -87,7 +87,7 @@ tmle_targets <- list(
       shift_events_forward_one = TRUE,
       learners = learners
     ),
-    pattern = cross(df_imp, exposure_vars)
+    pattern = cross(df_elig, exposure_vars)
   ),
   tar_target(
     smoothed_tmle_estimates_lags,
@@ -101,7 +101,7 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_output_trunc,
     smoothed_tmle(
-      df_imp,
+      df_elig,
       exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
@@ -115,7 +115,7 @@ tmle_targets <- list(
       learners = learners,
       truncate_threshold = 0.025
     ),
-    pattern = cross(df_imp, exposure_vars)
+    pattern = cross(df_elig, exposure_vars)
   ),
   tar_target(
     smoothed_tmle_estimates_trunc,
@@ -143,7 +143,7 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_output_death,
     smoothed_tmle(
-      df_imp,
+      df_elig,
       exposure = exposure_vars,
       cens = "Death_Cens",
       compete = "Death_Compete",
@@ -156,7 +156,7 @@ tmle_targets <- list(
       shift_events_forward_one = TRUE,
       learners = learners
     ),
-    pattern = cross(df_imp, exposure_vars)
+    pattern = cross(df_elig, exposure_vars)
   ),
   tar_target(
     smoothed_tmle_estimates_death,
@@ -171,7 +171,7 @@ tmle_targets <- list(
   tar_target(
     smoothed_ice_estimates,
     smoothed_ice(
-      df_imp,
+      df_elig,
       exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
@@ -183,7 +183,7 @@ tmle_targets <- list(
       skip_AV2 = TRUE,
       shift_events_forward_one = TRUE
     ),
-    pattern = cross(df_imp, exposure_vars)
+    pattern = cross(df_elig, exposure_vars)
   ),
 
   # pool using Rubin's rules
@@ -197,8 +197,8 @@ tmle_targets <- list(
   tar_rep(
     df_imp_pmm,
     impute(
-      data = df,
-      exposures = exposures,
+      data = df_capped,
+      exposures = c("AlcNo", "AlcDays"),
       time_fixed_covs = time_fixed_covariates,
       covs = time_varying_covariates,
       m = 1,
@@ -209,9 +209,29 @@ tmle_targets <- list(
     reps = 1
   ),
   tar_target(
+    df_alc_pmm,
+    total_weekly_alcohol(df_imp_pmm, final_exposure_time = end_of_follow_up),
+    pattern = map(df_imp_pmm)
+  ),
+  tar_target(
+    df_outcomes_pmm,
+    add_outcome_indicators(
+      df_alc_pmm,
+      max_follow_up = outcome_follow_up,
+      minimum_tests_for_decline = 3,
+      censoring_availability_data = df_capped
+    ),
+    pattern = map(df_alc_pmm)
+  ),
+  tar_target(
+    df_elig_pmm,
+    df_outcomes_pmm[AV1_Cind == 0 & AV1_Cind_Cens == 0],
+    pattern = map(df_outcomes_pmm)
+  ),
+  tar_target(
     smoothed_tmle_output_pmm,
     smoothed_tmle(
-      df_imp_pmm,
+      df_elig_pmm,
       exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
@@ -224,7 +244,7 @@ tmle_targets <- list(
       shift_events_forward_one = TRUE,
       learners = learners
     ),
-    pattern = cross(df_imp_pmm, exposure_vars)
+    pattern = cross(df_elig_pmm, exposure_vars)
   ),
   tar_target(
     smoothed_tmle_estimates_pmm,
@@ -237,16 +257,17 @@ tmle_targets <- list(
   tar_target(
     completion_outcomes,
     make_completion_indicator(
-      data = df_outcomes,
-      eligible_data = df,
+      data = df_capped,
+      eligible_data = df_elig,
       max_follow_up = outcome_follow_up
-    )
+    ),
+    pattern = map(df_elig)
   ),
   tar_target(
     smoothed_tmle_output_noc,
     smoothed_tmle(
       merge(
-        copy(df_imp),
+        copy(df_elig),
         completion_outcomes,
         by = "shared_monash_id",
         all.x = TRUE
@@ -263,7 +284,7 @@ tmle_targets <- list(
       shift_events_forward_one = TRUE,
       learners = learners
     ),
-    pattern = cross(df_imp, exposure_vars)
+    pattern = cross(map(df_elig, completion_outcomes), exposure_vars)
   ),
   tar_target(
     smoothed_tmle_estimates_noc,
@@ -278,7 +299,7 @@ tmle_targets <- list(
     smoothed_tmle_output_ntc,
     smoothed_tmle(
       {
-        ntc_data <- copy(df_imp[!is.na(AV1_Skn_Phy)])
+        ntc_data <- copy(df_elig[!is.na(AV1_Skn_Phy)])
         for (visit in 2:end_of_follow_up) {
           ntc_data[, paste0("AV", visit, "_Skn_Phy") := AV1_Skn_Phy]
         }
@@ -297,7 +318,7 @@ tmle_targets <- list(
       learners = learners,
       final_interv_year = 1
     ),
-    pattern = map(df_imp)
+    pattern = map(df_elig)
   ),
   tar_target(
     smoothed_tmle_estimates_ntc,
@@ -311,7 +332,7 @@ tmle_targets <- list(
   tar_target(
     smoothed_tmle_output_short,
     smoothed_tmle(
-      df_imp,
+      df_elig,
       exposure = exposure_vars,
       cens = "Cind_Cens",
       compete = "Cind_Compete",
@@ -325,7 +346,7 @@ tmle_targets <- list(
       learners = learners,
       final_interv_year = post_hoc_final_interv
     ),
-    pattern = cross(df_imp, exposure_vars)
+    pattern = cross(df_elig, exposure_vars)
   ),
   tar_target(
     smoothed_tmle_estimates_short,
