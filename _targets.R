@@ -54,7 +54,7 @@ tar_option_set(
   ),
   format = "qs",
   controller = controller,
-  seed = 5678
+  seed = 5678,
   error = "continue"
 )
 
@@ -63,6 +63,7 @@ tar_source()
 # source target modules
 source("simulation_targets.R")
 source("tmle_targets.R")
+source("pmm_targets.R")
 source("censoring_sensitivity_targets.R")
 
 # Analysis pipeline
@@ -163,6 +164,9 @@ list(
 
   # Time smoothed TMLE targets
   tmle_targets,
+
+  # Sensitivity analysis using predictive mean matching for MICE
+  pmm_targets,
 
   # Sensitivity analysis using different loss to follow-up definition
   cens_sensitivity_targets
