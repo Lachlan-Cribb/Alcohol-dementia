@@ -22,11 +22,9 @@ impute <- function(
 
   # Exclude problematic variables:
   # - Redundant event variables (DSR, standalone Cancer/CVD)
-  # - AV11 cognitive vars (sparse at final visit)
   # - Early dementia events (AV1-3, very few events)
   exclusion_pattern <- paste(
-    "DSR|^Cancer$|^CVD_protocol$|AV11_Cancer|AV11_CVD_protocol",
-    "AV11_SDMT|AV11_COWAT|AV11_MMSE|AV11_HVLT4",
+    "DSR|^Cancer$|^CVD_protocol$",
     "AV1_Dementia|AV2_Dementia|AV3_Dementia",
     sep = "|"
   )
@@ -40,6 +38,44 @@ impute <- function(
   predmat[id_col, ] <- 0
   predmat[, id_col] <- 0
 
+  ## Four year "moving time window" for visit-indexed variables
+  vars <- rownames(predmat)
+  exposure_vars <- grep(
+    paste0("^(BL|AV[0-9]+)_(", paste(exposures, collapse = "|"), ")$"),
+    vars,
+    value = TRUE
+  )
+  outcome_vars <- grep(
+    paste(
+      "^AV[0-9]+_Dementia$",
+      "^(BL|AV[0-9]+)_(SDMT|MMSE|HVLT4|COWAT)$",
+      sep = "|"
+    ),
+    vars,
+    value = TRUE
+  )
+
+  # implement moving time window
+  visit_names <- c("BL", paste0("AV", seq_len(end_of_follow_up + 1)))
+  visit_times <- seq_along(visit_names) - 1L
+  visit_vars <- vars[grepl("^(BL|AV[0-9]+)_", vars)]
+  visit_var_names <- sub("_.*$", "", visit_vars)
+
+  for (i in seq_along(visit_names)) {
+    window_start <- min(max(visit_times[i] - 2L, 0L), max(max(visit_times) - 3L, 0L))
+    allowed_visits <- visit_names[visit_times %in% window_start:(window_start + 3L)]
+    disallowed_visits <- setdiff(visit_names, allowed_visits)
+
+    predmat[
+      visit_vars[visit_var_names == visit_names[i]],
+      visit_vars[visit_var_names %in% disallowed_visits]
+    ] <- 0
+  }
+
+  # use all exposure terms for predicting outcomes and vice versa
+  predmat[outcome_vars, exposure_vars] <- 1
+  predmat[exposure_vars, outcome_vars] <- 1
+
   # Run MICE
   mice_out <- mice(
     data_imp,
@@ -48,7 +84,7 @@ impute <- function(
     predictorMatrix = predmat,
     maxit = iter
   )
-  write.csv(mice_out$loggedEvents, "logs/loggedevents.csv")
+  print(mice_out$loggedEvents)
 
   # Extract completed datasets
   completed <- complete(mice_out, "all")

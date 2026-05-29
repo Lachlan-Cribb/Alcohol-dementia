@@ -51,6 +51,25 @@ make_dataset <- function() {
     )
   ][, .SD, .SDcols = !patterns("^C_|^AV11|^AV12|^AV13")]
 
+  # set alcohol quantity and frequency to zero for people who do not drink
+  alc[
+    (is.na(BL_AlcNo) | is.na(BL_AlcDays)) & BL_Alc %in% c(2, 3),
+    c("BL_AlcNo", "BL_AlcDays") := .(0, 0)
+  ]
+
+  for (k in paste0("AV", 1:10)) {
+    drinker_var <- paste0(k, "_AlcDrinker")
+    quantity_var <- paste0(k, "_AlcNo")
+    freq_var <- paste0(k, "_AlcDays")
+
+    alc[
+      (is.na(get(quantity_var)) | is.na(get(freq_var))) & get(drinker_var) == 0,
+      c(quantity_var, freq_var) := .(0, 0)
+    ]
+  }
+
+  # smoking
+
   alc[, BL_SmHisCurrent := fifelse(BL_SmHis == 1, 1, 0)]
   alc[, BL_SmHisFormer := fifelse(BL_SmHis == 2, 1, 0)]
 
@@ -350,8 +369,7 @@ make_dataset <- function() {
   path <- path[, .SD, .SDcols = patterns("shared_monash_id|BL_Glc_mmolL|^AV(10|[1-9])_Glc_mmolL$")]
   glc_cols <- names(path)[-1]
   elev_glc_cols <- sub("Glc_mmolL", "Elev_Glucose", glc_cols)
-  path[
-    ,
+  path[,
     (elev_glc_cols) := lapply(.SD, \(x) fifelse(x >= 7, 1L, 0L, na = NA_integer_)),
     .SDcols = glc_cols
   ]

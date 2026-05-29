@@ -55,7 +55,7 @@ tar_option_set(
   format = "qs",
   controller = controller,
   seed = 5678
-  #error = "continue"
+  error = "continue"
 )
 
 tar_source()
@@ -80,8 +80,11 @@ list(
   # add annual indicators for dementia, cvd, cancer
   tar_target(df_events, add_event_indicators(joined, max_follow_up = outcome_follow_up)),
 
+  # add censoring indicators for dementia, cognitive decline
+  tar_target(df_cens, add_cens_indicators(df_events, max_follow_up = outcome_follow_up)),
+
   # Apply eligibility criteria (excluding cognitive impairment-free; --> after imputation)
-  tar_target(df, apply_criteria(df_events, end_of_follow_up)),
+  tar_target(df, apply_criteria(df_cens, end_of_follow_up)),
 
   # Exclude annual visit 2 (no cognition data)
   tar_target(df_trimmed, df[, .SD, .SDcols = !patterns("AV2_SDMT|AV2_COWAT|AV2_MMSE|AV2_HVLT4")]),
@@ -118,8 +121,6 @@ list(
     add_outcome_indicators(
       df_alc,
       max_follow_up = outcome_follow_up,
-      minimum_tests_for_decline = 3,
-      censoring_availability_data = df_capped
     ),
     pattern = map(df_alc)
   ),
@@ -141,7 +142,7 @@ list(
     missing_summary,
     missing_data_table(
       df_capped,
-      exposure_vars,
+      "AlcNo",
       "Cind",
       time_fixed_covariates,
       time_varying_covariates,

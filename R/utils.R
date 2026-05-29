@@ -1,11 +1,20 @@
 apply_criteria <- function(data, end_of_follow_up) {
+  # merge in total weekly alcohol at baseline
   alc_data <- total_weekly_alcohol(data, end_of_follow_up)
-  data[
-    alc_data$BL_Alc_Total > 16.8 &
+  alc_data <- alc_data[, list(shared_monash_id, BL_Alc_Total)]
+  data <- merge(data, alc_data, by = "shared_monash_id")
+
+  # apply criteria
+  data <- data[
+    BL_Alc_Total > 16.8 &
       BL_Alc == 1 &
       AgeAtRand <= 80 &
       AV1_Death == 0
   ]
+
+  # drop total alcohol variable (added back in later)
+  data[, BL_Alc_Total := NULL]
+  data[]
 }
 
 transform_ms <- function(visit, data) {
