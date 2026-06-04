@@ -6,17 +6,6 @@ alcohol_histogram <- function(data) {
   alc_cols <- alc_cols[alc_order]
   alc_times <- alc_times[alc_order]
   adherent_cols <- paste0("AV", alc_times, "_Alc_21")
-  missing_adherent_cols <- setdiff(adherent_cols, names(data))
-
-  if (length(missing_adherent_cols) > 0) {
-    stop(
-      sprintf(
-        "Data are missing required adherence columns: %s",
-        paste(missing_adherent_cols, collapse = ", ")
-      ),
-      call. = FALSE
-    )
-  }
 
   plot_data <- copy(data)
   plot_data[, row_id := .I]
@@ -84,7 +73,7 @@ alcohol_histogram <- function(data) {
   plot
 }
 
-plot_risks <- function(risk_estimates, plot_name, ymax = 40) {
+plot_risks <- function(risk_estimates, plot_name, ymax = 50) {
   setnames(risk_estimates, c("conf.low", "conf.high"), c("lower", "upper"))
   risk_estimates <- risk_estimates[, .SD, .SDcols = unique(names(risk_estimates))]
   risk_estimates <- risk_estimates[, !"method"]

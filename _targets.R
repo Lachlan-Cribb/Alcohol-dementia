@@ -132,7 +132,13 @@ list(
 
   ## Descriptives
   # flow giagram for participant selection
-  tar_target(participant_selection_flow_table, participant_selection_flow(df_elig[tar_batch == 1])),
+  tar_target(
+    participant_selection_flow_table,
+    participant_selection_flow(
+      data = total_weekly_alcohol(df_cens, end_of_follow_up),
+      final_eligible_ids = df_elig[tar_batch == 1, shared_monash_id]
+    )
+  ),
   tar_target(
     participant_selection_flow_tex,
     export_participant_selection_flow_diagram(participant_selection_flow_table),
@@ -143,13 +149,14 @@ list(
   tar_target(
     missing_summary,
     missing_data_table(
-      df_capped,
-      "AlcNo",
-      "Cind",
-      time_fixed_covariates,
-      time_varying_covariates,
-      max_follow_up = outcome_follow_up,
-      outcome_data = df_elig[tar_batch == 1]
+      data = df_elig[tar_batch == 1],
+      unimputed_data = df_capped,
+      exposures = "AlcNo",
+      outcome = "Cind",
+      time_fixed_covs = time_fixed_covariates,
+      time_varying_covs = time_varying_covariates,
+      max_follow_up = end_of_follow_up,
+      id_col = "shared_monash_id"
     )
   ),
   tar_target(
@@ -161,7 +168,7 @@ list(
   tar_target(alcohol_hist, alcohol_histogram(df_elig[tar_batch == 1])),
 
   # Baseline demographics table
-  tar_target(baseline_demos, baseline_demo_table(df_elig[tar_batch == 1])),
+  tar_target(baseline_demos, baseline_demo_table(df_elig[tar_batch == 1]), format = "file"),
 
   # Time smoothed TMLE targets
   tmle_targets,

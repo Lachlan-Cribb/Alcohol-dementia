@@ -5,7 +5,7 @@ pretty_covariate_name <- function(covariate) {
     Edu = "Education",
     SmHisCurrent = "Current smoker",
     BL_SmHisFormer = "Former smoker",
-    BL_Alc_Total = "Pre-baseline alcohol intake (g/week)",
+    BL_Alc_Total = "Pre-baseline alcohol intake (UK units/week)",
     Pt_Cr = "Country",
     Glc_mmolL = "Glucose (mmol/L)",
     BL_LDL_mmolL = "LDL (mmol/L)",
@@ -45,7 +45,7 @@ pretty_covariate_name <- function(covariate) {
   label
 }
 
-participant_selection_flow <- function(data) {
+participant_selection_flow <- function(data, final_eligible_ids) {
   criteria <- list(
     list(
       step = "Source cohort",
@@ -68,22 +68,17 @@ participant_selection_flow <- function(data) {
       keep = \(x) !is.na(x$AgeAtRand) & x$AgeAtRand <= 80
     ),
     list(
-      step = "Complete baseline",
-      criterion = "Complete baseline cognition data",
+      step = "Death",
+      criterion = "Alive at baseline",
       keep = \(x) {
-        !is.na(x$BL_SDMT) & !is.na(x$BL_HVLT4) & !is.na(x$BL_COWAT) & !is.na(x$BL_MMSE)
+        !is.na(x$AV1_Death) &
+          x$AV1_Death == 0
       }
     ),
     list(
-      step = "Death",
-      criterion = "Alive and cognitive impairment free at baseline",
-      keep = \(x) {
-        !is.na(x$AV1_Death) &
-          x$AV1_Death == 0 &
-          !is.na(x$AV1_Cind) &
-          x$AV1_Cind == 0 &
-          x$AV1_Cind_Cens == 0
-      }
+      step = "Cognitive impairment",
+      criterion = "No cognitive impairment at baseline",
+      keep = \(x) x$shared_monash_id %in% final_eligible_ids
     )
   )
 
@@ -205,10 +200,85 @@ export_participant_selection_flow_diagram <- function(
   invisible(file)
 }
 
-# Baseline demo table
-baseline_demo_table <- function(
-  data,
-  baseline_covariates = c(
+format_percent <- function(p) {
+  if (is.na(p)) {
+    return("")
+  }
+
+  if (p == 0) {
+    "0\\%"
+  } else if (p < 10) {
+    sprintf("%.1f\\%%", p)
+  } else {
+    sprintf("%.0f\\%%", p)
+  }
+}
+
+format_count_percent <- function(x, value = 1L) {
+  observed <- !is.na(x)
+  denominator <- sum(observed)
+
+  if (denominator == 0) {
+    return("")
+  }
+
+  n <- sum(x[observed] == value)
+  sprintf(
+    "%s (%s)",
+    format_participant_count(n),
+    format_percent(100 * n / denominator)
+  )
+}
+
+format_continuous_summary <- function(x, digits = 1L) {
+  x <- x[!is.na(x)]
+
+  if (length(x) == 0) {
+    return("")
+  }
+
+  values <- quantile(
+    x,
+    probs = c(0.5, 0.25, 0.75),
+    names = FALSE
+  )
+
+  sprintf(
+    "%s (%s, %s)",
+    format_number(values[1], digits),
+    format_number(values[2], digits),
+    format_number(values[3], digits)
+  )
+}
+
+format_number <- function(x, digits = 1L) {
+  formatC(
+    x,
+    format = "f",
+    digits = digits,
+    big.mark = ","
+  )
+}
+
+format_baseline_category <- function(x, levels, labels) {
+  rows <- vector("list", length(levels))
+
+  for (i in seq_along(levels)) {
+    rows[[i]] <- list(
+      label = paste0("\\quad ", labels[i]),
+      initiators = format_count_percent(x$initiators, levels[i]),
+      non_initiators = format_count_percent(x$non_initiators, levels[i])
+    )
+  }
+
+  rows
+}
+
+baseline_demo_rows <- function(data, group_by = "AV1_Alc_21") {
+  data <- as.data.table(copy(data))
+
+  required_cols <- c(
+    group_by,
     "AgeAtRand",
     "Gender",
     "Edu",
@@ -224,86 +294,168 @@ baseline_demo_table <- function(
     "AV1_CesdOverall",
     "AV1_MMSE",
     "AV1_Frailty_DAI50"
-  ),
-  group_by = "AV1_Alc_21"
-) {
-  # set country to factor with two levels
-  data[, Country := ifelse(Country == 1, "Australia", "United States")]
+  )
 
-  # Prepare labels
-  baseline_covariates <- unique(baseline_covariates)
-  table_vars <- unique(c(group_by, baseline_covariates))
-  baseline_data <- as.data.frame(data[, table_vars, with = FALSE])
+  # scale alcohol to UK units
+  data[, BL_Alc_Total := BL_Alc_Total * (5 / 4)]
 
-  baseline_data[[group_by]] <- factor(
-    baseline_data[[group_by]],
-    levels = c(1, 0),
-    labels = c(
-      "Initiators (<= 21 UK standard drinks/week)",
-      "Non-initiators (> 21 UK standard drinks/week)"
+  groups <- list(
+    initiators = data[!is.na(get(group_by)) & get(group_by) == 1],
+    non_initiators = data[!is.na(get(group_by)) & get(group_by) == 0]
+  )
+
+  row <- function(label, initiators = "", non_initiators = "") {
+    list(label = label, initiators = initiators, non_initiators = non_initiators)
+  }
+
+  continuous <- function(label, variable, digits) {
+    row(
+      label,
+      format_continuous_summary(groups$initiators[[variable]], digits),
+      format_continuous_summary(groups$non_initiators[[variable]], digits)
+    )
+  }
+
+  binary <- function(label, variable) {
+    row(
+      label,
+      format_count_percent(groups$initiators[[variable]]),
+      format_count_percent(groups$non_initiators[[variable]])
+    )
+  }
+
+  categorical <- function(label, variable, levels, labels) {
+    c(
+      list(row(label)),
+      format_baseline_category(
+        list(
+          initiators = groups$initiators[[variable]],
+          non_initiators = groups$non_initiators[[variable]]
+        ),
+        levels,
+        labels
+      )
+    )
+  }
+
+  c(
+    list(continuous("Age", "AgeAtRand", 2L)),
+    categorical("Sex", "Gender", c(1L, 2L), c("Men", "Women")),
+    categorical(
+      "Education (years)",
+      "Edu",
+      1:6,
+      c("$<$9", "9-11", "12", "13-15", "16", "17-21")
+    ),
+    categorical("Country", "Country", c(1L, 2L), c("Australia", "United States")),
+    list(
+      continuous("Pre-baseline alcohol intake (UK units)", "BL_Alc_Total", 0L),
+      binary("Former smoker", "BL_SmHisFormer"),
+      binary("Current smoker", "AV1_SmkStatus"),
+      binary("Diabetes", "AV1_Diabetes"),
+      continuous("Glucose (mmol/L)", "AV1_Glc_mmolL", 2L),
+      continuous("Systolic blood pressure (mmHg)", "AV1_SBP_Mean", 0L),
+      continuous("Estimated glomerular filtration rate", "AV1_eGFR_CKD", 0L),
+      continuous("Body mass index", "AV1_BMI", 1L),
+      continuous("CES-D score", "AV1_CesdOverall", 1L),
+      continuous("Mini-Mental State Examination", "AV1_MMSE", 0L),
+      continuous("Frailty index", "AV1_Frailty_DAI50", 2L)
     )
   )
+}
 
-  covariate_labels <- setNames(
-    lapply(baseline_covariates, pretty_covariate_name),
-    baseline_covariates
+# Baseline demo table
+baseline_demo_table <- function(
+  data,
+  file = "manuscript/baseline_demos.tex",
+  group_by = "AV1_Alc_21"
+) {
+  data <- as.data.table(copy(data))
+  n_initiators <- sum(data[[group_by]] == 1, na.rm = TRUE)
+  n_non_initiators <- sum(data[[group_by]] == 0, na.rm = TRUE)
+  rows <- baseline_demo_rows(data, group_by = group_by)
+
+  table_rows <- vapply(
+    rows,
+    function(x) {
+      sprintf(
+        "        %-36s & %-20s & %-20s \\\\",
+        x$label,
+        x$initiators,
+        x$non_initiators
+      )
+    },
+    character(1)
   )
 
-  tbl_summary(
-    data = baseline_data,
-    by = all_of(group_by),
-    include = all_of(baseline_covariates),
-    label = covariate_labels,
-    missing = "no"
+  lines <- c(
+    "\\begin{table}[t]",
+    "    \\captionsetup{justification=raggedright,singlelinecheck=false}",
+    "    \\caption{Baseline characteristics}",
+    "    \\small",
+    "    \\setlength{\\tabcolsep}{3pt}",
+    "    \\begin{tabular}{@{}p{0.38\\linewidth}p{0.29\\linewidth}p{0.29\\linewidth}@{}}",
+    "        \\toprule",
+    "        \\textbf{Characteristic}              &",
+    "        \\textbf{Initiators\\textsuperscript{\\textit{1}}}\\newline",
+    sprintf(
+      "        N = %s                              &",
+      format_participant_count(n_initiators)
+    ),
+    "        \\textbf{Non-initiators\\textsuperscript{\\textit{2}}}\\newline",
+    sprintf(
+      "        N = %s                                                                            \\\\",
+      format_participant_count(n_non_initiators)
+    ),
+    "        \\midrule\\addlinespace[2.5pt]",
+    table_rows,
+    "        \\bottomrule",
+    "    \\end{tabular}",
+    "    \\begin{minipage}{\\linewidth}",
+    "        Median (Q1, Q3); n (\\%); \\textsuperscript{\\textit{1}} $\\leq$21 UK standard drinks/week at time zero; \\textsuperscript{\\textit{2}} >21 UK standard drinks/week at time zero. Summary measures were computed from the first imputed dataset as there was very little variation across imputations.",
+    "",
+    "    \\end{minipage}",
+    "\\end{table}"
   )
+
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  writeLines(lines, file)
+
+  invisible(file)
 }
 
 # Missingness summary for baseline and longitudinal covariates
 missing_data_table <- function(
   data,
+  unimputed_data,
   exposures,
   outcome,
   time_fixed_covs,
   time_varying_covs,
-  max_follow_up = 10,
-  outcome_data = data,
+  max_follow_up,
   id_col = "shared_monash_id"
 ) {
   visits <- c(1, 3:max_follow_up)
 
-  outcome_vars <- grep(
-    paste0("^AV[0-9]+_", outcome, "($|_)"),
-    names(outcome_data),
-    value = TRUE
-  )
-
-  eligible_ids <- outcome_data[, .SD, .SDcols = id_col]
-
-  data <- merge(
-    eligible_ids,
-    data,
-    by = id_col,
-    all.x = TRUE,
-    sort = FALSE
-  )
-  data <- merge(
-    data,
-    outcome_data[, .SD, .SDcols = c(id_col, outcome_vars)],
-    by = id_col,
-    all.x = TRUE,
-    sort = FALSE
-  )
+  # Add in BL alcohol total (same missingness as raw alcohol vars)
+  unimputed_data[, BL_Alc_Total := BL_AlcNo]
 
   # Baseline covariates: proportion with NA
   bl_missing <- vapply(
     time_fixed_covs,
     function(cov) {
-      mean(is.na(data[[cov]]))
+      subset <- merge(
+        data[, .SD, .SDcols = setdiff(names(data), cov)],
+        unimputed_data[, .SD, .SDcols = c(cov, id_col)],
+        all.x = TRUE,
+        by = id_col
+      )
+      mean(is.na(subset[[cov]]))
     },
     numeric(1)
   )
 
-  # Time-varying covariates: mean visit-specific missingness before censoring
+  # Time-varying covariates: mean visit-specific missingness among those still at risk
   time_varying_covs <- unique(c(time_varying_covs, exposures))
   tv_missing <- vapply(
     time_varying_covs,
@@ -312,22 +464,18 @@ missing_data_table <- function(
 
       for (k in visits) {
         col <- paste0("AV", k, "_", cov)
-        cens <- paste0("AV", ifelse(k == 3, 1, k - 1), "_", outcome, "_Cens")
+        death <- paste0("AV", k, "_Death")
+        event <- paste0("AV", k, "_", outcome)
+        cens <- paste0("AV", k, "_", outcome, "_Cens")
 
-        if (col %in% names(data) && (k == 1 || cens %in% names(data))) {
-          attended <- if (k == 1) {
-            rep(TRUE, nrow(data))
-          } else {
-            data[[cens]] == 0 & !is.na(data[[cens]])
-          }
-          if (any(attended)) {
-            visit_missing[visits == k] <- mean(is.na(data[[col]][attended]))
-          }
-        }
-      }
-
-      if (all(is.na(visit_missing))) {
-        return(NA_real_)
+        at_risk <- data[get(death) %in% 0L & get(event) %in% 0L & get(cens) %in% 0L]
+        subset <- merge(
+          at_risk[, .SD, .SDcols = setdiff(names(at_risk), col)],
+          unimputed_data[, .SD, .SDcols = c(col, id_col)],
+          all.x = TRUE,
+          by = id_col
+        )
+        visit_missing[visits == k] <- mean(is.na(subset[[col]]))
       }
 
       mean(visit_missing, na.rm = TRUE)
