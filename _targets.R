@@ -65,6 +65,7 @@ source("simulation_targets.R")
 source("tmle_targets.R")
 source("pmm_targets.R")
 source("censoring_sensitivity_targets.R")
+source("negative_outcome_ctrl_targets.R")
 
 # Analysis pipeline
 
@@ -164,6 +165,9 @@ list(
 
   # Time smoothed TMLE targets
   tmle_targets,
+
+  # Negative outcome control analysis
+  negative_outcome_ctrl_targets,
 
   # Sensitivity analysis using predictive mean matching for MICE
   pmm_targets,
