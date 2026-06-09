@@ -2,6 +2,7 @@
 add_cogdecline_outcome <- function(
   data,
   max_follow_up,
+  minimum_tests_for_decline = 2L,
   id_col = "shared_monash_id"
 ) {
   visits <- follow_up_visits(max_follow_up)
@@ -61,40 +62,19 @@ add_cogdecline_outcome <- function(
   long <- merge(long, cens_long, by = c(id_col, "visit_num"), all = TRUE)
 
   # Create overall Decline variable
-  # If any test meets criteria for decline, Decline=1. If no tests meet criteria, Decline=0.
+  # If enough tests meet criteria for decline, Decline=1.
+  # If too few tests meet criteria, Decline=0.
   # If not enough tests available to determine decline, Decline=NA.
 
   long[,
     Decline := fcase(
-      rowSums(.SD, na.rm = TRUE) > 0 & Decline_Cens == 0,
+      rowSums(.SD, na.rm = TRUE) >= minimum_tests_for_decline & Decline_Cens == 0,
       1L,
       Decline_Cens == 1 | is.na(Decline_Cens),
       NA_integer_,
       default = 0L
     ),
     .SDcols = patterns("_Decline$")
-  ]
-
-  # If any future Decline is *not* present, Decline criteria are not met
-  # I.e., cumsum(No decline) must equal sum(No decline)
-
-  long[,
-    cum_non_Decline := cumsum(fifelse(is.na(Decline), 0, 1 - Decline)),
-    by = id_col
-  ]
-  long[,
-    sum_non_Decline := sum(fifelse(is.na(Decline), 0, 1 - Decline)),
-    by = id_col
-  ]
-
-  long[,
-    Decline := fcase(
-      is.na(Decline),
-      NA_integer_,
-      Decline == 1 & cum_non_Decline == sum_non_Decline,
-      1L,
-      default = 0L
-    )
   ]
 
   # Back to wide format (exclude AV2 which has no scheduled visit)
@@ -107,7 +87,7 @@ add_cogdecline_outcome <- function(
   # merge created Decline variables back into original data
   data <- merge(data, wide, by = id_col)
 
-  # After Decline first occurs, set all subsequent to 1
+  # Outcome is first meeting criteria for cognitive decline, then absorbing.
   for (k in visits[visits > 1]) {
     k_prev <- prev_visit(k)
     decline_var <- paste0("AV", k, "_Decline")

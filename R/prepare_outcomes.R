@@ -58,9 +58,15 @@ annual_indicators_for_events <- function(data, event, max_follow_up) {
 add_outcome_indicators <- function(
   data,
   max_follow_up,
+  minimum_tests_for_decline = 2L,
   id_col = "shared_monash_id"
 ) {
-  data <- add_cogdecline_outcome(data, max_follow_up, id_col)
+  data <- add_cogdecline_outcome(
+    data,
+    max_follow_up,
+    minimum_tests_for_decline = minimum_tests_for_decline,
+    id_col = id_col
+  )
   data <- add_cind(data, max_follow_up)
   data <- add_competing_event(data, "Death", max_follow_up)
   data <- add_competing_event(data, "Dementia", max_follow_up)
