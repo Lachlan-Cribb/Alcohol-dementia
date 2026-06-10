@@ -504,17 +504,17 @@ impute_events <- function(data) {
       set(data, i = which(data[[prev_d]] == 1L), j = d_col, value = 1L)
       set(data, i = which(data[[prev_y]] == 1L), j = y_col, value = 1L)
 
-      # Y/D end-of-follow-up: future C unobserved; Y also makes future D unobserved
+      # Y/D end-of-follow-up: future C unobserved; Y also makes future D 0
       had_y <- which(data[[prev_y]] == 1L)
-      set(data, i = had_y, j = c_col, value = NA)
-      set(data, i = had_y, j = d_col, value = NA)
+      set(data, i = had_y, j = c_col, value = 0L)
+      set(data, i = had_y, j = d_col, value = 0L)
 
       had_d <- which(data[[prev_d]] == 1L)
-      set(data, i = had_d, j = c_col, value = NA)
+      set(data, i = had_d, j = c_col, value = 0L)
     }
 
     censored <- which(data[[c_col]] == 1L)
-    set(data, i = censored, j = d_col, value = NA)
+    set(data, i = censored, j = d_col, value = 0)
     set(data, i = censored, j = y_col, value = NA)
 
     died <- which(data[[d_col]] == 1L)
