@@ -67,6 +67,7 @@ source("one_test_decline_targets.R")
 source("pmm_targets.R")
 source("censoring_sensitivity_targets.R")
 source("negative_outcome_ctrl_targets.R")
+source("upper_alcohol_targets.R")
 
 # Analysis pipeline
 
@@ -182,6 +183,9 @@ list(
 
   # Sensitivity analysis using predictive mean matching for MICE
   pmm_targets,
+
+  # Sensitivity analysis using upper bounds for alcohol range categories
+  upper_alcohol_targets,
 
   # Sensitivity analysis using different loss to follow-up definition
   cens_sensitivity_targets
