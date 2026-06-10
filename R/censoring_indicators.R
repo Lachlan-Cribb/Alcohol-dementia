@@ -2,7 +2,7 @@
 add_cens_indicators <- function(
   data,
   max_follow_up,
-  test_threshold_censoring = 4L,
+  test_threshold_censoring = 1L,
   id_col = "shared_monash_id"
 ) {
   visits <- follow_up_visits(max_follow_up)
