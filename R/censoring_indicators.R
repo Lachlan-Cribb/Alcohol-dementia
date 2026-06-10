@@ -2,11 +2,11 @@
 add_cens_indicators <- function(
   data,
   max_follow_up,
-  minimum_tests_for_decline = 3L,
+  test_threshold_censoring = 4L,
   id_col = "shared_monash_id"
 ) {
   visits <- follow_up_visits(max_follow_up)
-  data <- add_cog_availability(data, max_follow_up, minimum_tests_for_decline)
+  data <- add_cog_availability(data, max_follow_up, test_threshold_censoring)
 
   for (k in visits) {
     prefix <- paste0("AV", k, "_")
@@ -21,8 +21,6 @@ add_cens_indicators <- function(
       (dementia_cens_var) := fcase(
         is.na(get(dementia_var)) & (is.na(get(death_var)) | get(death_var) == 0L),
         1L,
-        is.na(get(dementia_var)) & get(death_var) == 1L,
-        NA_integer_,
         default = 0L
       )
     ]
@@ -31,8 +29,6 @@ add_cens_indicators <- function(
       (decline_cens_var) := fcase(
         !get(cog_future_var) & (is.na(get(death_var)) | get(death_var) == 0L),
         1L,
-        !get(cog_future_var) & get(death_var) == 1L,
-        NA_integer_,
         default = 0L
       )
     ]
@@ -41,7 +37,7 @@ add_cens_indicators <- function(
       (cind_cens_var) := fcase(
         get(dementia_cens_var) == 1L | get(decline_cens_var) == 1L,
         1L,
-        default = get(decline_cens_var)
+        default = pmax(get(decline_cens_var), get(dementia_cens_var))
       )
     ]
   }
@@ -70,14 +66,14 @@ add_cens_indicators <- function(
   data
 }
 
-add_cog_availability <- function(data, max_follow_up, minimum_tests = 1L) {
+add_cog_availability <- function(data, max_follow_up, test_threshold_censoring) {
   cog_vars <- c("MMSE", "SDMT", "COWAT", "HVLT4")
   visits <- follow_up_visits(max_follow_up)
 
   for (k in visits) {
     cog_cols <- paste0("AV", k, "_", cog_vars)
     avail_var <- paste0("AV", k, "_CogAvailable")
-    data[, (avail_var) := rowSums(!is.na(.SD)) >= minimum_tests, .SDcols = cog_cols]
+    data[, (avail_var) := rowSums(!is.na(.SD)) >= test_threshold_censoring, .SDcols = cog_cols]
   }
 
   future_var_next <- NULL
@@ -121,7 +117,7 @@ add_death_censoring <- function(data, max_follow_up) {
     ]
   }
 
-  # Censoring is absorbing, set to missing after death occurs
+  # Censoring is absorbing
   for (k in follow_up_visits(max_follow_up)[-1]) {
     k_prev <- prev_visit(k)
     var_cens <- paste0("AV", k, "_Death_Cens")
@@ -133,7 +129,7 @@ add_death_censoring <- function(data, max_follow_up) {
         get(var_cens_prev) == 1L,
         1L,
         get(var_death_prev) == 1L,
-        NA_integer_,
+        0L,
         default = get(var_cens)
       )
     ]

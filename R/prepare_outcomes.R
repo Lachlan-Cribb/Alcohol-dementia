@@ -136,11 +136,12 @@ add_competing_event <- function(data, outcome, max_follow_up) {
         prefix <- paste0("AV", prev_visit(k), "_")
         prev_event <- paste0(prefix, outcome)
         prev_compete <- paste0(prefix, outcome, "_Compete")
+        prev_cens <- paste0(prefix, outcome, "_Cens")
         data[,
           (var_cens) := fcase(
-            get(prev_event) == 1L,
+            get(prev_event) == 1L & get(prev_cens) == 0L,
             0L,
-            get(prev_compete) == 1L,
+            get(prev_compete) == 1L & get(prev_cens) == 0L,
             0L,
             default = get(var_cens)
           )
@@ -149,7 +150,7 @@ add_competing_event <- function(data, outcome, max_follow_up) {
     }
   }
 
-  # Set competing to missing after event or censoring occurs.
+  # Make competing event absorbing
   for (k in visits[visits > 1]) {
     k_prev <- prev_visit(k)
     var_cens <- paste0("AV", k, "_", outcome, "_Cens")
@@ -162,7 +163,7 @@ add_competing_event <- function(data, outcome, max_follow_up) {
         get(var_compete_prev) == 1,
         1L,
         get(var_event_prev) == 1 | get(var_cens) == 1,
-        NA_integer_,
+        0L,
         default = get(var_compete)
       )
     ]
