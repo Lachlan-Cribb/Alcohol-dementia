@@ -266,5 +266,37 @@ tmle_targets <- list(
   tar_target(smoothed_tmle_summary_short, pool_rubin(smoothed_tmle_estimates_short)),
 
   # risk plot
-  tar_target(risk_plot_short, plot_risks(smoothed_tmle_summary_short, "Cind-risk-short.png"))
+  tar_target(risk_plot_short, plot_risks(smoothed_tmle_summary_short, "Cind-risk-short.png")),
+
+  ## Negative outcome control sensitivity
+  tar_target(df_noc, make_ltfu_outcome(df_elig, outcome_follow_up), pattern = map(df_elig)),
+
+  tar_target(
+    smoothed_tmle_output_noc,
+    smoothed_tmle(
+      df_noc,
+      exposure = exposure_vars,
+      cens = "Cind_Cens_Cens",
+      compete = "Cind_Compete",
+      outcome = "Cind_Cens",
+      id_col = "shared_monash_id",
+      time_fixed_covs = time_fixed_covariates,
+      time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories,
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      learners = learners
+    ),
+    pattern = cross(df_noc, exposure_vars)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_noc,
+    smoothed_tmle_output_noc$estimates,
+    pattern = map(smoothed_tmle_output_noc)
+  ),
+  # Pool estimates using Rubin's rules
+  tar_target(smoothed_tmle_summary_noc, pool_rubin(smoothed_tmle_estimates_noc)),
+
+  # risk plot
+  tar_target(risk_plot_noc, plot_risks(smoothed_tmle_summary_noc, "LTFU-risk-noc.png"))
 )

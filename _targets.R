@@ -65,7 +65,6 @@ source("simulation_targets.R")
 source("tmle_targets.R")
 source("one_test_decline_targets.R")
 source("pmm_targets.R")
-source("negative_outcome_ctrl_targets.R")
 source("upper_alcohol_targets.R")
 
 # Analysis pipeline
@@ -176,9 +175,6 @@ list(
 
   # Sensitivity analysis using one cognitive test for decline
   one_test_decline_targets,
-
-  # Negative outcome control analysis
-  negative_outcome_ctrl_targets,
 
   # Sensitivity analysis using predictive mean matching for MICE
   pmm_targets,
