@@ -73,7 +73,7 @@ alcohol_histogram <- function(data) {
   plot
 }
 
-plot_risks <- function(risk_estimates, plot_name, ymax = 50) {
+plot_risks <- function(risk_estimates, plot_name, ymax = 35) {
   setnames(risk_estimates, c("conf.low", "conf.high"), c("lower", "upper"))
   risk_estimates <- risk_estimates[, .SD, .SDcols = unique(names(risk_estimates))]
   risk_estimates <- risk_estimates[, !"method"]
@@ -111,7 +111,7 @@ plot_risks <- function(risk_estimates, plot_name, ymax = 50) {
     geom_ribbon(aes(ymin = lower * 100, ymax = upper * 100), alpha = 0.3, linetype = 0) +
     ylim(c(0, ymax)) +
     scale_x_continuous(limits = range(time_breaks), breaks = time_breaks) +
-    scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, by = 10)) +
+    scale_y_continuous(limits = c(0, ymax), breaks = seq(0, ymax, by = 5)) +
     labs(
       x = "Time (years)",
       y = "Cumulative incidence (%)",

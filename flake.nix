@@ -26,28 +26,6 @@
               poppler
             ]
             ++ (with rPackages; [
-              (pkgs.rPackages.buildRPackage {
-                name = "httpgd";
-                src = pkgs.fetchFromGitHub {
-                  owner = "nx10";
-                  repo = "httpgd";
-                  rev = "805a667c3e7edcc3bc63bdc4d70b82f8989c9a40";
-                  sha256 = "sha256-vs6MTdVJXhTdzPXKqQR+qu1KbhF+vfyzZXIrFsuKMtU=";
-                };
-                propagatedBuildInputs = with pkgs.rPackages; [
-                  unigd
-                  cpp11
-                  AsioHeaders
-                  testthat
-                  xml2
-                  knitr
-                  future
-                  rmarkdown
-                  covr
-                  httr
-                  jsonlite
-                ];
-              })
               lmtp
               quarto
               languageserver
