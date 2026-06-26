@@ -298,5 +298,5 @@ tmle_targets <- list(
   tar_target(smoothed_tmle_summary_noc, pool_rubin(smoothed_tmle_estimates_noc)),
 
   # risk plot
-  tar_target(risk_plot_noc, plot_risks(smoothed_tmle_summary_noc, "LTFU-risk-noc.png"))
+  tar_target(risk_plot_noc, plot_risks(smoothed_tmle_summary_noc, "LTFU-risk-noc.png", ymax = 50))
 )
