@@ -16,7 +16,7 @@ prepare_for_est <- function(
   setnames(data, exposure_vars, sub(exposure, "A", exposure_vars, fixed = TRUE))
 
   # set outcome names to Y
-  outcome_vars <- grep(paste0(outcome, "$"), names(data), value = TRUE)
+  outcome_vars <- grep(paste0("^AV[0-9]+_", outcome, "$"), names(data), value = TRUE)
   setnames(data, outcome_vars, sub(outcome, "Y", outcome_vars, fixed = TRUE))
 
   # set compete names to D

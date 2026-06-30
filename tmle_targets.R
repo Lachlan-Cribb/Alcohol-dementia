@@ -167,6 +167,34 @@ tmle_targets <- list(
   tar_target(smoothed_tmle_summary_death, pool_rubin(smoothed_tmle_estimates_death)),
   tar_target(risk_plot_death, plot_risks(smoothed_tmle_summary_death, "Death-risk.png", ymax = 20)),
 
+  ## Secondary analysis with dementia outcome
+  tar_target(
+    smoothed_tmle_output_dem,
+    smoothed_tmle(
+      df_elig,
+      exposure = exposure_vars,
+      cens = "Dementia_Cens",
+      compete = "Dementia_Compete",
+      outcome = "Dementia",
+      id_col = "shared_monash_id",
+      time_fixed_covs = time_fixed_covariates,
+      time_varying_covs = time_varying_covariates,
+      cov_histories = cov_histories,
+      skip_AV2 = TRUE,
+      shift_events_forward_one = TRUE,
+      learners = learners
+    ),
+    pattern = cross(df_elig, exposure_vars)
+  ),
+  tar_target(
+    smoothed_tmle_estimates_dem,
+    smoothed_tmle_output_dem$estimates,
+    pattern = map(smoothed_tmle_output_dem)
+  ),
+  # Pool estimates using Rubin's rules
+  tar_target(smoothed_tmle_summary_dem, pool_rubin(smoothed_tmle_estimates_dem)),
+  tar_target(risk_plot_dem, plot_risks(smoothed_tmle_summary_dem, "Dementia-risk.png", ymax = 20)),
+
   ## Sensitivity analysis using ICE estimator
   tar_target(
     smoothed_ice_estimates,
