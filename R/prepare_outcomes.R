@@ -86,6 +86,7 @@ add_cind <- function(data, max_follow_up) {
     var_event <- paste0(prefix, "Cind")
     var_decline <- paste0(prefix, "Decline")
     var_dementia <- paste0(prefix, "Dementia")
+    var_cens <- paste0(prefix, "Cind_Cens")
 
     data[,
       (var_event) := fcase(
@@ -96,6 +97,17 @@ add_cind <- function(data, max_follow_up) {
         default = 0L
       )
     ]
+
+    # A current positive component identifies CIND despite missingness in the other component.
+    # Do not allow an event observed after an earlier censoring visit to reopen follow-up.
+    current_component_event <- fcoalesce(data[[var_decline]] == 1L, FALSE) |
+      fcoalesce(data[[var_dementia]] == 1L, FALSE)
+    if (k == visits[1L]) {
+      data[current_component_event, (var_cens) := 0L]
+    } else {
+      var_cens_prev <- paste0("AV", prev_visit(k), "_Cind_Cens")
+      data[current_component_event & get(var_cens_prev) == 0L, (var_cens) := 0L]
+    }
 
     if (k > 1) {
       var_event_prev <- paste0("AV", prev_visit(k), "_Cind")

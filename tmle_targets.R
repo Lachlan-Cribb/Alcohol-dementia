@@ -193,7 +193,7 @@ tmle_targets <- list(
   ),
   # Pool estimates using Rubin's rules
   tar_target(smoothed_tmle_summary_dem, pool_rubin(smoothed_tmle_estimates_dem)),
-  tar_target(risk_plot_dem, plot_risks(smoothed_tmle_summary_dem, "Dementia-risk.png", ymax = 20)),
+  tar_target(risk_plot_dem, plot_risks(smoothed_tmle_summary_dem, "Dementia-risk.png", ymax = 10)),
 
   ## Sensitivity analysis using ICE estimator
   tar_target(
