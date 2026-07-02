@@ -66,6 +66,7 @@ source("tmle_targets.R")
 source("one_test_decline_targets.R")
 source("pmm_targets.R")
 source("upper_alcohol_targets.R")
+source("episodic_targets.R")
 
 # Analysis pipeline
 
@@ -180,5 +181,8 @@ list(
   pmm_targets,
 
   # Sensitivity analysis using upper bounds for alcohol range categories
-  upper_alcohol_targets
+  upper_alcohol_targets,
+
+  # Additional analysis additionally intervening on higher per-occasion alcohol intake
+  episodic_targets
 )
