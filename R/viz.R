@@ -25,24 +25,24 @@ alcohol_histogram <- function(data) {
   ]
   plot_data[, Time := factor(time, levels = alc_times, labels = as.character(alc_times - 1L))]
 
-  # convert alcohol to UK standard units
-  plot_data[, Alc_Total := Alc_Total * 1.25]
+  # convert alcohol to grams
+  plot_data[, Alc_Total := Alc_Total * 10]
 
   # filter to < 99th percentile
   plot_data <- plot_data[Alc_Total < quantile(Alc_Total, 0.99, na.rm = TRUE)]
   plot_data <- plot_data[!is.na(Alc_Total)]
 
   overall <- copy(plot_data)
-  overall[, sample := "Overall sample"]
+  overall[, sample := "Overall sample (no intervention)"]
   adherent <- copy(plot_data[remains_adherent == TRUE])
-  adherent[, sample := "Remained adherent to <= 21 UK standard drinks/week"]
+  adherent[, sample := "Remained adherent to ≤ 168 grams alcohol per week"]
   plot_data <- rbindlist(list(overall, adherent), use.names = TRUE)
   plot_data[,
     sample := factor(
       sample,
       levels = c(
-        "Overall sample",
-        "Remained adherent to <= 21 UK standard drinks/week"
+        "Overall sample (no intervention)",
+        "Remained adherent to ≤ 168 grams alcohol per week"
       )
     )
   ]
@@ -55,7 +55,7 @@ alcohol_histogram <- function(data) {
     bayesplot::theme_default() +
     scale_fill_manual(values = c("#4D4D4D", "#0072b5")) +
     labs(
-      y = "Total reported UK standard drinks per week",
+      y = "Total reported grams alcohol per week",
       x = "Time",
       fill = NULL
     ) +
@@ -88,7 +88,7 @@ plot_risks <- function(risk_estimates, plot_name, ymax = 35) {
   risks[,
     strategy := fcase(
       exposure == "Alc_21" & estimand == "EY1",
-      "≤ 21 UK standard drinks per week",
+      "≤ 168 grams alcohol per week",
       default = "No intervention"
     )
   ]
@@ -97,7 +97,7 @@ plot_risks <- function(risk_estimates, plot_name, ymax = 35) {
       strategy,
       levels = c(
         "No intervention",
-        "≤ 21 UK standard drinks per week"
+        "≤ 168 grams alcohol per week"
       )
     )
   ]
@@ -160,7 +160,7 @@ ice_vs_tmle <- function(tmle_results, ice_results, plot_name) {
   risks[,
     strategy := fcase(
       exposure == "Alc_21" & estimand == "EY1",
-      "≤ 21 UK standard drinks per week",
+      "≤ 168 grams alcohol per week",
       default = "No intervention"
     )
   ]
@@ -169,7 +169,7 @@ ice_vs_tmle <- function(tmle_results, ice_results, plot_name) {
       strategy,
       levels = c(
         "No intervention",
-        "≤ 21 UK standard drinks per week"
+        "≤ 168 grams alcohol per week"
       )
     )
   ]
