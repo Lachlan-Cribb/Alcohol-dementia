@@ -32,5 +32,13 @@ episodic_targets <- list(
   tar_target(
     smoothed_tmle_summary_episodic,
     pool_rubin(smoothed_tmle_estimates_episodic)
+  ),
+  tar_target(
+    risk_plot_episodic,
+    plot_risks(
+      smoothed_tmle_summary_episodic,
+      "Cind-risk-episodic.png",
+      intervention_label = "≤ 168 grams alcohol per week and\n≤ 40 grams alcohol per occasion"
+    )
   )
 )

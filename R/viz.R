@@ -73,7 +73,12 @@ alcohol_histogram <- function(data) {
   plot
 }
 
-plot_risks <- function(risk_estimates, plot_name, ymax = 35) {
+plot_risks <- function(
+  risk_estimates,
+  plot_name,
+  ymax = 35,
+  intervention_label = "≤ 168 grams alcohol per week"
+) {
   setnames(risk_estimates, c("conf.low", "conf.high"), c("lower", "upper"))
   risk_estimates <- risk_estimates[, .SD, .SDcols = unique(names(risk_estimates))]
   risk_estimates <- risk_estimates[, !"method"]
@@ -87,8 +92,8 @@ plot_risks <- function(risk_estimates, plot_name, ymax = 35) {
   # set labels
   risks[,
     strategy := fcase(
-      exposure == "Alc_21" & estimand == "EY1",
-      "≤ 168 grams alcohol per week",
+      estimand == "EY1",
+      intervention_label,
       default = "No intervention"
     )
   ]
@@ -97,7 +102,7 @@ plot_risks <- function(risk_estimates, plot_name, ymax = 35) {
       strategy,
       levels = c(
         "No intervention",
-        "≤ 168 grams alcohol per week"
+        intervention_label
       )
     )
   ]
