@@ -10,11 +10,6 @@ fit_ensemble <- function(
 ) {
   data <- copy(data)
 
-  # If time has only one level, drop from dataset
-  if (!is.null(tvar) && tvar %in% names(data) && uniqueN(data[[tvar]]) < 2L) {
-    data[, (tvar) := NULL]
-  }
-
   # Predictor columns include time, BL covs, time-varying covs, and excludes the outcome
   pred_cols <- c(tvar, time_fixed_covs, setdiff(time_varying_covs, outcome))
   pred_cols <- intersect(pred_cols, names(data))
@@ -30,6 +25,11 @@ fit_ensemble <- function(
     )
   }
   pred_cols <- unique(c(pred_cols, history_cols))
+
+  # Omit constant predictors only for this fit (including all-padding early lags).
+  # Keep the original history columns available for subsequent regressions.
+  varying <- vapply(data[, ..pred_cols], uniqueN, integer(1)) > 1L
+  pred_cols <- pred_cols[varying]
 
   # data for prediction
   X <- as.data.frame(data[, ..pred_cols])

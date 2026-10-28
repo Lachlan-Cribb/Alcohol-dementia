@@ -122,28 +122,6 @@ gen_history <- function(data, hist_spec, id_col = "id", time_col = "time") {
   invisible(data)
 }
 
-# Remove finite-history terms that have already been integrated out
-remove_redundant_lags <- function(data, hist_spec, iter, final_time) {
-  # final_time is retained for call-site compatibility.
-  cols_to_remove <- character(0)
-
-  for (i in seq_along(hist_spec$covs)) {
-    cov <- hist_spec$covs[i]
-    n_lags <- hist_spec$lags[i]
-    finite_history_terms <- c(cov, paste0("lag", seq_len(n_lags), "_", cov))
-    remaining_depth <- max(n_lags + 1 - iter, 0)
-    keep_terms <- head(finite_history_terms, remaining_depth)
-    cols_to_remove <- c(cols_to_remove, setdiff(finite_history_terms, keep_terms))
-  }
-
-  cols_to_remove <- intersect(unique(cols_to_remove), names(data))
-  if (length(cols_to_remove) > 0) {
-    data[, (cols_to_remove) := NULL]
-  }
-
-  invisible(data)
-}
-
 my_scale <- function(x) {
   (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
 }

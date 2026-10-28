@@ -152,8 +152,7 @@ smoothed_tmle <- function(
       remaining_times <- times[seq_len(num_times - iter)]
       data <- data[time_num %in% remaining_times]
 
-      # Remove redundant lag variables
-      remove_redundant_lags(data, cov_histories, iter = iter, final_time = num_times)
+      # Each remaining row retains its decision-time covariate and treatment history.
 
       # drop redundant time factor levels
       data[, time := droplevels(time)]
