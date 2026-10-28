@@ -87,6 +87,15 @@ add_cogdecline_outcome <- function(
   # merge created Decline variables back into original data
   data <- merge(data, wide, by = id_col)
 
+  # Imputed scores after death cannot identify a new decline event. Apply this
+  # before carrying earlier decline forward, and preserve prior censoring.
+  for (k in visits) {
+    decline_var <- paste0("AV", k, "_Decline")
+    cens_var <- paste0("AV", k, "_Decline_Cens")
+    after_death_var <- paste0("AV", k, "_CogAfterDeath")
+    data[get(after_death_var) & get(cens_var) == 0L, (decline_var) := 0L]
+  }
+
   # Outcome is first meeting criteria for cognitive decline, then absorbing.
   for (k in visits[visits > 1]) {
     k_prev <- prev_visit(k)

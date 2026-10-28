@@ -73,7 +73,30 @@ add_cog_availability <- function(data, max_follow_up, test_threshold_censoring) 
   for (k in visits) {
     cog_cols <- paste0("AV", k, "_", cog_vars)
     avail_var <- paste0("AV", k, "_CogAvailable")
+    observed_var <- paste0("AV", k, "_CogObserved")
+    after_death_var <- paste0("AV", k, "_CogAfterDeath")
+    visit_dsr <- paste0("AV", k, "_DSR")
+    death_var <- paste0("AV", k, "_Death")
     data[, (avail_var) := rowSums(!is.na(.SD)) >= test_threshold_censoring, .SDcols = cog_cols]
+    data[, (observed_var) := rowSums(!is.na(.SD)) > 0L, .SDcols = cog_cols]
+
+    # Preserve structural missingness before MICE fills cognitive scores. Visit dates
+    # distinguish assessments before/after death within an annual interval. Without
+    # dates, use the annual death indicator and original test availability. On the
+    # death date, preserve observed testing but do not invent an unobserved assessment.
+    data[,
+      (after_death_var) := fcoalesce(Death == 1L, FALSE) &
+        fcase(
+          !is.na(Death_DSR) & !is.na(get(visit_dsr)),
+          Death_DSR < get(visit_dsr) |
+            (Death_DSR == get(visit_dsr) & !get(observed_var)),
+          default = fcoalesce(get(death_var) == 1L, FALSE) & !get(observed_var)
+        )
+    ]
+    if (k > 1L) {
+      prev_after_death_var <- paste0("AV", prev_visit(k), "_CogAfterDeath")
+      data[, (after_death_var) := get(prev_after_death_var) | get(after_death_var)]
+    }
   }
 
   future_var_next <- NULL

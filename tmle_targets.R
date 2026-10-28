@@ -39,6 +39,54 @@ tmle_targets <- list(
 
   # risk plot
   tar_target(risk_plot, plot_risks(smoothed_tmle_summary, "Cind-risk.png")),
+  tar_target(
+    risk_plot_publication,
+    risk_plot +
+      guides(
+        colour = guide_legend(nrow = 2, byrow = TRUE),
+        fill = guide_legend(nrow = 2, byrow = TRUE)
+      ) +
+      theme(
+        text = element_text(family = "Times", size = 18),
+        plot.margin = margin(12, 18, 12, 18)
+      )
+  ),
+  tar_target(
+    risk_plot_tiff,
+    {
+      path <- here("plots", "Figure-3.tiff")
+      ggsave(
+        filename = path,
+        plot = risk_plot_publication,
+        device = "tiff",
+        width = 7,
+        height = 7,
+        units = "in",
+        dpi = 1200,
+        compression = "lzw",
+        bg = "white"
+      )
+      path
+    },
+    format = "file"
+  ),
+  tar_target(
+    risk_plot_pdf,
+    {
+      path <- here("manuscript", "figures", "Figure-3.pdf")
+      ggsave(
+        filename = path,
+        plot = risk_plot_publication,
+        device = grDevices::cairo_pdf,
+        width = 7,
+        height = 7,
+        units = "in",
+        bg = "white"
+      )
+      path
+    },
+    format = "file"
+  ),
 
   ### SENSITIVITY ANALYSES ###
 

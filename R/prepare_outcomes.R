@@ -181,10 +181,12 @@ add_competing_event <- function(data, outcome, max_follow_up) {
     ]
   }
 
-  # ensure events are set to NA after censoring occurs
+  # Competing death precludes later outcomes; earlier censoring still takes priority.
   for (k in visits) {
     var_event <- paste0("AV", k, "_", outcome)
     var_cens <- paste0("AV", k, "_", outcome, "_Cens")
+    var_compete <- paste0("AV", k, "_", outcome, "_Compete")
+    data[get(var_compete) == 1L, (var_event) := 0L]
     data[get(var_cens) == 1, (var_event) := NA_integer_]
   }
 
