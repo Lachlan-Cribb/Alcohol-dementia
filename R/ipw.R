@@ -1,4 +1,4 @@
-# ICE g-formula
+# IPW total-effect estimator with competing events
 ipw <- function(
   data,
   time_fixed_covs,
@@ -67,23 +67,25 @@ ipw <- function(
   # sort by id then time
   setorder(data, id, time)
 
-  # estimate hazards for each treatment strategy non-parametrically (see Young et al. 2021)
+  # Young et al. (2020), equations (33)-(35): D occurs before Y within each interval.
+  # h_Y conditions on current D = 0; h_D conditions on previous D = 0.
+  # Use equation (34)'s risk set, resolving the inconsistent h_Y definition below (40).
   data[, `:=`(always_treat = cumprod(A * C), natural_course = cumprod(C)), by = id]
   data <- data[,
     list(
-      h_Y_1 = sum((1 - Y) * lag1_Y * (1 - lag1_D) * w_AC * always_treat, na.rm = TRUE) /
-        sum(lag1_Y * (1 - lag1_D) * w_AC * always_treat, na.rm = TRUE),
+      h_Y_1 = sum((1 - Y) * lag1_Y * (1 - D) * w_AC * always_treat, na.rm = TRUE) /
+        sum(lag1_Y * (1 - D) * w_AC * always_treat, na.rm = TRUE),
       h_D_1 = sum(D * lag1_Y * (1 - lag1_D) * w_AC * always_treat, na.rm = TRUE) /
         sum(lag1_Y * (1 - lag1_D) * w_AC * always_treat, na.rm = TRUE),
-      h_Y_0 = sum((1 - Y) * lag1_Y * (1 - lag1_D) * w_C * natural_course, na.rm = TRUE) /
-        sum(lag1_Y * (1 - lag1_D) * w_C * natural_course, na.rm = TRUE),
+      h_Y_0 = sum((1 - Y) * lag1_Y * (1 - D) * w_C * natural_course, na.rm = TRUE) /
+        sum(lag1_Y * (1 - D) * w_C * natural_course, na.rm = TRUE),
       h_D_0 = sum(D * lag1_Y * (1 - lag1_D) * w_C * natural_course, na.rm = TRUE) /
         sum(lag1_Y * (1 - lag1_D) * w_C * natural_course, na.rm = TRUE)
     ),
     by = time
   ]
 
-  # Estimate risk under each strategy (weighted Aalen-Johansen)
+  # Young et al., equation (40): combine the sequential hazards into total-effect risks.
   setorder(data, time)
   data[, `:=`(
     risk_1 = cumsum(
