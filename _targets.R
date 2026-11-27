@@ -148,6 +148,10 @@ list(
 
   # missing data summary
   tar_target(
+    follow_up_summary_by_visit,
+    follow_up_by_visit(df_elig[tar_batch == 1], outcome_follow_up)
+  ),
+  tar_target(
     missing_summary,
     missing_data_table(
       data = df_elig[tar_batch == 1],
@@ -164,9 +168,59 @@ list(
     missing_summary_tex,
     export_missing_table(missing_summary, exposure_names = exposure_vars)
   ),
+  tar_target(
+    missing_summary_by_visit,
+    {
+      observed <- total_weekly_alcohol(df_trimmed, outcome_follow_up)
+      observed <- add_episodic_exposure(observed, outcome_follow_up)
+      missing_data_by_visit(
+        cohort = df_elig[tar_batch == 1],
+        data = observed,
+        variables = c(
+          exposure_vars,
+          exposure_vars_episodic,
+          "AlcNo",
+          "AlcDays",
+          time_varying_covariates
+        ),
+        max_follow_up = outcome_follow_up
+      )
+    }
+  ),
+  tar_target(
+    missing_summary_by_visit_docx,
+    export_missing_by_visit_docx(missing_summary_by_visit),
+    format = "file"
+  ),
 
   # Alcohol histogram
   tar_target(alcohol_hist, alcohol_histogram(df_elig[tar_batch == 1])),
+
+  tar_target(
+    incomplete_cognitive_data_plot,
+    {
+      plot <- plot_incomplete_cognitive_data(
+        df_elig[tar_batch == 1],
+        df_capped,
+        outcome_follow_up
+      )
+      path <- here("plots", "incomplete-cognitive-data.png")
+      ggsave(path, plot, width = 9, height = 7, dpi = 300, bg = "white")
+      path
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    alcohol_adherence_plot,
+    {
+      plot <- plot_alcohol_adherence(df_elig[tar_batch == 1], end_of_follow_up)
+      path <- here("plots", "alcohol-adherence.png")
+      ggsave(path, plot, width = 9, height = 5.5, dpi = 300, bg = "white")
+      path
+    },
+    format = "file"
+  ),
 
   # Baseline demographics table
   tar_target(baseline_demos, baseline_demo_table(df_elig[tar_batch == 1]), format = "file"),
