@@ -125,7 +125,7 @@ make_sim_results_table <- function(
   lines <- c(
     "\\begin{tabular}{@{}llrrr@{}}",
     "\\toprule",
-    "Method & Estimand & Percent bias & MSE & Coverage \\\\",
+    "Method & Estimand & Percent bias & RMSE & Coverage \\\\",
     "\\midrule",
     sprintf(
       "%s & %s & %s & %s & %s \\\\",

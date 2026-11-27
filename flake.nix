@@ -9,6 +9,28 @@
       system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
+        # The pinned nixpkgs marks the archived httpgd release as broken.
+        httpgd = pkgs.rPackages.buildRPackage {
+          name = "httpgd-2.0.4";
+          src = pkgs.fetchurl {
+            url = "https://cran.r-project.org/src/contrib/Archive/httpgd/httpgd_2.0.4.tar.gz";
+            hash = "sha256-fiWhEXviSyAdzzoZWH6SpmkXKXc/OYkb/1kO3wJdP0k=";
+          };
+          propagatedBuildInputs = with pkgs.rPackages; [ AsioHeaders cpp11 unigd ];
+        };
+        # vscode-R checks the source revision recorded in its bundled sess package.
+        vscodeRVersion = "3.4.0";
+        sess = pkgs.rPackages.buildRPackage {
+          name = "sess-${vscodeRVersion}";
+          src = pkgs.fetchurl {
+            name = "vscode-R-${vscodeRVersion}.zip";
+            url = "https://github.com/REditorSupport/vscode-R/releases/download/v${vscodeRVersion}/r-${vscodeRVersion}.vsix";
+            hash = "sha256-zKEvWXHMBWjXqgQWGGWltnRQONgCQbyXyvFmlFynf10=";
+          };
+          nativeBuildInputs = [ pkgs.unzip ];
+          sourceRoot = "extension/dist/resources/sess";
+          propagatedBuildInputs = with pkgs.rPackages; [ processx later jsonlite ];
+        };
       in
       {
         devShells.default = pkgs.mkShell {
@@ -18,6 +40,8 @@
             [
               R
               radian
+              sess
+              httpgd
               quarto
               pandoc
               air-formatter
