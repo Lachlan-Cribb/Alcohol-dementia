@@ -73,12 +73,138 @@ alcohol_histogram <- function(data) {
   plot
 }
 
+plot_alcohol_adherence <- function(data, max_follow_up) {
+  visits <- follow_up_visits(max_follow_up)
+  in_follow_up <- rep(TRUE, nrow(data))
+  sustained <- rep(TRUE, nrow(data))
+  summaries <- vector("list", length(visits))
+
+  for (i in seq_along(visits)) {
+    prefix <- paste0("AV", visits[i], "_")
+    adherent <- data[[paste0(prefix, "Alc_21")]] == 1L
+    in_follow_up <- in_follow_up &
+      data[[paste0(prefix, "Cind")]] %in% 0L &
+      data[[paste0(prefix, "Cind_Compete")]] %in% 0L &
+      data[[paste0(prefix, "Cind_Cens")]] %in% 0L &
+      !is.na(adherent)
+    sustained <- sustained & adherent
+    summaries[[i]] <- data.table(
+      year = visits[i] - 1L,
+      n = sum(in_follow_up),
+      current = mean(adherent[in_follow_up]),
+      sustained = mean(sustained[in_follow_up])
+    )
+  }
+
+  by_visit <- rbindlist(summaries)
+  plot_data <- melt(by_visit, id.vars = c("year", "n"), variable.name = "measure")
+  measure_labels <- c(current = "Adherent this visit", sustained = "Cumulative adherence")
+  ggplot(plot_data, aes(year, value, colour = measure, linetype = measure)) +
+    geom_line(linewidth = 0.9) +
+    geom_point(size = 2.6) +
+    scale_colour_manual(
+      values = c(current = "#4D4D4D", sustained = "#0072B5"),
+      labels = measure_labels
+    ) +
+    scale_linetype_manual(
+      values = c(current = "dashed", sustained = "solid"),
+      labels = measure_labels
+    ) +
+    scale_x_continuous(
+      breaks = by_visit$year,
+      labels = sprintf("%d\n(%s)", by_visit$year, format(by_visit$n, big.mark = ",", trim = TRUE))
+    ) +
+    scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+    labs(
+      x = "Years since time zero (n at-risk)",
+      y = "Proportion adherent",
+      colour = NULL,
+      linetype = NULL
+    ) +
+    theme_bw(base_size = 14) +
+    theme(
+      legend.position = "top",
+      legend.justification = "left",
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank()
+    )
+}
+
+plot_incomplete_cognitive_data <- function(cohort, unimputed_data, max_follow_up) {
+  visits <- follow_up_visits(max_follow_up)
+  tests <- c("MMSE", "SDMT", "COWAT", "HVLT4")
+  scores <- unimputed_data[cohort[, .(shared_monash_id)], on = "shared_monash_id"]
+  by_visit <- rbindlist(lapply(visits, function(k) {
+    at_risk <- if (k == 1L) {
+      rep(TRUE, nrow(cohort))
+    } else {
+      previous <- paste0("AV", prev_visit(k), "_")
+      cohort[[paste0(previous, "Cind")]] %in%
+        0L &
+        cohort[[paste0(previous, "Cind_Compete")]] %in% 0L &
+        cohort[[paste0(previous, "Cind_Cens")]] %in% 0L
+    }
+    test_cols <- paste0("AV", k, "_", tests)
+    data.table(
+      AV1_Alc_21 = cohort$AV1_Alc_21[at_risk],
+      n_missing = rowSums(is.na(scores[at_risk, ..test_cols]))
+    )[,
+      .(
+        year = k - 1L,
+        all_missing = mean(n_missing == length(tests)),
+        any_missing = mean(n_missing > 0L)
+      ),
+      by = AV1_Alc_21
+    ]
+  }))
+  by_visit[,
+    intake := factor(
+      AV1_Alc_21,
+      levels = c(1, 0),
+      labels = c("≤168 g/week", ">168 g/week")
+    )
+  ]
+
+  plot_data <- melt(
+    by_visit,
+    id.vars = c("year", "intake"),
+    measure.vars = c("all_missing", "any_missing"),
+    variable.name = "pattern",
+    value.name = "proportion"
+  )
+  pattern_labels <- c(
+    all_missing = "All four cognitive tests missing",
+    any_missing = "At least one cognitive test missing"
+  )
+  ggplot(plot_data, aes(year, proportion, colour = intake, shape = intake)) +
+    geom_line(linewidth = 0.9) +
+    geom_point(size = 2.8) +
+    facet_wrap(~pattern, ncol = 1, labeller = as_labeller(pattern_labels)) +
+    scale_colour_manual(values = c("#0072B2", "#D55E00")) +
+    scale_x_continuous(breaks = visits - 1L) +
+    scale_y_continuous(limits = c(0, 1), labels = scales::label_percent()) +
+    labs(
+      x = "Years since time zero",
+      y = "Participants at risk before visit (%)",
+      colour = "Baseline alcohol intake",
+      shape = "Baseline alcohol intake"
+    ) +
+    theme_bw(base_size = 14) +
+    theme(
+      legend.position = "top",
+      legend.justification = "left",
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank()
+    )
+}
+
 plot_risks <- function(
   risk_estimates,
   plot_name,
   ymax = 35,
   intervention_label = "≤ 168 grams alcohol per week"
 ) {
+  risk_estimates <- copy(risk_estimates)
   setnames(risk_estimates, c("conf.low", "conf.high"), c("lower", "upper"))
   risk_estimates <- risk_estimates[, .SD, .SDcols = unique(names(risk_estimates))]
   risk_estimates <- risk_estimates[, !"method"]
@@ -88,7 +214,13 @@ plot_risks <- function(
   # set <0 CI limits to 0
   risks <- risks[, lower := ifelse(lower < 0, 0, lower)]
 
-  time_breaks <- 1:max(risks$time)
+  # Real-data estimates use decision-visit labels: AV1 predicts AV3 because
+  # AV2 is omitted. That first outcome is two years after the AV1 baseline.
+  risks[time == 1, time := 2]
+  baseline <- copy(risks[time == 2])
+  baseline[, `:=`(time = 0, estimate = 0, lower = 0, upper = 0)]
+  risks <- rbindlist(list(baseline, risks))
+  time_breaks <- 0:max(risks$time)
   # set labels
   risks[,
     strategy := fcase(
@@ -157,7 +289,12 @@ ice_vs_tmle <- function(tmle_results, ice_results, plot_name) {
   shared_cols <- intersect(names(tmle_results), names(ice_results))
   risks <- rbind(tmle_results[, ..shared_cols], ice_results[, ..shared_cols])
   risks <- risks[estimand %in% c("EYA", "EY1")]
-  time_breaks <- sort(unique(risks$time))
+  # AV1 decisions predict AV3 outcomes, two years after the AV1 baseline.
+  risks[time == 1, time := 2]
+  baseline <- copy(risks[time == 2])
+  baseline[, `:=`(time = 0, estimate = 0)]
+  risks <- rbindlist(list(baseline, risks))
+  time_breaks <- 0:max(risks$time)
 
   # set method labels
   risks[, Estimator := ifelse(method == "smoothed_ice", "ICE", "TMLE")]

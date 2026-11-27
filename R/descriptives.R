@@ -489,6 +489,65 @@ missing_data_table <- function(
   )
 }
 
+# Cind_Cens stays zero after an observed outcome or competing death.
+follow_up_by_visit <- function(cohort, max_follow_up) {
+  rbindlist(lapply(follow_up_visits(max_follow_up), function(k) {
+    visit <- paste0("AV", k)
+    cohort[, {
+      n_not_lost <- sum(get(paste0(visit, "_Cind_Cens")) == 0L)
+      .(visit = visit, n_baseline = .N, n_not_lost, prop_not_lost = n_not_lost / .N)
+    }, by = AV1_Alc_21]
+  }))
+}
+
+# Visit-specific missingness before imputation in the primary outcome risk set.
+missing_data_by_visit <- function(cohort, data, variables, max_follow_up) {
+  data <- data[cohort[, .(shared_monash_id)], on = "shared_monash_id"]
+  result <- data.table(variable = variables)
+  visits <- follow_up_visits(max_follow_up)
+  at_risk <- rep(TRUE, nrow(cohort))
+
+  for (k in visits) {
+    visit <- paste0("AV", k)
+    prefix <- paste0(visit, "_")
+    cols <- paste0(prefix, variables)
+    available <- cols %in% names(data)
+    # NA denotes a variable outside its visit schedule or an empty risk set.
+    proportions <- rep(NA_real_, length(variables))
+    if (any(at_risk)) {
+      proportions[available] <- vapply(
+        data[at_risk, .SD, .SDcols = cols[available]],
+        function(x) mean(is.na(x)),
+        numeric(1)
+      )
+    }
+    result[, (visit) := proportions]
+
+    at_risk <- at_risk & cohort[[paste0(prefix, "Cind")]] %in% 0L &
+      cohort[[paste0(prefix, "Cind_Compete")]] %in% 0L &
+      cohort[[paste0(prefix, "Cind_Cens")]] %in% 0L
+  }
+  result[]
+}
+
+export_missing_by_visit_docx <- function(
+  missing_table,
+  file = "manuscript/appendix/missing_summary_by_visit.docx"
+) {
+  table <- gt(missing_table) |>
+    tab_header(title = "Missing exposure and covariate data by annual visit") |>
+    cols_label(variable = "Variable") |>
+    fmt_percent(columns = starts_with("AV"), decimals = 1) |>
+    sub_missing(columns = starts_with("AV"), missing_text = "—") |>
+    tab_source_note(
+      "Percent missing among participants at risk for cognitive impairment at the start of each visit."
+    )
+
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  gtsave(table, filename = file)
+  file
+}
+
 export_missing_table <- function(
   missing_table,
   file = "manuscript/appendix/missing_summary.tex",
