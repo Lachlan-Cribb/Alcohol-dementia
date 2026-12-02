@@ -493,10 +493,12 @@ missing_data_table <- function(
 follow_up_by_visit <- function(cohort, max_follow_up) {
   rbindlist(lapply(follow_up_visits(max_follow_up), function(k) {
     visit <- paste0("AV", k)
-    cohort[, {
-      n_not_lost <- sum(get(paste0(visit, "_Cind_Cens")) == 0L)
-      .(visit = visit, n_baseline = .N, n_not_lost, prop_not_lost = n_not_lost / .N)
-    }, by = AV1_Alc_21]
+    not_lost <- cohort[[paste0(visit, "_Cind_Cens")]] == 0L
+    data.table(
+      visit = visit,
+      `Initiators (%)` = round(100 * mean(not_lost[cohort$AV1_Alc_21 == 1L]), 1),
+      `Non-initiators (%)` = round(100 * mean(not_lost[cohort$AV1_Alc_21 == 0L]), 1)
+    )
   }))
 }
 
@@ -521,7 +523,7 @@ missing_data_by_visit <- function(cohort, data, variables, max_follow_up) {
         numeric(1)
       )
     }
-    result[, (visit) := proportions]
+    result[, (visit) := round(100 * proportions, 2)]
 
     at_risk <- at_risk & cohort[[paste0(prefix, "Cind")]] %in% 0L &
       cohort[[paste0(prefix, "Cind_Compete")]] %in% 0L &
@@ -537,7 +539,7 @@ export_missing_by_visit_docx <- function(
   table <- gt(missing_table) |>
     tab_header(title = "Missing exposure and covariate data by annual visit") |>
     cols_label(variable = "Variable") |>
-    fmt_percent(columns = starts_with("AV"), decimals = 1) |>
+    fmt_percent(columns = starts_with("AV"), decimals = 2, scale_values = FALSE) |>
     sub_missing(columns = starts_with("AV"), missing_text = "—") |>
     tab_source_note(
       "Percent missing among participants at risk for cognitive impairment at the start of each visit."
