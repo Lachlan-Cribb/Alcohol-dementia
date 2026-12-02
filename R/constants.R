@@ -11,6 +11,8 @@ sim_cov_histories <- list(
 end_of_follow_up <- 8L
 outcome_follow_up <- end_of_follow_up + 1L
 post_hoc_final_interv <- 4
+mnar_delta <- 0.10
+mnar_cognitive_tests <- c("MMSE", "SDMT", "COWAT", "HVLT4")
 
 ## variables
 exposures <- c(

@@ -65,6 +65,7 @@ source("simulation_targets.R")
 source("tmle_targets.R")
 source("one_test_decline_targets.R")
 source("pmm_targets.R")
+source("mnar_targets.R")
 source("upper_alcohol_targets.R")
 source("episodic_targets.R")
 
@@ -243,6 +244,9 @@ list(
 
   # Sensitivity analysis using predictive mean matching for MICE
   pmm_targets,
+
+  # Sensitivity analysis lowering imputed cognitive scores
+  mnar_targets,
 
   # Sensitivity analysis using upper bounds for alcohol range categories
   upper_alcohol_targets,
