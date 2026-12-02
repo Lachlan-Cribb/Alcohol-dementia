@@ -99,7 +99,10 @@ plot_alcohol_adherence <- function(data, max_follow_up) {
 
   by_visit <- rbindlist(summaries)
   plot_data <- melt(by_visit, id.vars = c("year", "n"), variable.name = "measure")
-  measure_labels <- c(current = "Adherent this visit", sustained = "Cumulative adherence")
+  measure_labels <- c(
+    current = "≤168 g of alcohol per week at this visit",
+    sustained = "≤168 g of alcohol per week at every visit up to and including this one"
+  )
   ggplot(plot_data, aes(year, value, colour = measure, linetype = measure)) +
     geom_line(linewidth = 0.9) +
     geom_point(size = 2.6) +
@@ -125,6 +128,7 @@ plot_alcohol_adherence <- function(data, max_follow_up) {
     theme_bw(base_size = 14) +
     theme(
       legend.position = "top",
+      legend.direction = "vertical",
       legend.justification = "left",
       panel.grid.minor = element_blank(),
       panel.grid.major.x = element_blank()
