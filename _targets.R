@@ -146,6 +146,16 @@ list(
     format = "file"
   ),
 
+  tar_target(
+    median_outcome_counts,
+    {
+      outcomes <- c("Cind_Cens", "Death", "Decline", "Dementia", "Cind")
+      cols <- paste0("AV", outcome_follow_up, "_", outcomes)
+      counts <- df_elig[, lapply(.SD, sum, na.rm = TRUE), by = tar_batch, .SDcols = cols]
+      data.table(outcome = outcomes, median_count = vapply(counts[, ..cols], median, numeric(1)))
+    }
+  ),
+
   # missing data summary
   tar_target(
     follow_up_summary_by_visit,
