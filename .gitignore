@@ -5,6 +5,7 @@ archive/
 *.log
 *.pdf
 *.png
+*.tiff
 *.synctex.gz
 .env
 *.db
