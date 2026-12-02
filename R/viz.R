@@ -1,24 +1,25 @@
-alcohol_histogram <- function(data) {
-  # long format
-  alc_cols <- grep("^AV[0-9]+_Alc_Total$", names(data), value = TRUE)
-  alc_times <- as.integer(sub("^AV([0-9]+)_Alc_Total$", "\\1", alc_cols))
-  alc_order <- order(alc_times)
-  alc_cols <- alc_cols[alc_order]
-  alc_times <- alc_times[alc_order]
-  adherent_cols <- paste0("AV", alc_times, "_Alc_21")
+alcohol_histogram <- function(data, max_follow_up = end_of_follow_up) {
+  alc_times <- follow_up_visits(max_follow_up)
+  measures <- c("Alc_Total", "Alc_21", "Cind", "Cind_Compete", "Cind_Cens")
+  visit_cols <- lapply(measures, function(var) paste0("AV", alc_times, "_", var))
 
   plot_data <- copy(data)
   plot_data[, row_id := .I]
   plot_data <- melt(
     plot_data,
     id.vars = "row_id",
-    measure.vars = list(alc_cols, adherent_cols),
-    value.name = c("Alc_Total", "Alc_21"),
+    measure.vars = visit_cols,
+    value.name = measures,
     variable.name = "time_index",
     variable.factor = FALSE
   )
   plot_data[, time := alc_times[as.integer(time_index)]]
   setorder(plot_data, row_id, time)
+  plot_data[,
+    at_risk := cummin(Cind %in% 0L & Cind_Compete %in% 0L & Cind_Cens %in% 0L) == 1L,
+    by = row_id
+  ]
+  plot_data <- plot_data[at_risk == TRUE]
   plot_data[,
     remains_adherent := cummin(as.integer(!is.na(Alc_21) & Alc_21 == 1)) == 1,
     by = row_id
@@ -33,7 +34,7 @@ alcohol_histogram <- function(data) {
   plot_data <- plot_data[!is.na(Alc_Total)]
 
   overall <- copy(plot_data)
-  overall[, sample := "Overall sample (no intervention)"]
+  overall[, sample := "All participants at risk"]
   adherent <- copy(plot_data[remains_adherent == TRUE])
   adherent[, sample := "Remained adherent to ≤ 168 grams alcohol per week"]
   plot_data <- rbindlist(list(overall, adherent), use.names = TRUE)
@@ -41,7 +42,7 @@ alcohol_histogram <- function(data) {
     sample := factor(
       sample,
       levels = c(
-        "Overall sample (no intervention)",
+        "All participants at risk",
         "Remained adherent to ≤ 168 grams alcohol per week"
       )
     )
@@ -55,8 +56,8 @@ alcohol_histogram <- function(data) {
     bayesplot::theme_default() +
     scale_fill_manual(values = c("#4D4D4D", "#0072b5")) +
     labs(
-      y = "Total reported grams alcohol per week",
-      x = "Time",
+      y = "Alcohol intake (grams per week)",
+      x = "Years since time zero",
       fill = NULL
     ) +
     theme(legend.position = "bottom", text = element_text(family = "Times", size = 24))

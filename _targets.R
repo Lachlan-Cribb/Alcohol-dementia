@@ -203,8 +203,8 @@ list(
     format = "file"
   ),
 
-  # Alcohol histogram
-  tar_target(alcohol_hist, alcohol_histogram(df_elig[tar_batch == 1])),
+  # Alcohol intake among participants at risk at each analysis visit
+  tar_target(alcohol_hist, alcohol_histogram(df_elig[tar_batch == 1], end_of_follow_up)),
 
   tar_target(
     incomplete_cognitive_data_plot,
