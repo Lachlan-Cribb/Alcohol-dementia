@@ -235,6 +235,13 @@ list(
 
   # Baseline demographics table
   tar_target(baseline_demos, baseline_demo_table(df_elig[tar_batch == 1]), format = "file"),
+  tar_target(
+    covariates_by_visit_docx,
+    export_covariates_by_visit_docx(
+      covariates_by_visit(df_elig[tar_batch == 1], time_varying_covariates, end_of_follow_up)
+    ),
+    format = "file"
+  ),
 
   # Time smoothed TMLE targets
   tmle_targets,
