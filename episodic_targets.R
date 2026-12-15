@@ -38,7 +38,7 @@ episodic_targets <- list(
     plot_risks(
       smoothed_tmle_summary_episodic,
       "Cind-risk-episodic.png",
-      intervention_label = "≤ 168 grams alcohol per week and\n≤ 40 grams alcohol per occasion"
+      intervention_label = "≤ 168 grams alcohol per week and\n< 40 grams per typical drinking day"
     )
   )
 )
