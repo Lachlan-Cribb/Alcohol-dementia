@@ -30,12 +30,16 @@ time_fixed_covariates <- c(
   "BL_Parent_Dementia"
 )
 
-time_varying_covariates <- c(
+binary_time_varying_covariates <- c(
   "Cancer",
   "CVD_protocol",
   "Diabetes",
   "Live_Alone",
-  "SmkStatus",
+  "SmkStatus"
+)
+
+time_varying_covariates <- c(
+  binary_time_varying_covariates,
   "SBP_Mean",
   "BMI",
   "eGFR_CKD",

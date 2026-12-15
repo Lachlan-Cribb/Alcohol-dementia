@@ -491,13 +491,21 @@ missing_data_table <- function(
 
 # Cind_Cens stays zero after an observed outcome or competing death.
 follow_up_by_visit <- function(cohort, max_follow_up) {
+  format_medians <- function(n, pct) {
+    sprintf("%d (%.1f%%)", ceiling(median(n)), round(median(pct), 1))
+  }
+
   rbindlist(lapply(follow_up_visits(max_follow_up), function(k) {
     visit <- paste0("AV", k)
-    not_lost <- cohort[[paste0(visit, "_Cind_Cens")]] == 0L
+    rates <- cohort[,
+      .(n = sum(.SD[[1]] == 0L), pct = 100 * mean(.SD[[1]] == 0L)),
+      by = .(tar_batch, AV1_Alc_21),
+      .SDcols = paste0(visit, "_Cind_Cens")
+    ]
     data.table(
       visit = visit,
-      `Initiators (%)` = round(100 * mean(not_lost[cohort$AV1_Alc_21 == 1L]), 1),
-      `Non-initiators (%)` = round(100 * mean(not_lost[cohort$AV1_Alc_21 == 0L]), 1)
+      `Initiators, n (%)` = rates[AV1_Alc_21 == 1L, format_medians(n, pct)],
+      `Non-initiators, n (%)` = rates[AV1_Alc_21 == 0L, format_medians(n, pct)]
     )
   }))
 }

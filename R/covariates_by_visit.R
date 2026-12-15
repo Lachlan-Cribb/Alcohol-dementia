@@ -4,6 +4,15 @@ covariates_by_visit <- function(cohort, variables, max_follow_up) {
   digits <- c(BMI = 1L, Frailty_DAI50 = 2L, life_score = 2L, MCS = 1L, PCS = 1L)
   precision <- fcoalesce(unname(digits[variables]), 0L)
 
+  summarise_covariate <- function(x, variable, digits) {
+    if (variable %in% binary_time_varying_covariates) {
+      # Restrict denominators to yes/no responses (smoking status also has code 9).
+      sub("\\%", "%", format_count_percent(x[x %in% 0:1]), fixed = TRUE)
+    } else {
+      format_continuous_summary(x, digits)
+    }
+  }
+
   rbindlist(lapply(names(groups), function(label) {
     at_risk <- cohort$AV1_Alc_21 %in% groups[[label]]
     panel <- data.table(group = label, variable = c("n", variables))
@@ -16,7 +25,7 @@ covariates_by_visit <- function(cohort, variables, max_follow_up) {
         cohort[[paste0(prefix, "Cind_Cens")]] %in% 0L
       cols <- paste0(prefix, variables)
       values <- cohort[at_risk, .SD, .SDcols = cols]
-      summaries <- mapply(format_continuous_summary, values, precision, USE.NAMES = FALSE)
+      summaries <- mapply(summarise_covariate, values, variables, precision, USE.NAMES = FALSE)
       panel[, (visit) := c(format_participant_count(nrow(values)), summaries)]
     }
     panel
@@ -47,46 +56,35 @@ export_covariates_by_visit_docx <- function(
   ]
   rows[, variable := NULL]
   setcolorder(rows, c("group", "Covariate"))
-  visit_cols <- setdiff(names(rows), c("group", "Covariate"))
-  rows[,
-    (visit_cols) := lapply(.SD, sub, pattern = ", ", replacement = ",\u00a0", fixed = TRUE),
-    .SDcols = visit_cols
-  ]
 
-  table <- gt(rows, groupname_col = "group") |>
-    tab_header("Time-varying covariates by baseline alcohol intake and annual visit") |>
-    cols_align("center", starts_with("Visit")) |>
-    tab_style(cell_text(size = 16), cells_body()) |>
-    tab_style(cell_text(weight = "bold"), cells_body(rows = Covariate == "Participants at risk")) |>
-    tab_style(list(cell_text(weight = "bold"), cell_fill("#E9EFF2")), cells_row_groups()) |>
-    tab_options(table_body.vlines.color = "white", table_body.hlines.color = "#E4E8EA") |>
-    tab_source_note(paste(
-      "Values are median (Q1, Q3) in the first imputed dataset. Binary indicators use 1 for yes",
-      "and 0 for no. Visit 1 is baseline. Each column includes participants who remained",
-      "uncensored, alive and free of cognitive impairment through that visit."
-    ))
-  # Word column widths and page geometry are specified in twentieths of a point.
-  n_visits <- length(visit_cols)
-  widths <- c(2320L, rep(floor((10750L - 2320L) / n_visits), n_visits))
-  grid <- paste0(
-    "<w:tblGrid>",
-    paste0('<w:gridCol w:w="', widths, '"/>', collapse = ""),
-    "</w:tblGrid>"
+  title <- "Time-varying covariates by baseline alcohol intake and annual visit"
+  panels <- vapply(
+    unique(rows$group),
+    function(label) {
+      panel <- rows[group == label, !"group"]
+      table <- knitr::kable(panel, format = "pipe", align = NULL)
+      paste(c(sub("^>", "&gt;", label), "", table), collapse = "\n")
+    },
+    character(1)
   )
-  word_table <- sub(
-    "</w:tblPr>",
-    paste0('<w:tblLayout w:type="fixed"/></w:tblPr>', grid),
-    as_word(table, autonum = FALSE),
-    fixed = TRUE
+  note <- paste(
+    "Binary variables show n (%) among participants with a yes or no response.",
+    "Continuous variables show the median (Q1, Q3).",
+    "Values are from the first imputed dataset. Visit 1 is baseline.",
+    "Each visit includes participants who remained uncensored, alive and free of",
+    "cognitive impairment through that visit."
   )
+
+  # Keep each group on its own A4 page using the default Word table style.
+  page_break <- '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
   markdown <- tempfile(fileext = ".md")
+  writeLines(c(title, "", panels[1], "", page_break, "", panels[2], "", note), markdown)
   template <- tempfile(fileext = ".xml")
-  writeLines(c("```{=openxml}", word_table, "```"), markdown)
   writeLines(
     c(
       '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">',
       '<w:body>$body$<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>',
-      '<w:pgMar w:top="720" w:bottom="720" w:left="576" w:right="576"/>',
+      '<w:pgMar w:top="480" w:bottom="480" w:left="480" w:right="480"/>',
       '</w:sectPr></w:body></w:document>'
     ),
     template

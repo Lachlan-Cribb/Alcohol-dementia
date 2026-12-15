@@ -160,7 +160,7 @@ list(
   # missing data summary
   tar_target(
     follow_up_summary_by_visit,
-    follow_up_by_visit(df_elig[tar_batch == 1], outcome_follow_up)
+    follow_up_by_visit(df_elig, outcome_follow_up)
   ),
   tar_target(
     missing_summary,

@@ -29,9 +29,9 @@ alcohol_histogram <- function(data, max_follow_up = end_of_follow_up) {
   # convert alcohol to grams
   plot_data[, Alc_Total := Alc_Total * 10]
 
-  # filter to < 99th percentile
-  plot_data <- plot_data[Alc_Total < quantile(Alc_Total, 0.99, na.rm = TRUE)]
   plot_data <- plot_data[!is.na(Alc_Total)]
+  # Cap only the display so the boxplots use all observed values.
+  upper_limit <- quantile(plot_data$Alc_Total, 0.99)
 
   overall <- copy(plot_data)
   overall[, sample := "All participants at risk"]
@@ -53,6 +53,7 @@ alcohol_histogram <- function(data, max_follow_up = end_of_follow_up) {
     aes(x = Time, y = Alc_Total, fill = sample)
   ) +
     geom_boxplot(alpha = 0.6, position = position_dodge2(width = 0.75, preserve = "single")) +
+    coord_cartesian(ylim = c(NA, upper_limit), expand = c(top = FALSE)) +
     bayesplot::theme_default() +
     scale_fill_manual(values = c("#4D4D4D", "#0072b5")) +
     labs(
